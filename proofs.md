@@ -467,7 +467,9 @@ func Ranged() {
 - **Proves**: `function_writes_parameter(...)` and `.is_mutated` fold.
 - **Rule**: a write is an attribute or item set, a call that writes, passing the parameter to a written parameter,
   or storing it where a later write could reach it. Reassigning, copying plain values out and writing a singleton
-  are not writes. Where the compiler cannot tell, the answer is true.
+  are not writes. Handing it to a function value a call takes (`row.flags.each(show)`) writes it only when the
+  function handed in writes that parameter, so `each` with a function that only reads is not a write. Where the
+  compiler cannot tell, the answer is true.
 - **Buys**: generic code skips a copy a callee never writes.
 
 ### Whether a class keeps state

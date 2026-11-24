@@ -1266,7 +1266,8 @@ with no limit on how many from one call site are unfinished at once (the room gr
 of them before the program ends. Write the IO plainly in the system's own class.
 `update.arguments[1].is_mutated` (with `var update = $system_type.functions["last_each"]` narrowed by `crash update`)
 is decided while compiling the same way: `true` when the function, or anything it calls, changes what its argument
-number 1 (from 0) is given or anything reached through it; an engine writes `crash not update.arguments[1].is_mutated`
+number 1 (from 0) is given or anything reached through it (handing it to `each(f)` or another function value
+counts only when `f` writes that parameter); an engine writes `crash not update.arguments[1].is_mutated`
 to make a system that breaks its rule a compile error
 ([metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#asking-a-question-while-compiling)).
 `JsonWriter<T>()` made once, then `write(value): String`, writes JSON, and `JsonReader<T>()`, then
