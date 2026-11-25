@@ -1191,6 +1191,15 @@ spite.fallback	4b7a8666	assert_runs/assert_runs.spite:17	AssertRuns	name_at	retu
 spite.fallback	3a356b09	assert_runs/assert_runs.spite:22	AssertRuns	title_of	returned=null
 ```
 
+A loop the compiler runs as a worklist ([a fixed-point loop revisits only the passes whose inputs changed](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)) skips passes
+that would answer as they did before, and with them the fallbacks they would have taken again. After a round that
+skipped a pass, it writes one `spite.skipped` line naming the loop, so the trail says passes were left out there
+(a build that can be inspected or traces fallbacks runs every pass):
+
+```
+spite.skipped	fixpoint_worklists/walked.spite:35	Walked	study
+```
+
 A `spite.fallback` line carries no values. The fallback's place, the `.crashes` map and its condition are what it says: a
 guard that narrows failed because something was not there, and one that tests a condition names its operands on that
 line, while the crash that ends the run prints every value at its own site. A `fallback` of several parts joined by `and`

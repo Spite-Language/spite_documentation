@@ -657,6 +657,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `speeds.map_described()`, or walk a member that answers nothing.
 - `crash` and `fallback` take a condition and never a message: the report names the file and line and shows
   the values there. Never add a clause only to get text printed (`crash found or name == ""`).
+  A crash report's trail lists the fallbacks taken (`spite.fallback`) and, after a fixed-point loop a production
+  build runs as a worklist, a `spite.skipped` line for a round that left out passes whose inputs had not changed.
 - `Monster?` is a value that may be `null`. It must be narrowed before use: `if target { }` (with `else`),
   `fallback target`, `crash target`, `while target { }`, or `switch target { Monster: ... Null: ... }`. One
   `fallback a.b.c` narrows the whole path. `null` is the one instance of the library's `Null` singleton (a `T?` is a
