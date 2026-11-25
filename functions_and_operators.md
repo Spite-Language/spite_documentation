@@ -602,7 +602,9 @@ A class that declares no `equals` is given one: `a == b` answers whether every a
 attribute of `b`, each compared with its own `==`, in the order the class declares them, private attributes
 included. Two `Point(1, 2)` are equal, and so are two lists of equal points. An object always equals itself. The
 given `equals` is called like a written one: the right side casts like any argument (`price == "10"` needs
-`Price(from: String)`), and `a.equals(b)` is refused the same way, saying to write `a == b`.
+`Price(from: String)`), and `a.equals(b)` is refused the same way, saying to write `a == b`. Reflection lists it like
+a written one: `Point.functions["equals"]` and `List<Integer>.functions["equals"]` answer it, and an object's
+`.functions` holds it.
 
 - A back reference (an attribute pointing at an object that holds this one, such as a child's `parent`) is compared
   by value like any attribute, so a `deep_copy()` of a tree equals the tree.

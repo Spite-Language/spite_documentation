@@ -605,7 +605,8 @@ Three fields stay nullable, each because the value can really be absent:
 | `Spite.Attribute<Value>.value` | the instance's field holds `null` when the attribute is itself nullable |
 | `FunctionDeclaration._returned_literal`, behind `.returned_literal` | only a function whose body is one `return` of a text literal has one; reading it of another halts |
 
-A class's `.functions` lists the functions it declares and the template instances generated for it, once compiling
+A class's `.functions` lists the functions it declares, the template instances generated for it and the `equals` the
+compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals)), once compiling
 ends and in the order they were made, so it does not depend on the order classes were compiled in. A constructor is
 not one of them: it makes an instance, it does not answer on one. A class of the standard library describes its members
 the same way, `Console.functions` included.
