@@ -455,7 +455,8 @@ branch kept.
 A setter or getter the compiler writes has no declaration object while running, so a `var` naming one is only tested
 (`if setter`) and called through (`Spite.Call(setter, kept)`); anything else is refused (`'setter' is 'set_told',
 which the compiler writes for every attribute and keeps no declaration of while running: ...`). A walk over
-`.functions` lists the functions a class writes, as a lookup by a name known only while running does.
+`.functions` lists the functions a class writes and the `equals` it is given, as a lookup by a name known only while
+running does, so a class that writes no `equals` never has an empty `.functions`.
 
 A hole that reads a value known only while running leaves the lookup to run time, as above: a `Spite.Call` through
 it fills no arguments.
