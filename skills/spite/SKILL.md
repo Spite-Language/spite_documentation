@@ -216,7 +216,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
 - A `crash` whose condition the compiler decides is false, in a function the program always reaches, refuses the build.
 - No lambdas, no destructuring, no overloading, no `async`/`await`. Pass a named function; one name is one
-  function; the compiler decides what runs at once.
+  function; the compiler decides what runs at once. A function is passed by its name alone (`_set_body`, never
+  `_set_body(null)`, which is a call), and one taking `T?` fits where one taking `T` is needed: write no helper for it.
 - A call or a constructor is never an argument of another call: compute it into a named `var` first.
 - A user interface tree may be written as tags (JSX), after `return` or `var name =`, or on its own line in a
   constructor that takes no arguments, where it attaches to its closest parent (the tag around it, else `this`):

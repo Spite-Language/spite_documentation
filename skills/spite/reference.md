@@ -951,7 +951,11 @@ of the standard library or of a repository pinned to a commit is never rewritten
   that runs no setter, the one read that runs no getter. Inside `set_age`/`get_age` a bare `age` is refused (it would
   run itself again) and fixed to `attributes["age"].value`; there `get_age()`/`set_age(v)` is how one accessor runs
   the other, and elsewhere a bare `set_age(v)` is refused (write `age = v`), while the bare name as a value is a
-  function value like any other, the compiler's setter included: `loader.on_load = _set_body`. A default is the storage's starting
+  function value like any other, the compiler's setter included: `loader.on_load = _set_body`. A function value fits
+  where another is needed when each of its parameters is the needed one or its `T?` and its answer is the same
+  (`_set_body` of a `Body?` where a `Spite.Function<Body, Nothing>` is needed, a held or nullable value or a markup
+  prop too; `.name`, `.owner` and `==` stay the named function's); never the other way. A call there
+  (`_set_body(null)`) is refused as a call naming its answer: a function value is written without its arguments. A default is the storage's starting
   value and runs no setter. Two setters that write each other's attribute recurse until the stack overflows. A
   private attribute's are private: `_open = true` runs `_set_open(true)`, `_open` runs `_get_open()`.
 - Operators are functions a class may define: `sum`, `subtract`, `multiply`, `divide`, `remainder`, `equals`,

@@ -189,6 +189,78 @@ the variable 'file_stem' has the name of a function of this class, and a functio
 Written `var stem = file_stem("notes/today.txt")`, it compiles. The check covers every class, generic ones included,
 and a function nothing calls.
 
+### A function that also takes null fits
+
+A function value fits where another is needed when each of its parameters is the needed one or that type's nullable
+form, and its answer is the same: a function taking a `Body?` can always be given a `Body`, so it goes where a
+`Spite.Function<Body, Nothing>` is needed (spite_compiler#680). This holds for every function value, a function
+named in place, a setter (`_set_body` of a `Body?` attribute), one held in a local, an attribute or a list, a
+nullable one (`null` stays `null`), and a markup prop (`<Hook on_enter={_set_body} />`). The other way round is
+refused: a function taking a `Body` cannot be handed a `null`. The answer is never widened or narrowed.
+
+```gdscript title=wider_parameter_doc/hook.spite
+var on_enter: Spite.Function<Body, Nothing>? = null
+
+func enter(body: Body) {
+    fallback on_enter
+    on_enter(body)
+}
+```
+```gdscript title=wider_parameter_doc/body.spite
+var mass = 1
+```
+```gdscript title=wider_parameter_doc/wider_parameter_doc.spite entry
+var console = Console()
+var _body: Body? = null
+
+func WiderParameterDoc() {
+    var body = Body()
+    body.mass = 4
+    var keep: Spite.Function<Body, Nothing> = _set_body
+    keep(body)
+    var counted: Spite.Function<Integer, Integer> = doubled_or_zero
+    console.print(counted(4))
+    var hook = <Hook on_enter={_set_body} />
+    hook.enter(body)
+    if _body {
+        console.print("kept", _body.mass)
+    }
+}
+
+func doubled_or_zero(number: Integer?): Integer {
+    if number {
+        return number * 2
+    }
+    return 0
+}
+```
+```output
+8
+kept 4
+```
+
+The value is still the function it names: `.name`, `.declaration` and `.owner` are its own (`keep.name` is
+`_set_body`), and two such values of the same function on equal owners are `==`.
+
+**A call is not a function value.** `_set_body(null)` runs the setter on the spot and gives what it answers, so where
+a function value is needed it is refused with that answer, and the fix is the name alone:
+
+```gdscript title=call_as_value_error/call_as_value_error.spite entry error
+var _body: Body? = null
+
+func CallAsValueError() {
+    var forget: Spite.Function<Body, Nothing> = _set_body(null)
+    var body = Body()
+    forget(body)
+}
+```
+```gdscript title=call_as_value_error/body.spite
+var mass = 1
+```
+```diagnostic
+'_set_body(null)' is a call: it runs '_set_body' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_set_body'
+```
+
 ## Variadic arguments
 
 A last parameter written `...name: List<Type>` takes every remaining argument, written one by one at the call,
