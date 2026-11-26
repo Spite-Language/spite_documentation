@@ -837,7 +837,12 @@ of the standard library or of a repository pinned to a commit is never rewritten
   name (a `type`, a union, a class, or `Number`, the compiler's own type of a number's operators, which
   every number class `Byte` to `Double` and a program's own number class with them satisfy; `Number` cannot be
   declared or hold a value). Asked of a class known
-  only at run time (`value.class` of an `attribute.value`) it is a compile error. A number's, `Boolean`'s or `String`'s `.attributes` is empty.
+  only at run time (`value.class` of an `attribute.value`) it is a compile error. A test folds however it is
+  written: inline, in `and`/`or`/`not`, behind a `fallback`, or through a function of the same class whose body is one
+  `return` (`if is_sized(part)` with `return part.satisfies_type(Sized)`), read with the arguments in place of its
+  parameters (spite_compiler#682), so such a helper decides which `Reader<part>` copies a walk makes, as the inline
+  test does.
+  [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s or `String`'s `.attributes` is empty.
   The walked attribute is an object of its declared class, not text: its members fold, and used whole it is that
   class's object (`Monster.attributes["health"]`, or the instance's `Spite.Attribute`), so a hole or a `String`
   parameter shows its name, a copy or a list keeps it, `.attributes`/`.functions` list its own, `"health" == attribute`
@@ -1086,13 +1091,15 @@ of the standard library or of a repository pinned to a commit is never rewritten
   is `var view_1 = View()`, `view_1.padding = 24` (through `set_padding` when there is one), `view_1.wrap = true`,
   `var text_1 = Text()`, `text_1.content = "Face"`, `view_1.children = [text_1]`, `return view_1`: leaves first,
   attributes in the order written, then the children set at once as one list, always a list, even for one child. A tag never takes constructor arguments, and is never an argument.
-- In a constructor that takes no arguments a tag may also stand on its own line (spite_compiler#675). It attaches to
-  its closest parent, the tag it is written inside or else the component, `this`: built as above, then
-  `child.parent = owner` and `owner.children.append(child)`, each child once it is whole, in the order written, so a
-  component holds several top-level children with no fragment. A tag in an `if`, `while` or `switch` attaches to the
-  tag around the block. Inside such a tag, a line among the children starting with `if `, `while `, `switch ` or
+- In a constructor that takes no arguments a tag may also stand on its own line (spite_compiler#675). At the top level
+  it is the component's own tree: built as above, then `child.parent = this` and `this.children.append(child)`, each
+  child once it is whole, in the order written, so a component holds several top-level children with no fragment. The
+  tags written inside a tag are the children passed to it, handed as one more attribute: each `child.parent = tag`,
+  then `tag.children = [...]` once, through `set_children` when declared (spite_compiler#683; gathered in a local
+  `tag_passed` list, typed by `tag.children`, when a child is a statement or a brace), so a wrapper places what it is
+  passed in its own tree from its setter. A tag in an `if`, `while` or `switch` attaches to the tag around the block. Inside such a tag, a line among the children starting with `if `, `while `, `switch ` or
   `var ` is that statement, run in its place (text starting a line with one of those words is read as code: put it in
-  an attribute), and a `{list}` child the file shows is a `List` is attached entry by entry. `parent` and `children`
+  an attribute), and a `{list}` child the file shows is a `List` is handed entry by entry. `parent` and `children`
   are the classes' own attributes, the ordinary error when missing. A tag on its own line elsewhere, and a statement
   among the children of a tag after `return` or `var name =`, are refused. A `switch` case holding one tag
   (`'box': <Cube />`, `'box': return <Cube size={2} />`) is one statement.
@@ -1104,7 +1111,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   their setters tell, and the piece moves its subscription when `item` holds another object), a `List` or
   `Dictionary` through `subscribe` (`{items.count()}`), and what a function of the class it calls reads. An `if`,
   `while` or `switch` that writes tags (top level, or among a top-level tag's children) is a live block: it runs again
-  as a whole and its tags take their place among the parent's children again, each matched to the last run's objects
+  as a whole and its tags take their place among the parent's children again (among a tag's children, the whole
+  passed list is handed to it again through its `children` setter, from the list the component keeps,
+  `_live_passed_<tag>`), each matched to the last run's objects
   by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value) or else by position; a
   matched object keeps its state, new ones are made, missing ones dropped with `parent = null`. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the

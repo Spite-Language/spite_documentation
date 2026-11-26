@@ -54,7 +54,8 @@ Markup by ordinary calls still works: a library may keep constructors with argum
   `view.padding = 24` does. `name="text"` assigns the text (with every conversion a text literal has, such as a
   `Color` from `"#ff8000"`), `name='value'` an enum value, `name={expression}` any expression, and a bare `name`
   assigns `true`. An attribute the class has no attribute or setter for is the ordinary assignment error.
-- Attributes are assigned in the order written, then the children are built in order and set, all at once.
+- Attributes are assigned in the order written, then the children are built in order and set, all at once, as one
+  more assignment ([below](#the-children-a-tag-is-passed)).
 
 ## Where a tag stands
 
@@ -66,12 +67,16 @@ A tag anywhere else, such as a call's argument (`show(<View />)`), is an error: 
 ## A constructor assembles its tags
 
 In a constructor that takes no arguments, a tag can stand on its own line, as a statement (spite_compiler#675). It is
-built as above and attached to its closest parent: the tag it is written inside, or, at the top level, the component
-whose constructor it is, `this`. Attaching is two ordinary statements: the parent becomes the child's `parent`, and
-the child is appended to the parent's `children`, in the order written. A tag inside an `if`, `while` or `switch` of
-the constructor attaches to the component, never to the block, so a component holds as many top-level children as it
-writes and needs no fragment. A `switch` case holding one tag, `'box': <Cube />` or `'box': return <Cube size={2} />`,
-is the one statement a case holds, however many statements the tag is built as.
+built as above, and a tag at the top level is attached to the component whose constructor it is, `this`, its own
+tree: the component becomes the child's `parent`, and the child is appended to the component's own `children`, in the
+order written. A tag inside an `if`, `while` or `switch` of the constructor attaches to the component, never to the
+block, so a component holds as many top-level children as it writes and needs no fragment. A `switch` case holding
+one tag, `'box': <Cube />` or `'box': return <Cube size={2} />`, is the one statement a case holds, however many
+statements the tag is built as.
+
+The tags written inside another tag are the children the component passes to it, and they are handed to it as any
+other attribute is: built, each given that tag as its `parent`, then assigned to its `children` once, as one list,
+through `set_children` when its class declares one (spite_compiler#683, [below](#the-children-a-tag-is-passed)).
 
 ```gdscript
 var title = "Inventory"
@@ -95,7 +100,7 @@ func Inventory() {
     var note_7 = Note()
     note_7.content = "first"
     note_7.parent = panel_6
-    panel_6.children.append(note_7)
+    panel_6.children = [note_7]
     panel_6.parent = this
     this.children.append(panel_6)
     var note_9 = Note()
@@ -108,8 +113,47 @@ func Inventory() {
 Each child is attached once it is whole, so a tree is linked from its leaves up, as it is built. `parent` and
 `children` are what the classes declare, so a class with no `parent` is the ordinary assignment error at the tag's
 line, and so is a component with no `children`. Inside such a tag, a `{list}` child the compiler can see is a list
-(the same reading as [below](#an-expression-as-a-child)) is attached entry by entry, in order. A tag on its own line
+(the same reading as [below](#an-expression-as-a-child)) is handed entry by entry, in order. A tag on its own line
 anywhere else, in a function or in a constructor that takes arguments, is refused.
+
+### The children a tag is passed
+
+A tag is a construction and then one assignment per attribute through the setters, and the children it holds are one
+more of those: `wrapper.children = [...]`, once, after each child's `parent` is set. So a component that places what
+it is passed somewhere in its own tree says so in its setter, and its own tags stay where its constructor put them:
+
+```gdscript
+var _children = List<Component>()
+
+func Wrapper() {
+    <Frame>
+        <Note content="own" />
+    </Frame>
+}
+
+func get_children(): List<Component> {
+    return _children
+}
+
+func set_children(value: List<Component>) {
+    var frame = _children.first()
+    fallback frame.class == Frame
+    frame.children = value
+}
+```
+
+`<Wrapper><Note content="passed" /></Wrapper>` then puts the passed note in the frame, and `set_children` runs once.
+A class whose `children` is a plain attribute takes the list in place of what it held, as any assignment does. When
+every child is a tag, the list is a literal, `panel_6.children = [note_7, note_8]`, typed by the attribute it is
+assigned to. When a child is a statement or a brace, the children are gathered first in a local list typed by the
+tag's own `children` (`var panel_6_passed = panel_6.children.copy()`, emptied, then `panel_6_passed.append(...)` for
+each child in its place) and that list is assigned once at the end. The parent a child is given is the tag it is
+written inside; a setter that puts it elsewhere sets its `parent` there, after.
+
+A live block or a live brace among the children ([below](#a-live-block-among-the-children)) hands the whole list
+again each time it runs, through the same setter: the component keeps the list it passed (`_live_passed_<tag>`, typed
+as its own `children`), a run changes its own run of entries in that list, and the tag is assigned a copy of it, so
+nothing edits the list behind the setter.
 
 ## A brace runs again when what it reads is written
 
@@ -224,7 +268,10 @@ is a live block (spite_compiler#675 box 3): it is written again as a function of
 constructor calls in its place and which runs again whenever something it reads is written, its condition and every
 line and brace inside it alike. Its tags take the place they were written in among their parent's children: each run
 removes the tags the last run attached there (their `parent` becomes `null`) and puts the new run's tags in, in
-order, between the children before and after the block, so the tags written after it stay where they are.
+order, between the children before and after the block, so the tags written after it stay where they are. At the top
+level that place is in the component's own `children`; among a tag's children it is in the list the component passed
+to that tag, which each run hands to it again, whole, through its `children` setter
+([above](#the-children-a-tag-is-passed)).
 
 ### A tag in a live block is matched
 
@@ -237,7 +284,8 @@ made, and a run takes one back before it makes a new one:
 
 A kept object taken back keeps its own state and its own live pieces, and gets every attribute the tag writes
 again; one no run takes back is dropped with the block's other leftovers. The children a tag in the block writes
-are attached again on each run, after the ones its own constructor attached, so a kept object's own children stay.
+are handed to it again on each run, as one list through its `children` setter, like any other attribute: a setter
+that places them keeps the object's own tree, and a plain `children` attribute takes the new list.
 `key` is an ordinary attribute, so a class with tags in a live block that are keyed declares it.
 
 ### A brace among the children
@@ -251,7 +299,8 @@ the call. A `List` it answers is attached entry by entry.
 ## Statements among the children
 
 Inside a tag a constructor assembles, a line among the children that starts with `if`, `while`, `switch` or `var` is
-a statement, written as anywhere else, and the tags it writes attach to the tag around it, never to the block. So a
+a statement, written as anywhere else, and the tags it writes are children passed to the tag around it, never to the
+block, gathered in their place in the one list that tag is handed. So a
 child shown only sometimes is an `if`, and a child per entry is a `while`:
 
 ```gdscript
@@ -280,8 +329,8 @@ list in a local and hand it as `children={list}`.
 
 ## Children
 
-A tag's children are set, not added: they are built first, leaves first, and assigned to `children` as one list
-literal in the order written, `view_3.children = [text_4, health_bar_5, badge_6]`, always a list, even for one child
+A tag's children are set, not added, wherever the tag stands: they are built first, leaves first, and assigned to
+`children` as one list literal in the order written, `view_3.children = [text_4, health_bar_5, badge_6]`, always a list, even for one child
 (D2546). It is an ordinary assignment, so it goes through `set_children` when the class declares one, and the list
 takes its element type from the attribute it is assigned to: with `var children = List<Component>()`, `Component` a
 `type`, every child is checked against `Component` when the program is built, and a child that does not fit is the
@@ -366,7 +415,9 @@ reach, and the framework's own proofs saw that).
 ## Generated names
 
 A generated local is named for its tag in snake case and the line it starts on: `window_2`, `view_3`, `health_bar_5`.
-A second one with the same name in the function adds a count, `view_3_2`. So a crash report reads like the code.
+A second one with the same name in the function adds a count, `view_3_2`. The list a tag is handed when a child is a statement
+or a brace is named for the tag, `panel_6_passed`, and the list a component keeps for a live piece among a tag's
+children `_live_passed_panel_6`, handed by `_live_hand_<n>()`. So a crash report reads like the code.
 
 ## Positions
 

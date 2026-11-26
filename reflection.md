@@ -1351,6 +1351,47 @@ folder's class the code names, `Part.nested_classes.each(make)`, `make` is compi
 `Part.Wheel()` in the other. A copy is not one of the class's `.functions`; the function itself is compiled only
 when something calls it with an object known at run time or takes it as a value.
 
+### A function that answers a question while compiling
+
+A test is decided the same way however it is written: inline, through a function of the class that answers it, in
+`and`, `or` and `not`, or behind a `fallback` (spite_compiler#682). A call of a function of the same class whose
+body is one `return` is read as its answer with the arguments in place of its parameters, so where that answer folds
+for the arguments given, the call folds to it, and a test on it decides which copies are made as the test written
+inline would:
+
+```gdscript
+func read_if_sized(part: Spite.Class) {
+    if is_sized(part) {
+        var reader = Reader<part>()
+        var answer = reader.read()
+        console.print(part.name, answer)
+    }
+}
+
+func is_sized(part: Spite.Class): Boolean {
+    return part.satisfies_type(Sized)
+}
+```
+
+walked with `Spite.Class.instances.each(read_if_sized)` makes a `Reader<part>` only for the classes that fit `Sized`,
+as `if part.satisfies_type(Sized)` does. The answer may call another such function, under another parameter name
+(`return is_sized(asked) and not asked.name.starts_with("Test")`). A function whose body does more than one
+`return`, or whose answer reads what only the running program has, is an ordinary call, compiled and run.
+
+### A test the compiler cannot decide
+
+A test on the walked class that is not decided while compiling (it reads what only the running program has, or calls
+a function whose body is more than one `return`) is run, so the code it guards is compiled for every class of the
+walk, and so are the generic copies that code makes. When one of those copies does not build, its error names the
+test that let it be made, with its line and the class, before what went wrong in the copy:
+
+```
+reader.spite:5: error: 'is_big(part)' at line 12 of 'read_if_big' is not decided while compiling for 'Shop.Narrow', so the copy of 'Shop.Reader' it guards is made for it too, and there: a Shop.Narrow has no attribute or function 'size' (in Shop.Reader.read)
+```
+
+The test is decided by writing it in a form the compiler answers ([above](#a-function-that-answers-a-question-while-compiling)).
+A `fallback` that is not decided guards the rest of its function the same way.
+
 ## Known only at run time
 
 A value typed by a `type` or a union whose class is not known in its copy, a reflection object kept in an attribute
