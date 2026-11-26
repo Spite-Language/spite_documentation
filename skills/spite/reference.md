@@ -766,7 +766,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
     `spite: the program stopped at path:line in Class.function, site <id> (name=value, ...)`, the path named from
     the program's folder (`shop/orders/cart.spite`), a loaded package's folder or `spite_standard_library://`, never
     where it was built, followed by the
-    fallbacks that failed before it (each with `returned=nothing`, `null` or `empty`, what its function gave back)
+    fallbacks that failed before it (each with `returned=nothing`, `null` or `empty`, what its function gave back;
+    its `earlier=` and `repeated=` counts are `Long`s, so a run taking billions of fallbacks never overflows them)
     and the call chain as `spite.frame` lines, innermost first (walked with the unwind data, so a stop in or under a
     resumable function also lists the line whose wait stepped it). Every name and call the condition read is there with its value, whatever its
     shape: `crash record or cooked.count() > 2` reports `record is null, cooked.count()=1`; a part an `and` or `or`

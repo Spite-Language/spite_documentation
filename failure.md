@@ -1182,7 +1182,9 @@ what the program printed, and still enters the ring.
 The trace keeps only the latest fallbacks taken, in a fixed-size ring, so it never allocates and never grows. A
 `fallback` that fails again right after itself adds to its last line instead of taking a new one, which then ends in
 `repeated=<count>`: a guard that fails every frame is one line, and the 32 lines are 32 steps of the trail, not one
-step 32 times.
+step 32 times. Both counts, `repeated=` and the `earlier=` count of lines no longer kept, are `Long`s: a long run
+taking billions of fallbacks (a compiler pass falls back for most instructions it looks at) reports them past the
+`Integer` range instead of halting on the count.
 
 ```
 spite.fallback	4b7a8666	assert_runs/assert_runs.spite:17	AssertRuns	name_at	returned=null	repeated=1000
