@@ -22,7 +22,7 @@ is given by position.
 
 ```
 spite                                   build .spite/build/program.exe and run it
-spite --debug-memory                    print the allocation balance at the end
+spite --debug-memory                    print the allocation balance at the end; writes <name>.classes (object number, class)
 spite --repl                            run with a console of Spite lines (a REPL)
 spite --repl-port=4000                  serve REPL lines; spite --connect=4000 --command="..." sends one
 spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)

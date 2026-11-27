@@ -344,6 +344,11 @@ and its grown tail included, so code that reads bytes nobody wrote reads the sam
 value on every run instead of passing by luck: a `Long` read from such room is `-6510615555426900571`. Any
 other build hands out memory as before.
 
+Beside the executable, a `--debug-memory` build also writes `<name>.classes`: one line per class the program makes,
+its number and its name (`12`, a tab, `Game.Player`). The same number sits in the 32 bytes the build keeps in front of every
+object, so a tool that reads a running program's memory can count what is alive by class (no other build writes
+the file).
+
 ## Inspect merged classes
 
 `--final-classes=folder` writes the discovered, merged classes as readable `.spite` files, one per class, in the
