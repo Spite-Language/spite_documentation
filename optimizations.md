@@ -618,7 +618,8 @@ worked out while compiling when it is a constant. In a program with threads ever
 no allocation takes a lock, and a block freed on another thread goes back to its owner's list.
 
 Blocks are carved from 64 KiB chunks. When every block of a chunk is free again, the chunk goes back to the system:
-a thread that asks for a large block (1 MiB or more) after it carved many new chunks first sweeps its own lists and
+a thread that asks for a large block (1 MiB or more), after it carved many new chunks or asked for many such large
+blocks, first sweeps its own lists and
 gives back each chunk whose blocks are all free. So a phase that made and let go of many small objects gives their
 memory back once a later phase needs large blocks; a chunk with one block still alive stays.
 Nothing is silent: freeing the same memory twice stops with `the program freed the same memory twice`, and asking for
