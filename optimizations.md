@@ -617,7 +617,10 @@ from a call into the system: a freed block goes back on the list of its size and
 worked out while compiling when it is a constant. In a program with threads every thread keeps its own lists, so
 no allocation takes a lock, and a block freed on another thread goes back to its owner's list.
 
-Memory freed into a list stays with the program, so a program's peak of small blocks of one size is what it keeps.
+Blocks are carved from 64 KiB chunks. When every block of a chunk is free again, the chunk goes back to the system:
+a thread that asks for a large block (1 MiB or more) after it carved many new chunks first sweeps its own lists and
+gives back each chunk whose blocks are all free. So a phase that made and let go of many small objects gives their
+memory back once a later phase needs large blocks; a chunk with one block still alive stays.
 Nothing is silent: freeing the same memory twice stops with `the program freed the same memory twice`, and asking for
 more than the system has stops with `the program ran out of memory`. A program that allocates nothing carries none of
 it, and only a `--debug-memory` build counts blocks.

@@ -69,7 +69,8 @@ and the values there: open that line, and do not add logging. The REPL is in
 [docs/repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
 
 Write the plain, readable version first. Do not hand-optimise: the compiler fuses chains, specialises generics,
-places memory and removes what is unused on its own.
+places memory, removes what is unused and gives freed memory back to the system on its own (never pool or reuse
+objects by hand to save memory).
 
 ## Bind a library instead of rewriting it
 
