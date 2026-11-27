@@ -626,6 +626,24 @@ Nothing is silent: freeing the same memory twice stops with `the program freed t
 more than the system has stops with `the program ran out of memory`. A program that allocates nothing carries none of
 it, and only a `--debug-memory` build counts blocks.
 
+### An empty list holds no room of its own
+
+A list keeps its items in a `Buffer` of its own, but a list made anywhere but straight into a local (an attribute's
+default, an item of another list, an argument, an answer) starts with one empty `Buffer` every list shares, kept in
+the program's data, and makes its own only when it is given its first item; a local list keeps its own so that it
+can live in the frame. Most lists a program makes stay empty
+(a function's empty list of arguments, a list kept in case), and each of them now costs only the list itself: in the
+compiler's own build that was most of its lists and a third of its objects' memory. `--debug-memory` counts one
+allocation less for every list that never holds an item.
+
+### Data nothing writes costs no memory until read
+
+The executable keeps what the running program never writes (the place and call tables a crash report reads, the
+words of every crash and stop, decimal constants, the unwind tables) in a read-only section. Windows charges a
+writable section to the program's memory in full when it starts; a read-only one is read from the file only when
+touched and shared by every copy of the program running, so a program that never crashes never pays for its crash
+words. A hot-reload build keeps one writable section, since a reload writes into it.
+
 ### A reflection field nothing reads has no slot
 
 The classes that describe your program (`Spite.Class`, `Spite.Function`, ...) take every field in their constructors. A
