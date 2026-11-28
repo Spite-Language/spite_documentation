@@ -628,10 +628,10 @@ it, and only a `--debug-memory` build counts blocks.
 
 ### An empty list holds no room of its own
 
-A list keeps its items in a `Buffer` of its own, but a list made anywhere but straight into a local (an attribute's
-default, an item of another list, an argument, an answer) starts with one empty `Buffer` every list shares, kept in
-the program's data, and makes its own only when it is given its first item; a local list keeps its own so that it
-can live in the frame. Most lists a program makes stay empty
+A list keeps its items in a `Buffer` of its own, but every list made with `List()` (a local, an attribute's default,
+an item of another list, an argument, an answer) starts with one empty `Buffer` every list shares, kept in the
+program's data, and makes its own only when it is given its first item; when the list never leaves its function,
+that `Buffer` lives in the frame, as a local list's always did. Most lists a program makes stay empty
 (a function's empty list of arguments, a list kept in case), and each of them now costs only the list itself: in the
 compiler's own build that was most of its lists and a third of its objects' memory. `--debug-memory` counts one
 allocation less for every list that never holds an item.
