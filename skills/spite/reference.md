@@ -1064,7 +1064,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `return Console()` are errors (`'Console' is a singleton: bind it once beside the attributes`), and so are a
   binding nothing reads, even in a loaded package, and a binding inside a function (`'Build' is a singleton, bound
   here as a local`), except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
-  binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); one an object still holds keeps its memory until that object is freed, so a cycle the last collection at exit frees may still hold it. Write no lock for one: work the compiler runs at once never
+  binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
   shares a singleton one of them writes. Singletons whose attributes make each other, even through an ordinary object
   (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are an error naming the circle
   (`singletons initialise each other in a circle`): bind one of them in the class that uses both instead. Ordinary

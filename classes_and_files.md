@@ -752,10 +752,10 @@ the output is flushed, the singletons are destroyed, and last of all every `Dyna
 with `spite: a drop() at exit used the singleton Archive after it was destroyed`, and says to keep that singleton
 in an attribute of the one whose `drop()` uses it. A singleton first made inside a `drop()` is destroyed right after
 that `drop()`. A singleton is destroyed at its turn whatever still points at it: its `drop()` runs and what it holds
-is let go. Its memory goes back once nothing points at it any more: at once, or when the last object still holding it
-is freed, such as a cycle of objects a destroyed singleton held, which the last collection at exit frees. An object
-that still holds a destroyed singleton reads its numbers as they were and its other attributes as `null`, and a
-`--debug-memory` build reports a leaked object that points at one, and the singleton with it. A singleton
+is let go, so a leaked object that still points at one does not keep it alive, and a `--debug-memory` build still
+reports the leaked object. Its memory goes back only after the last collection at exit, so an object freed after its
+turn (a cycle of objects a destroyed singleton held, which that collection frees) still finds it: its numbers as they
+were and its other attributes `null`. A singleton
 that holds nothing (no attributes the compiler cannot fold, no `drop()`) is one static object in a production build, and
 in an inspectable build an ordinary one that may be made again if something destroyed after it still asks for it, so
 it never halts with the message above. Nothing is read from or written to freed memory either way. What one costs at run time is a static slot, filled the first
