@@ -565,6 +565,10 @@ attributes; the compiler lays out each object with what the program uses.
 - **Slots are dense and aligned.** The rest of each class is packed by size: 8 bytes (references, enums, `Long`,
   `Double`), then 4, 2 and 1, each at its natural alignment, so a `Boolean` costs one byte, not eight. Declared order
   holds within a size, so attributes declared together stay on one cache line.
+- **A class nothing tells apart has no class word.** Every object holds its count and, before it, a word naming its
+  class, which only a `switch` or `.class` test, a call through a union or a `type`, and reflection's `.class` of a
+  value read. A class no union or `type` holds and no test names has no such word, so each of its objects is 8 bytes
+  smaller; letting it go reads its class from the allocator's tag in front of it.
 - **Attributes read together through a union share one block.** When code reads a member through a union and every
   class of the union holds that member with the same type, it sits at the same offset in every one of them, so the
   read is one load with no test of the object's class.
@@ -613,7 +617,8 @@ per text that leaves its function, none for a short one that does not, and the t
 ### Small blocks come from the program's own free lists
 
 An object, a list's storage, a text and a task frame of up to 1016 bytes come from the program's own free lists, not
-from a call into the system: a freed block goes back on the list of its size and is reused first. The size is
+from a call into the system: a freed block goes back on the list of its size and is reused first. Sizes are 8 bytes
+apart, and each block carries 8 bytes in front of it: its size, its owner thread and the class of the object in it. The size is
 worked out while compiling when it is a constant. In a program with threads every thread keeps its own lists, so
 no allocation takes a lock, and a block freed on another thread goes back to its owner's list.
 
