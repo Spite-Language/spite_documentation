@@ -22,7 +22,7 @@ is given by position.
 
 ```
 spite                                   build .spite/build/program.exe and run it
-spite --debug-memory                    print the allocation balance at the end; writes <name>.classes (object number, class)
+spite --debug-memory                    print the allocation balance at the end; writes <name>.classes (object number, class); a block written after its free stops it (the program wrote memory after freeing it)
 spite --repl                            run with a console of Spite lines (a REPL)
 spite --repl-port=4000                  serve REPL lines; spite --connect=4000 --command="..." sends one
 spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)
@@ -1064,7 +1064,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `return Console()` are errors (`'Console' is a singleton: bind it once beside the attributes`), and so are a
   binding nothing reads, even in a loaded package, and a binding inside a function (`'Build' is a singleton, bound
   here as a local`), except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
-  binds it as a local `var`, made the first time that line runs. Write no lock for one: work the compiler runs at once never
+  binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); one an object still holds keeps its memory until that object is freed, so a cycle the last collection at exit frees may still hold it. Write no lock for one: work the compiler runs at once never
   shares a singleton one of them writes. Singletons whose attributes make each other, even through an ordinary object
   (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are an error naming the circle
   (`singletons initialise each other in a circle`): bind one of them in the class that uses both instead. Ordinary
