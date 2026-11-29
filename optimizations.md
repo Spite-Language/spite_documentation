@@ -629,7 +629,9 @@ each 4 KiB page of a chunk whose bytes are all in free blocks. So a phase that m
 gives their memory back as it ends; a chunk with one block still alive stays.
 Nothing is silent: freeing the same memory twice stops with `the program freed the same memory twice`, and asking for
 more than the system has stops with `the program ran out of memory`. A program that allocates nothing carries none of
-it, and only a `--debug-memory` build counts blocks.
+it, and only a `--debug-memory` build counts blocks. Such a build also marks each freed block of 9 bytes or more and
+checks the mark when the block is taken again, so memory written after it was freed stops the program with
+`the program wrote memory after freeing it`.
 
 ### An empty list holds no room of its own
 
