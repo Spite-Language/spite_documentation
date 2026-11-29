@@ -750,7 +750,9 @@ ones its attributes make are made before it and outlive it. At exit the calls a 
 the output is flushed, the singletons are destroyed, and last of all every `DynamicLibrary` is unloaded, so a
 `drop()` may call a library. A `drop()` that fetches a singleton made after its own, which is already gone, halts
 with `spite: a drop() at exit used the singleton Archive after it was destroyed`, and says to keep that singleton
-in an attribute of the one whose `drop()` uses it. A singleton first made inside a `drop()` is destroyed right after
+in an attribute of the one whose `drop()` uses it. A native fault's report is the one exception: it uses the
+ordinary `Console`, and a fault after `Console`'s turn makes it again to print its `spite.fault` line
+([failure.md](failure.md#what-a-native-fault-reports)). A singleton first made inside a `drop()` is destroyed right after
 that `drop()`. A singleton is destroyed at its turn whatever still points at it: its `drop()` runs and what it holds
 is let go, so a leaked object that still points at one does not keep it alive, and a `--debug-memory` build still
 reports the leaked object. Its memory goes back only after the last collection at exit, so an object freed after its

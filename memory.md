@@ -582,6 +582,62 @@ using first
 dropped first
 ```
 
+The object is freed when its `drop()` returns, so a `drop()` can't keep `this`: storing it in an attribute or a
+list, handing it to a call that keeps it, or keeping a function bound to it (`later.calls.append(report)`) is a
+compile error, and so is keeping something the drop made that holds it (a list literal `[this]`). Reading it, and
+handing it to a call that only reads it (`console.print("dropping", this)`, `parent.children.remove(this)`), is
+fine. A `drop()` that needs the object's data afterwards keeps a copy:
+
+```gdscript title=drop_keeps_a_copy/note.spite
+var keeper = Keeper()
+var is_a_copy = false
+var name: String
+
+func Note(starting_name: String) {
+    name = starting_name
+}
+
+func drop() {
+    fallback not is_a_copy
+    var kept = copy()
+    kept.is_a_copy = true
+    keeper.keep(kept)
+}
+```
+```gdscript title=drop_keeps_a_copy/keeper.spite
+singleton
+
+var kept = List<Note>()
+
+func keep(note: Note) {
+    kept.append(note)
+}
+```
+```gdscript title=drop_keeps_a_copy/drop_keeps_a_copy.spite entry
+var console = Console()
+var keeper = Keeper()
+
+func DropKeepsACopy() {
+    make_and_let_go("first")
+    var kept_count = keeper.kept.count()
+    console.print("kept", kept_count)
+}
+
+func make_and_let_go(name: String) {
+    var note = Note(name)
+    console.print("made", note.name)
+}
+```
+```output
+made first
+kept 1
+```
+
+`keeper.keep(this)` there is refused with `'drop' can't keep 'this': 'keep' keeps it, but the object is freed when
+'drop' returns; keep a copy instead, 'copy()', if its data is needed afterwards`. What the compiler cannot follow is
+not refused: a call through a function value or a `type`, a C function, and a path back to the object through what
+it already holds (`partner.partner`).
+
 ## Self-referential classes and unions just work
 
 A tree, a linked list, or any other recursive structure needs nothing beyond an ordinary field, since a field of

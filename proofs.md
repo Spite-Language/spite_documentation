@@ -516,6 +516,17 @@ func Ranged() {
   uncounted.
 - **Falls back**: a heap function value.
 
+### A drop keeps nothing of its object
+
+- **Proves**: a `drop()` does not keep `this`, which is freed when it returns.
+- **Rule**: the compiler follows `this` through the drop, through the locals, lists and objects the drop makes that
+  hold it and the function values bound to it, and through every function it is handed to: a store into an
+  attribute, a list or through a `type`, or a call that keeps it, is refused, naming `copy()`
+  ([memory.md](memory.md#drop-runs-once-right-before-the-object-is-freed)).
+- **Buys**: no object freed while something still holds it.
+- **Falls back**: a call through a function value or a `type`, a C function, and a path back to `this` through what
+  the object already holds are not followed, and not refused.
+
 ### A singleton made at the start is never tested again
 
 - **Proves**: a singleton exists wherever it is read.

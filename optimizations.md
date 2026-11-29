@@ -626,7 +626,9 @@ Nothing is silent: freeing the same memory twice stops with `the program freed t
 more than the system has stops with `the program ran out of memory`. A program that allocates nothing carries none of
 it, and only a `--debug-memory` build counts blocks. Such a build also marks each freed block of 9 bytes or more and
 checks the mark when the block is taken again, so memory written after it was freed stops the program with
-`the program wrote memory after freeing it`.
+`the program wrote memory after freeing it`. It also checks every singleton's count at exit, right before its memory
+goes back: anything but the one count its slot holds is a holder that never let go, and the build prints
+`spite: --debug-memory: the singleton Spite.Session has 2 count(s) at exit, where its slot holds the only one`.
 
 ### A reflection field nothing reads has no slot
 

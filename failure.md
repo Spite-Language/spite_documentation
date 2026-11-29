@@ -1270,7 +1270,9 @@ Read it left to right:
   `foreign=` and `from=` fields and adds no function lines, and without the file only the `spite.fault` line is
   printed. A function a `--hot-reload` build swapped in is named like any other.
 
-What the program printed is flushed after the report, and the program ends with a failure status.
+What the program printed is flushed after the report, and the program ends with a failure status. A fault at any
+point of the exit is reported too: in a `drop()` the last collection at exit runs, after `Console` was destroyed,
+the report makes `Console` again to print.
 
 ### A fault a foreign library catches itself
 
