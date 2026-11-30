@@ -202,7 +202,8 @@ func Slot() {
 }
 ```
 
-`_live_0()` makes `shown`, runs the `if`, then sets the title, so `slot.count = 2` shows `"cup x2"`. A line after the
+`_live_0()` makes `shown`, runs the `if`, then sets the title, so `slot.count = 2` shows `"cup x2"`. An `if` that gives
+several locals brings each of them along, so a brace reading one of them also makes the others the `if` gives. A line after the
 tag is not part of it, as it was not when the constructor ran. A local given a value inside a block among the
 children, or inside a top-level statement that also writes tags, cannot be run again on its own: it is a read the
 compiler cannot follow ([below](#a-read-the-compiler-cannot-follow)).
