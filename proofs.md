@@ -193,20 +193,20 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 - **Falls back**: a `T?` parameter, an attribute with no default or assigned a `T?` anywhere, and what the standard
   library answers stay `T?`: narrow them as usual. In a `--hot-reload` or `--repl` build no attribute is proven,
   since a running object may hold a null an older version stored. The answer of a call worked out while compiling
-  is not proven yet.
+  is not proven present.
 
 ### A condition known while compiling is fixed or refused
 
 - **Proves**: every condition written can go either way.
-- **Rule**: outside a generic class and a walk, an `if` or `while` the compiler decides while compiling, and an
+- **Rule**: outside a generic class and a walk, an `if` or `while` the compiler decides while compiling, and a
   `fallback` that folds false, are refused, `while true` among them, unless the compiler can fix them in a program's own file ([failure.md](failure.md#a-condition-known-while-compiling-is-fixed-or-refused)). A condition on a `Build` field is kept.
 - **Falls back**: remove the condition, keeping the code that runs.
 
-### A copy made to narrow is an error
+### A copy made to narrow is fixed
 
 - **Proves**: one name per value.
 - **Rule**: a `var` that holds a bare name or path of a `T?`, is never assigned again, whose source is not assigned
-  in the function, and that is then narrowed, is refused: narrow the source itself. A local read past a call that may write its source keeps a value and is left alone, and a call handed anything on the source's path (`clean(bunda)` or `bunda.clean()` after `var cu = bunda.cu`) counts as one that may, in every program that loads the file; a call handed only the local, or only `this` (an own `clean()`), is followed as usual. and so does one holding a call's answer (`var held = thing.pop().held`), or a getter's that may write something (`var reading = thing.reading`), since naming the source again calls again. A snapshot taken before its
+  in the function, and that is then narrowed, is rewritten: the compiler narrows the source itself and prints a `fixed:` line. A local read past a call that may write its source keeps a value and is left alone, and a call handed anything on the source's path (`clean(bunda)` or `bunda.clean()` after `var cu = bunda.cu`) counts as one that may, in every program that loads the file; a call handed only the local, or only `this` (an own `clean()`), is followed as usual. A local holding a call's answer (`var held = thing.pop().held`), or a getter's that may write something (`var reading = thing.reading`), is left alone too, since naming the source again calls again. A snapshot taken before its
   source changes is allowed.
 - **Falls back**: narrow the original name.
 
@@ -291,9 +291,10 @@ func ProvenRead() {
 
 ### A proven count or bound proves a read of a width
 
-- **Proves**: `buffer.read_<number>_at(p)` answers the number, not a `T?`.
-- **Rule**: for a number of width w (1 for `tiny` and `byte`, 2 for `short`, 4 for `integer` and `float`, 8 for
-  `long` and `double`), the read is proven where `buffer[p + w - 1]` is: by a bound (`while p + 3 < bytes.count()`),
+- **Proves**: `buffer.read_tiny_at(p)` and `buffer.read_<number>_little_endian_at(p)` / `_big_endian_at(p)` answer the
+  number, not a `T?`.
+- **Rule**: for a number of width w (1 for `tiny`, 2 for `short`, 4 for `integer` and `float`, 8 for
+  `long` and `double`, and the same for the unsigned forms), the read is proven where `buffer[p + w - 1]` is: by a bound (`while p + 3 < bytes.count()`),
   a count, or a `<=` bound (`crash body + 10 <= header.count()` proves the reads at `body`, `body + 4` and
   `body + 8` up to a short). The position is a name, a name plus a literal, or a literal.
 - **Buys**: a header or a record is read with one bound, and each read is a number.
@@ -321,7 +322,8 @@ func ProvenRead() {
 
 - **Proves**: a division cannot divide by zero.
 - **Rule**: a divisor that is a non-zero constant, or whose range leaves out 0 (and -1 when the dividend may be the
-  smallest value), is divided with no test. `crash parts > 0` before `amount / parts` is enough.
+  smallest value), is divided with no test, and so is a local or attribute path tested `!= 0`, `> 0` or `< 0`, until it is assigned.
+  `crash parts > 0` or `crash parts != 0` before `amount / parts` is enough.
 - **Falls back**: the test stays: `spite: '...' divided by zero, at ...`.
 
 ### A divisor written as zero is an error
@@ -403,7 +405,7 @@ func Ranged() {
   refused, unless it is a literal within the left type. A comparison is a call on its left side instead, its
   right side cast like an argument, and swapped when only the swapped form fits
   ([functions_and_operators.md](functions_and_operators.md#a-comparison-is-a-call-on-its-left-side)).
-- **Falls back**: refused, naming the turned-around form: `'...' is added in Integer, since arithmetic takes the
+- **Falls back**: refused, naming the turned-around form: `'...' is an addition in Integer, since arithmetic takes the
   left side's type, and the right side is a Long, which would be cut to fit: write the Long first ...`.
 
 ### Maths on constants is worked out while compiling
