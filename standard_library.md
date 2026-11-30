@@ -338,7 +338,7 @@ separator goes, so `"./a/b/../c/"` is `a/c`, and a path that starts at the root 
 | `is_rooted` | `Boolean` | starts at the root (`/`) or a drive (`C:`) |
 | `joined(other)` | `Path` | `other` inside this one; a rooted `other` is itself |
 | `is_on_a_volume` | `Boolean` | written `name://...`: a file of a volume, not of the disk, in every program (a program that preloads nothing reads none) ([programs.md](programs.md#preloaded-files)) |
-| `written` | `String` | the text as it was given, untidied |
+| `written` | `String` | the text as it was given, untidied; for a `parent` or a `joined` path, its tidied text (a bare drive as its root, `C:/`), so `Directory(path.parent)` opens the parent |
 | `==`, `to_string()` | | two paths are equal when their tidied text is |
 
 `File`, `Directory`, `move_to`, `FileSystemWatcher`'s `watch_folder` and `watch_file`, `Environment.load_from_file`
