@@ -592,7 +592,7 @@ standard library's classes too, platform functions included, and the instances a
 a program called (and only those).
 
 Some members have no body in the library's source because the compiler supplies it: the raw writes of `Console`,
-the allocation of `Memory.Heap`, a number's casts and bit operations, the state machines of waiting work. They are
+the memory an object is made in, a number's casts and bit operations, the state machines of waiting work. They are
 merged into their classes right after the library's folders, as a later root would, so a program can still reopen
 them. A function written with a signature and no block marks such a member, and that is how `--final-classes`
 prints it; reading the printed folder back compiles. Anywhere the compiler supplies nothing by that name, a

@@ -127,7 +127,7 @@ run the executable. The program is given no flag at all: it reads its settings f
 
 The program the compiler builds runs in the folder you ran it from, its own: a relative path the program opens
 (`File("save.txt")`, `Directory("levels")`, a cache folder) is relative to that folder, not to the compiler's
-repository. A foreign library's header named by a relative path (`DynamicLibrary`'s third argument) is looked for
+repository. A foreign library's header named by a relative path (`DynamicLibrary`'s second argument) is looked for
 in the working directory as well.
 
 ## Choose the outputs
