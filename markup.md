@@ -13,7 +13,7 @@ func wardrobe(): Theme.Window {
         <View justify_content='center' padding={24} wrap>
             <Text content="Face" />
             <health_bar filled={health} missing={missing} />
-            {render_badge()}
+            {badge()}
         </View>
     </Theme.Window>
 }
@@ -32,8 +32,8 @@ func wardrobe(): Theme.Window {
     view_3.wrap = true
     var text_4 = Text()
     text_4.content = "Face"
-    var health_bar_5 = render_health_bar(health, missing)
-    var badge_6 = render_badge()
+    var health_bar_5 = health_bar(health, missing)
+    var badge_6 = badge()
     view_3.children = [text_4, health_bar_5, badge_6]
     window_2.children = [view_3]
     return window_2
@@ -118,6 +118,26 @@ line, and so is a component with no `children`. Inside such a tag, a `{list}` ch
 (the same reading as [below](#an-expression-as-a-child)) is handed entry by entry, in order. A tag on its own line
 anywhere else, in a function or in a constructor that takes arguments, is refused.
 
+### A brace at the top of a constructor
+
+A brace on its own line at the top level of a constructor that assembles tags, `{extra}`, is a child of the component,
+as it is inside a tag: a list's entries are attached one by one, in order, each given `this` as its `parent`, between
+the tags written before and after it, and one object is attached as it is. It is live the same way as a brace among a
+tag's children ([below](#a-brace-among-the-children)). The formatter keeps it as written, on one line:
+
+```gdscript
+var _passed = List<Component>()
+
+func Wrapper() {
+    _passed.append(Note())
+    {_passed}
+    <Note content="own" />
+}
+```
+
+`Wrapper()` holds two children, the note from `_passed` first. Anywhere else, `{value}` on its own line is a block
+holding one statement, as before.
+
 ### The children a tag is passed
 
 A tag is a construction and then one assignment per attribute through the setters, and the children it holds are one
@@ -184,7 +204,10 @@ before it assigns, so a local is never a stale copy. Nothing else in the constru
 Only what can be followed is live: an attribute of the class with a type the desugar can read (a declared type, or
 a default that is a number, a `Boolean`, a text, a making or a `List`), the locals the brace reads, what another
 object it reaches holds, the changes of a list or dictionary it reads, and what a function of the class it calls
-reads. An `if`, `while` or `switch` that writes tags is a live block of its own
+reads. An attribute with no written type whose default is a list literal or a making is given that type, exactly as
+if it were written: `var order = ["red", "green"]` is `var order: List<String> = ["red", "green"]` and `var size =
+Vector3<Float>(1.0, 1.0, 1.0)` is `var size: Vector3<Float> = ...`, so it gets the same setter, and writing it runs the
+pieces that read it. An `if`, `while` or `switch` that writes tags is a live block of its own
 ([below](#a-live-block-among-the-children)).
 
 ### A local given again
@@ -233,7 +256,9 @@ the same way as another object above.
 ### A call reads what its function reads
 
 A brace calling a function of the class, `title={describe()}`, reads what that function's own lines read, and what
-the functions they call read, the same way as the brace's own lines.
+the functions they call read, the same way as the brace's own lines. Reading an attribute the class computes, a
+name with a getter and no attribute of its own (`var shown = shown_color` with `func get_shown_color(): Color`), is a
+call of that getter, so the piece runs again when what the getter reads is written.
 
 ### A live piece only reads
 
@@ -263,6 +288,12 @@ attributes (`var first = pick()`, then `first.name`), a member of a parameter or
 through a function value kept in an attribute or local, and a local given a value where it cannot be run again
 ([above](#a-local-given-again)). An object whose class the compiler cannot read (a `type`, a union, or a class of the
 standard library other than a list or dictionary) is reported the same way, and its writes are not heard.
+
+### An error in a live piece names its line
+
+A live piece is the brace's or block's own lines run again, so it is read at the lines they were written on: an error
+inside a `{expression}`, inside an `if`, `while` or `switch` among the children, or in a local it makes again names the
+line written in the file, never a line of the generated function.
 
 ### A live block among the children
 
@@ -294,7 +325,7 @@ that places them keeps the object's own tree, and a plain `children` attribute t
 ### A brace among the children
 
 A brace among a tag's children, `{rows()}` or `{chosen}`, is live the same way when it reads something that can be
-written: it runs again as a whole, and its tags replace the ones it attached last time, in their place. A call returning tags, `{render_rows()}`, is live for what its function reads
+written: it runs again as a whole, and its tags replace the ones it attached last time, in their place. A call returning tags, `{rows()}`, is live for what its function reads
 directly; the tags it returns keep their own live braces, so a write one of them reads runs that tag's piece, not
 the call. A `List` it answers is attached entry by entry.
 
@@ -356,8 +387,8 @@ class; the library a tag's class comes from does.
 ## An expression as a child
 
 `{expression}` between tags is one child, one entry of the list, in its place among the nested tags. A name
-goes in as it is; any other expression is held in a local first, named for the function it calls without `render_`
-(`badge_6` for `render_badge()`), since a call is never an argument. A child shown only sometimes is built into a
+goes in as it is; any other expression is held in a local first, named for the function it calls
+(`badge_6` for `badge()`), since a call is never an argument. A child shown only sometimes is built into a
 list with an `if` and handed as the attribute, below.
 
 A whole list is not a child: hand it as the `children` attribute, `<View children={buttons} />`, which is the same
@@ -377,9 +408,9 @@ such text in an attribute, `content="a < b"`.
 
 ## A lowercase tag calls a function
 
-`<health_bar filled={health} missing={missing} />` calls `render_health_bar` of the same class, written in the same
+`<health_bar filled={health} missing={missing} />` calls `health_bar` of the same class, written in the same
 file. The attributes are matched to its parameters by name and passed in the order it declares them:
-`render_health_bar(health, missing)`. So a function's parameters are its tag's props: `func render_weapon(grade: Integer)`
+`health_bar(health, missing)`. So a function's parameters are its tag's props: `func weapon(grade: Integer)`
 is used as `<weapon grade={1} />`, and each value goes into its parameter with every conversion a value has there, as it
 would in the hand-written call (`grade="3"` gives an `Integer`, `tint="#ff8000"` a `Color`, `rarity='rare'` an enum value,
 a bare `shiny` a `true`). Its answer is held in a local and is one child like any other.
@@ -399,9 +430,10 @@ children `_live_passed_panel_6`, handed by `_live_hand_<n>()`. So a crash report
 
 Every generated statement carries the line of the tag, attribute or child it came from, so an error, a crash report and
 `spite.frame` point at that line: an attribute on a line of its own is
-reported at its own line, whether it is set through a setter or passed to a `render_` function, and only what is
+reported at its own line, whether it is set through a setter or passed to a lowercase tag's function, and only what is
 about the tag as a whole (an unknown tag, a parameter left out) is reported at the tag's line. A call written by hand
-over several lines does the same: an error about one argument names that argument's line.
+over several lines does the same: an error about one argument names that argument's line. A live piece keeps those
+lines too ([above](#an-error-in-a-live-piece-names-its-line)).
 
 ## How it is written
 
@@ -416,10 +448,10 @@ those found after building, which it tells as errors instead.
 ## What the compiler refuses
 
 ```
-'<health_bar>' calls 'render_health_bar', and this class declares no 'render_health_bar': declare it, or name a class to make an object
-'<health_bar>' sets 'colour', and 'render_health_bar' has no parameter 'colour': it takes filled, missing
-'<health_bar>' leaves out 'missing', a parameter of 'render_health_bar': set it on the tag, as in 'missing={value}'
-'<health_bar>' holds children, and a lowercase tag calls 'render_health_bar', which takes none: build them inside 'render_health_bar', or name a class whose 'children' takes them
+'<health_bar>' calls 'health_bar', and this class declares no 'health_bar': declare it, or name a class to make an object
+'<health_bar>' sets 'colour', and 'health_bar' has no parameter 'colour': it takes filled, missing
+'<health_bar>' leaves out 'missing', a parameter of 'health_bar': set it on the tag, as in 'missing={value}'
+'<health_bar>' holds children, and a lowercase tag calls 'health_bar', which takes none: build them inside 'health_bar', or name a class whose 'children' takes them
 '<View>' sets 'children' and holds children: give them one way, as nested tags or as 'children={list}'
 '{buttons}' is a list, and a child is one entry of the children list: hand the whole list as 'children={buttons}' on '<View>', with no nested children
 '{is_open}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children={list}'

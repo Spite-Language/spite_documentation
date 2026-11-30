@@ -1110,7 +1110,10 @@ of the standard library or of a repository pinned to a commit is never rewritten
   with every top-level line that gave it a value before the tag. It also follows another object's attributes
   (`{item.name}`, `{item.owner.title}`: only the program's classes some piece reads get a hidden `Observer<String>`
   their setters tell, and the piece moves its subscription when `item` holds another object), a `List` or
-  `Dictionary` through `subscribe` (`{items.count()}`), and what a function of the class it calls reads. An `if`,
+  `Dictionary` through `subscribe` (`{items.count()}`), and what a function of the class it calls reads (a computed
+  attribute read by name, `shown_color` with `get_shown_color()` and no attribute, is a call of its getter). An
+  attribute with no written type whose default is a list literal or a making is typed as if written (`var order =
+  ["red"]` is `var order: List<String> = ["red"]`), so it gets the setter and a write runs the pieces. An `if`,
   `while` or `switch` that writes tags (top level, or among a top-level tag's children) is a live block: it runs again
   as a whole and its tags take their place among the parent's children again (among a tag's children, the whole
   passed list is handed to it again through its `children` setter, from the list the component keeps,
@@ -1120,13 +1123,16 @@ of the standard library or of a repository pinned to a commit is never rewritten
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
   tags it returns keep their own live braces. A read the compiler cannot follow (a member of a call's answer, of a
   local that is not a chain of attributes, of a called function's local) makes the piece run on every write of the
-  component and prints a note with its place, which does not stop the build.
+  component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
+  was written on, so an error inside a `{expression}` or a live `while` names the line written. A `{list}` on its own
+  line at the top level of a constructor that assembles tags is a child of `this`, as inside a tag: a list's entries
+  are attached in order between the tags around it, live the same way, and the formatter keeps it on one line.
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-constructor-assembles-its-tags)
 - `name="text"` (a text literal, with its conversions), `name='value'` (an enum value), `name={expression}`, and a bare
   `name` for `true`. An unknown attribute, or a class whose constructor takes parameters, is the ordinary error. An
-  error about one attribute (through a setter or a `render_` parameter) names the attribute's line, as an error about
+  error about one attribute (through a setter or a lowercase tag's parameter) names the attribute's line, as an error about
   one argument of a call written over several lines names that argument's line; one about the whole tag names the
   tag's line.
 - Children are set, not appended: `parent.children = [...]` is an ordinary assignment, through
@@ -1138,18 +1144,18 @@ of the standard library or of a repository pinned to a commit is never rewritten
   its children, unless the class sets them through `set_children`, a call that may read the default.
   [optimizations.md](https://github.com/Spite-Language/spite_documentation/blob/master/optimizations.md#a-default-replaced-right-after-its-making-is-never-made)
 - `{expression}` as a child is one entry of that list, in its place among the nested tags; a call is held
-  in a local first (`badge_6` for `render_badge()`). A whole list is the attribute instead:
+  in a local first (`badge_6` for `badge()`). A whole list is the attribute instead:
   `<View children={buttons} />`, which is also how a child shown only sometimes is written (build the list with an
   `if`). A child the file shows is a `List` or a `Boolean` is an error, and so is a tag
   setting `children=` and holding children; a list it cannot see does not fit a class or `type` element, the
   ordinary type error.
 - Text between tags is the `content` attribute, spaces collapsed: `<Label>{count} items</Label>` is
   `label.content = "{count} items"`. No `{` or `<` in text.
-- A lowercase tag `<health_bar filled={health} missing={missing} />` calls `render_health_bar(health, missing)` of the
-  same file, attributes matched to parameters by name, so the parameters are the tag's props (`func render_weapon(grade:
+- A lowercase tag `<health_bar filled={health} missing={missing} />` calls `health_bar(health, missing)` of the
+  same file, attributes matched to parameters by name, so the parameters are the tag's props (`func weapon(grade:
   Integer)` is `<weapon grade={1} />`) and each value converts to its parameter's type as in the call written by hand
   (`grade="3"`, `tint="#ff8000"` for a `Color`, `rarity='rare'`). A lowercase tag takes no children: nested tags
-  or `{expression}` inside it are an error, so `render_` functions build what they hold themselves; a parameter named
+  or `{expression}` inside it are an error, so such a function builds what it holds itself; a parameter named
   `children` is an ordinary one (`children={parts}`). A missing parameter or an attribute naming none is an error at
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
