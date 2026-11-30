@@ -131,7 +131,7 @@ troll's class: Monster
 bound to troll: alive
 ```
 
-A function taking attributes says which it takes (D2638): `heal` takes a `Spite.Attribute<Integer>`, so the walk
+A function taking attributes says which it takes: `heal` takes a `Spite.Attribute<Integer>`, so the walk
 calls it for `health` alone and `+ 5` is ordinary arithmetic; `show` takes a `Spite.Attribute<Console.Printable>`, so
 it is called for every attribute whose class has a `to_string()`. The walk compiles a copy for each attribute, and
 in each `.value` has that attribute's own class, as a function taking a `type` is compiled for each class that

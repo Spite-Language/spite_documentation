@@ -51,7 +51,7 @@ A constructor is setup, not logic, and the entry constructor is no exception: `f
 constructor ([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). A program whose constructor grows
 complicated splits it into functions it calls, and then reads as a table of contents.
 
-Nothing reaches the program by position, and a named value is never read by its text (D1775): `--level=3` and a bare `--verbose` reach the program only as the
+Nothing reaches the program by position, and a named value is never read by its text: `--level=3` and a bare `--verbose` reach the program only as the
 `Environment` attributes they set, `var level = 0` and `var verbose = false`, typed, with a default and a name the
 compiler checks ([below](#run-time-settings-environment)). `Program` has no `arguments()`, no `argument_named` and no
 `has_flag` to ask the command line anything else, `Environment` has no `unread_settings()`, and a bare `--` is not a
@@ -89,7 +89,7 @@ workers 4 verbose true
 That run is `.spite/build/program_settings.exe --endpoint=production --worker-count=4 --verbose`, after `spite
 --build` in `program_settings`: a setting is written like a compiler flag, kebab-case on the command line and
 snake_case in code, and a `Boolean` may be given bare. `spite` itself refuses it, since it is no flag of the
-compiler and no field of the program's `Build`, and runs the program with no flags (D1812, D1813). Each field is read once, when `Environment()` is first made (and again in a `--hot-reload` build when a save gives a
+compiler and no field of the program's `Build`, and runs the program with no flags. Each field is read once, when `Environment()` is first made (and again in a `--hot-reload` build when a save gives a
 setting a new default, [repl.md](repl.md#what-a-reload-can-change)), from the first of:
 
 1. the program's own command line, `--endpoint=production`, given to the built program;
@@ -293,12 +293,12 @@ standard library, which is the next section.
 ## How a program is loaded
 
 Nothing about starting a program is hidden in the compiler. The program is the entry point: the compiler constructs
-its entry class, and there is no launcher around it (D628). What it reads first is the standard library, which every
+its entry class, and there is no launcher around it. What it reads first is the standard library, which every
 program has without a line asking for it, then the program's own folder and the folders its `load` lines name.
 
 ### The standard library needs no load
 
-Every program has the standard library for the system it is compiled for, with no `load` line (D1872). The library
+Every program has the standard library for the system it is compiled for, with no `load` line. The library
 holds `common`, what every system shares, and one folder for each operating system (`windows`, `linux`, `mac`) whose
 files reopen the classes that system does differently
 ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). The compiler reads the
@@ -313,7 +313,7 @@ func Game() {
 ```
 
 A `load` of the standard library the program is compiled with, its system's folder or `common` (`load
-"../spite_standard_library/windows"`, from before D1872), is removed from the program's file with a `fixed:` line,
+"../spite_standard_library/windows"`, as older programs wrote), is removed from the program's file with a `fixed:` line,
 so an old program converts itself the first time it is compiled (a constructor that held nothing else goes with
 it, since a class without one is made from its defaults):
 

@@ -542,7 +542,7 @@ func Ranged() {
   the setup makes holds exactly those objects, in that order. A function `register(step: SomeType)` that appends to
   such a list may be called from anywhere: called only from the setup, the list is known.
 - **Buys**: a loop that calls through the list's `type` is a direct call per item.
-- **Falls back**: the loop as written, when `register` is called anywhere else; nothing is refused (D1781).
+- **Falls back**: the loop as written, when `register` is called anywhere else; nothing is refused.
 
 ## Items read from a list
 

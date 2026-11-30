@@ -61,7 +61,7 @@ cd game
 spite
 ```
 
-`spite` builds the folder it is run from, which is how a program is named (D1775): `cd game` and then `spite`.
+`spite` builds the folder it is run from, which is how a program is named: `cd game` and then `spite`.
 Nothing on the command line is given by position: every value is a named setting.
 
 The folder supplies the program's other classes, and the entry class's constructor takes no arguments: the
@@ -79,7 +79,7 @@ of the program's entry file in order, then of each file it reaches.
 
 ## Where the standard library comes from
 
-Every program has the standard library with no `load` line (D1872). The compiler reads the folder of the system the
+Every program has the standard library with no `load` line. The compiler reads the folder of the system the
 program is compiled for (`windows`, or the one `--target-operating-system` names), which reopens `common`, from one
 place:
 
@@ -88,7 +88,7 @@ place:
   with, and a program reads it as `Build.standard_library_path`, a `Path`.
 - With no flag, the library inside the compiler's own executable: the compiler preloads `spite_standard_library`
   when it is itself built ([programs.md](programs.md#preloaded-files)), so `spite.exe` alone is a whole
-  installation, and the library's files are `spite_standard_library://windows/...` (D1880, D2241).
+  installation, and the library's files are `spite_standard_library://windows/...`.
   `Build.standard_library_path` is then `spite_standard_library://`.
 
 ```

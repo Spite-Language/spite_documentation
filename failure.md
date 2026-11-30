@@ -815,7 +815,7 @@ A `fallback` is the only way to write a guard. An `if` with no `else` whose whol
 would (`null` from a function returning a `T?`, an empty collection made on the spot from one returning a
 collection, `0`, `false`, `""`, an object made with no arguments, or a bare `return` from one returning nothing) is a
 guard spelled the long way, wherever it stands, inside a loop or a nested `if` included. It has exactly one fix,
-so the compiler makes it (D1767): it writes the `fallback` of the opposite condition in the `if`'s place, says
+so the compiler makes it: it writes the `fallback` of the opposite condition in the `if`'s place, says
 so, and compiles the fixed file:
 
 ```gdscript title=default_guard_error/default_guard_error.spite entry
