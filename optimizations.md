@@ -31,7 +31,7 @@ real surprise, so every cost that remains is written down on this page, under th
 **Internals stay ordinary objects where you inspect them.** A `--repl`, `--repl-port`, `--hot-reload` or
 `--development` build is an *inspectable* build: nothing is tree-shaken, every attribute of your classes keeps its
 declared place, and the optimisations that hide something (tree shaking, static singletons, folded dictionaries,
-shrunk layouts, ranges that drop checks) are not applied, because code added later may read any of it. Everything
+shrunk layouts) are not applied, because code added later may read any of it. Everything
 else on this page changes how fast the program runs, not what it is made of.
 
 **"A function that waits" means its state machine.** Where an optimisation below does not apply in a function that
@@ -970,7 +970,7 @@ func total(values: List<Integer>): Long {
 unchecked too: the loop runs at most 2147483647 passes, each adding an `Integer`, which a `Long` always holds.
 
 An operand that is an attribute, a list item or a call's answer has its type's range, so an operation on two of them
-keeps its check. An inspectable build proves no ranges, since code may run between two steps. What you can observe:
+keeps its check. An inspectable build proves ranges as every build does, except from an attribute's default. What you can observe:
 `--optimization-report` lists every check kept, with the ranges that did not prove it.
 
 After inlining, the compiler also proves bounds on single values: a constant its value, a comparison 0 to 1, a
@@ -1046,7 +1046,8 @@ cannot prove is still tested and still halts with the same report.
 A division or remainder whose divisor's range holds neither 0 nor -1 (`crash parts > 0` before `amount / parts`) is
 written with no zero test and no -1 path, only the division. A division of 32-bit numbers divides in 32 bits, which is
 faster than 64, whether it is checked or not. A divisor the range cannot prove is tested as before and halts with the
-same report; `!= 0` proves nothing, since a range cannot leave out a middle value.
+same report. A divisor tested `!= 0` (`crash parts != 0`, or an `if parts == 0 { return }` before it) is proven too: a
+range cannot leave out a middle value, so the fact is kept beside the range until the divisor is assigned.
 
 ```spite
 func shares(amounts: List<Integer>, parts: Integer): Long {
