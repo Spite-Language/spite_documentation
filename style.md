@@ -20,7 +20,7 @@ went because it sat outside the patterns the rest of the language uses.
 
 ## What the formatter rewrites
 
-Every compile formats the program's own files it reads (a file nothing names is left as it is), printing `formatted <path>` for each one it changed, and then reads
+Every compile formats the program's own files it reads (a build leaves a file nothing names as it is; `--check` reads and formats every file), printing `formatted <path>` for each one it changed, and then reads
 the program again, so what it compiles is the formatted file. Nothing turns this off, and there is no command
 that only formats: `--check` formats and checks without building ([compiler.md](compiler.md#formatting)):
 
@@ -125,7 +125,7 @@ What the compiler fixes for you, and what it leaves as an error:
 - **Unused things with no effect.** An unread local or attribute, or a `load` nothing names, whose value and writes do
   nothing is removed with every write; one a call makes or writes stays an error. A class of the loaded folder
   named anywhere (`Test(Pkg.Tests)`) counts as naming it, and so does a name that starts inside it and does not resolve
-  ([packages.md](packages.md#a-loaded-package-is-checked-whole)).
+  ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)).
 - **Loads.** A `load` of the standard library the program is compiled with is removed, since every program has it
   ([programs.md](programs.md#the-standard-library-needs-no-load)). An `import "folder"` or `require "folder"` on a
   line of its own inside a function becomes `load "folder"`; anywhere else, and `import folder` with no quotes, it

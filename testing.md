@@ -124,8 +124,8 @@ func PkgCheck() {
 }
 ```
 
-Naming the folder's class keeps the `load`, every file of the package is read and checked
-([packages.md](packages.md#a-loaded-package-is-checked-whole)), and each test is built and run as one of the
+Naming the folder's class keeps the `load` and reads every file of the folder
+([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)), and each test is built and run as one of the
 program's own.
 
 ## Each test runs on its own

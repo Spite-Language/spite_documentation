@@ -401,11 +401,14 @@ A package that wants something only the program knows, the folder its assets liv
 program declares in its own `build.spite` (`build.base_folder()`). That is an error when the program does not
 declare it, unless the package gives a default behind `Build.functions["base_folder"]`.
 
-### A loaded package is checked whole
+### A loaded package is read as far as it is used
 
-Every file of a package the program loads is read and checked by every build and `--check`, whether the program
-reaches it or not, so a mistake in a function nothing calls, or in a file of the package's `tests/` that nothing
-names, is an error. The standard library is the exception: it is read as far as the program uses it.
+A build, and running, read a file of a package the program loads only once something names it, like the program's
+own files ([compiler.md](compiler.md#every-function-is-checked)): a file of the package nothing names, its `tests/`
+included, is not read, so a mistake in it waits until something names it. `--check` reads, checks and formats every
+file of the program's folder and of every package it loads, named or not, so it reports that mistake. A function
+nothing calls, in a file something names, is checked by every build. The standard library is never read whole: it is
+read as far as the program uses it.
 
 A `load` nothing in the program names is removed with a `fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 Naming a class of the package, an enum through its class, or one of its folders (`Test(Pkg.Tests)`) is a use,

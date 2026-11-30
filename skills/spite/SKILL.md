@@ -156,8 +156,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it. Find classes by walking,
   never by registering them: `Spite.Class.instances.each(bind)` (folders' classes included), `Theme.nested_classes.each(bind)` and
   `window.register_classes(Theme)` each make a copy of the walker per class, where the class is a type
-  (`Binding<part>()`, `value.class == part` narrows). The compiler reads only the files something names, so a file
-  nothing names is never checked, and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
+  (`Binding<part>()`, `value.class == part` narrows). A build reads only the files something names, packages' included, so a file
+  nothing names is not checked by `--build` (`--check` reads and checks every file of the program and its packages), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Spite.Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
   lacks is a compile error), a declaration kept in a `var`, or a walk: `held.attributes.each(set_integers)` with
