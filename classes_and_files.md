@@ -109,11 +109,11 @@ func FolderClass() {
     var label = button.label()
     var shade: Framework.Shade = 'dark'
     button.shade = shade
-    console.print(label)
+    console.print(label, button.shade)
 }
 ```
 ```output
-component button
+component button dark
 ```
 
 A class holds one member of each name: its attributes, functions, enums, unions, types and nested classes share
