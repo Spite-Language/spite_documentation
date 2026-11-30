@@ -1343,8 +1343,8 @@ func advance() {
     var step = 0
     while step < 1000 {
         angle = angle + speed * 0.001
-        if angle > 6.28318 {
-            angle = angle - 6.28318
+        if angle > _full_turn {
+            angle = angle - _full_turn
             turns = turns + 1
         }
         step = step + 1
@@ -1426,8 +1426,9 @@ the pass, the loop is the loop as written.
 
 ```spite
 var angle = 0.0
-var speed = 0.0
 var turns = 0
+var _full_turn = Float.Tau()
+var speed: Float
 
 func Orbit(seed: Integer) {
     speed = seed % 17 + 1
@@ -1437,8 +1438,8 @@ func advance() {
     var step = 0
     while step < 1000 {
         angle = angle + speed * 0.001
-        if angle > 6.28318 {
-            angle = angle - 6.28318
+        if angle > _full_turn {
+            angle = angle - _full_turn
             turns = turns + 1
         }
         step = step + 1
