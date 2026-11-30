@@ -333,7 +333,7 @@ separator goes, so `"./a/b/../c/"` is `a/c`, and a path that starts at the root 
 |---|---|---|
 | `name` | `String` | the last piece: `d.txt` |
 | `extension` | `String` | after the name's last dot, `txt`; empty when there is none, and for a name that starts with a dot (`.env`) |
-| `parent` | `Path` | everything but the last piece; `.` when there is none |
+| `parent` | `Path` | everything but the last piece; `.` when there is none; a path ending in `..` climbs once more, so the parent of `..` is `../..` and of `../..` is `../../..` (`../a`'s is `..`) |
 | `is_rooted` | `Boolean` | starts at the root (`/`) or a drive (`C:`) |
 | `joined(other)` | `Path` | `other` inside this one; a rooted `other` is itself |
 | `is_on_a_volume` | `Boolean` | written `name://...`: a file of a volume, not of the disk, in every program (a program that preloads nothing reads none) ([programs.md](programs.md#preloaded-files)) |
