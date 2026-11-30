@@ -405,7 +405,8 @@ declare it, unless the package gives a default behind `Build.functions["base_fol
 
 A build, and running, read a file of a package the program loads only once something names it, like the program's
 own files ([compiler.md](compiler.md#every-function-is-checked)): a file of the package nothing names, its `tests/`
-included, is not read, so a mistake in it waits until something names it. `--check` reads, checks and formats every
+included, is only looked through for the `load`s it writes, which still apply, and is not checked, so a mistake in it
+waits until something names it. `--check` reads, checks and formats every
 file of the program's folder and of every package it loads, named or not, so it reports that mistake. A function
 nothing calls, in a file something names, is checked by every build. The standard library is never read whole: it is
 read as far as the program uses it.

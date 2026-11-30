@@ -318,9 +318,10 @@ change. Which optimisation applies in which build is in [optimizations.md](optim
 
 Every build, `--check` and `--build` alike, compiles every function of your classes outside a generic class, called
 or not, so a mistake in one nobody calls is reported like any other. For `--build` and running, your classes are the
-ones the program names, from the entry on: a file nothing names is not read at all, in the program's folder, a folder
-it loads or a package ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)). It is not parsed,
-checked or formatted, so such a build passes with a mistake in it. `--check` checks everything: it reads, checks and
+ones the program names, from the entry on: a file nothing names, in the program's folder, a folder it loads or a
+package ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)), is only looked through for the
+`load`s it writes, which apply as if it were read, so skipping it never changes what builds. It is not checked or
+formatted, so such a build passes with a mistake in it. `--check` checks everything: it reads, checks and
 formats every file of the program's folder and of every package it loads, named or not, so it reports that mistake.
 A reflection walk names only the classes it keeps
 ([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)). A build with a session (`--repl`) reads
