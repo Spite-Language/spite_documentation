@@ -904,7 +904,7 @@ var singers = List<$singer_type>()
 var weight = 3
 ```
 ```diagnostic
-'Rock' does not fit type 'Singer', which 'Chorus' requires of $singer_type: it has no function 'sing'
+'GenericConstraintError.Rock' does not fit type 'Singer', which 'Chorus' requires of $singer_type: it has no function 'sing'
 ```
 
 The constraint is optional and names a `type`: one the class declares itself, or another class's named through that
