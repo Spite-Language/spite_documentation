@@ -9,16 +9,16 @@ not parse as a number answers `null`.
 
 `common` holds what every operating system shares; `windows`, `linux` and `mac`
 reopen the classes each system does differently, and a program loads the one it is compiled for
-([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). Only Windows is built:
-the executable is always Windows x64, and `linux` and `mac` only load `common`, so where a section below names what
-Linux or macOS use (`inotify`, `clock_gettime`, `getrandom`), that is decided, not built yet.
+([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). The executable is
+always Windows x64; where a section below names what Linux or macOS use (`inotify`, `clock_gettime`, `getrandom`),
+that is the design for those systems.
 
 **Use the library's class instead of making your own.** A class of your own named like one of the library's, a
 `Geometry.Vector3` or a `Color` in a folder, is a compile error naming the library's class to use, and what it lacks
 is added by reopening it ([A class name means one class](classes_and_files.md#a-class-name-means-one-class)).
 
 **A program carries only the classes it uses.** The library is part of every program's
-source, but a production build keeps only what `main` can reach: a program that never makes a `FileSystemWatcher`,
+source, but a production build keeps only what the entry constructor can reach: a program that never makes a `FileSystemWatcher`,
 a `Tcp.Client` or a `Process` has none of their code, and none of the operating-system functions only
 they call is looked up when the program starts ([optimizations.md](optimizations.md#tree-shaking)).
 What a class costs when it is used is what its Spite does, and each section below says where that is more than a
@@ -197,7 +197,7 @@ func RuneMembers() {
 
 ### Plural and singular
 
-`pluralize()` and `singularize()` inflect English the way Rails' ActiveSupport does, so a name and its collection
+`pluralize()` and `singularize()` inflect English the usual way, so a name and its collection
 read as a pair: `"active_quest".pluralize()` is `"active_quests"` and `"map_names".singularize()` is `"map_name"`.
 Only the last word changes: the text after the last `_` or space, or from the last capital that follows a lower-case
 letter (`"ActiveQuest"` is `"ActiveQuests"`). The word is inflected in lower case and handed back in the case it came
@@ -243,8 +243,7 @@ brings the library's word back.
 
 ### Snake, camel and pascal case
 
-`snake_case()`, `camel_case()` and `pascal_case()` spell a text's words another way, like Rails' `underscore` and
-`camelize`: `"total_count".camel_case()` is `"totalCount"`, `"total_count".pascal_case()` is `"TotalCount"`, and
+`snake_case()`, `camel_case()` and `pascal_case()` spell a text's words another way: `"total_count".camel_case()` is `"totalCount"`, `"total_count".pascal_case()` is `"TotalCount"`, and
 `"TotalCount".snake_case()` and `"totalCount".snake_case()` are both `"total_count"`. The three cut the text into
 words by one rule:
 
@@ -501,7 +500,7 @@ file, which measured about 50 microseconds a call on Windows, so a loop reading 
 nothing on it (512 MB in 169 ms, against 572 ms in 64 KB pieces, warm cache). Read a megabyte or more per call;
 there is no separate reader to open and close.
 
-Two reads in a row run one after the other; overlapping them is decided, not built yet
+Two reads in a row run one after the other
 ([concurrency.md](concurrency.md#reads-in-a-row-wait-in-turn)). A read or write of a
 `File`, `console.read_line()`, a `Tcp.Server`'s `accept()`, a connection's `read_line()`, `read_as_string()` and
 `read_as_buffer()`, and `program.sleep()` are the library's waits: inside a state machine the compiler writes, each lets other work run.
@@ -708,7 +707,7 @@ command line, so an argument is quoted the way Windows splits one back apart (th
 an argument with no space, tab, quote or `& | < > ^` is written as it is; one with them is put in double quotes,
 with a `"` inside written `\"` and the backslashes before a quote doubled; and one shaped `key=value` quotes only
 its value, so `-script=a b` reaches the child's command line as `-script="a b"` (the form Unreal and other
-programs that read `-key=value` themselves expect) and still splits back into `-script=a b`
+programs that read `-key=value` themselves expect) and still splits back into `-script=a b`.
 A `%` is still read by the Windows shell.
 
 `working_directory` and `environment_variables` are set by the shell line itself, before the command: a
@@ -1101,7 +1100,7 @@ the client left: true
 **Every read waits.** There is one read per kind, and it waits for what it answers or for the end: inside a
 state machine the compiler writes, `accept`, `read_line`, `read_as_string` and `read_as_buffer` are points it returns
 from, so other work runs meanwhile ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). A frame
-loop that serves connections keeps running because the compiler parks the wait (spite_compiler#218, #219), not
+loop that serves connections keeps running because the compiler parks the wait, not
 because the program asks whether anything has arrived. Resolving a host name and connecting always wait in place.
 
 **A closed peer is an answer, not a failure.** A read answers `null` when the connection has ended, and sets
@@ -1206,7 +1205,7 @@ and keeps at most `largest_waiting` (64) open, closing each further one after it
 own `largest_body` (16 MiB). A kept connection the server has closed meanwhile is noticed when the client's next request
 gets no answer at all, and that request is sent once more over a new connection. Requests on one connection are
 answered in order, and requests a client sent before reading the answers (pipelining) are read one at a time.
-A response to `HEAD`, and a `204` or `304`, carries no body. A server still refuses a request with a chunked body.
+A response to `HEAD`, and a `204` or `304`, carries no body. A server refuses a request with a chunked body.
 
 Inside a state machine the compiler writes, `next_request` and `send` wait the way a `Tcp.Connection` does, so a server serves while its program
 runs ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). A server reads one request at a time:
@@ -1216,7 +1215,7 @@ while a client is slow to send the rest of a request, the other connections wait
 
 A WebSocket keeps one connection open in both directions and carries messages over it, text or bytes, from
 either side at any time: what a browser game or a chat speaks once its page has loaded. A connection starts as an
-HTTP request, so the server is built on an `Http.Server`, the way an Express app serves both from one port:
+HTTP request, so the server is built on an `Http.Server`, and one port serves both:
 `WebSocket.Server(http)` takes the server the program already has. The program keeps its own HTTP loop, asks
 `asks_to_upgrade(request)`, and `accept(request)` answers a `WebSocket.Connection`; every other request is the
 program's to answer.
@@ -1336,7 +1335,7 @@ A `Buffer` is still a run of bytes, and everything a list of bytes does it does 
 `is_empty()`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
 `copy()`, with the meanings they have on a list: `truncate(count)` keeps the first `count` bytes and ignores a count
 past the end, `clear()` empties it and keeps the room, and `copy()` is independent of the original. It has not the
-list's templates (`each`, `map`): walk it with a `while` and an index. It keeps the bytes themselves in one block, so a
+list's templates (`each`, `map_<member>()`): walk it with a `while` and an index. It keeps the bytes themselves in one block, so a
 read is one load and there is no list hiding inside it. How much room it keeps is the library's and the compiler's.
 
 **A run of bytes is a `Buffer`, not a list.** Every holder of bytes above answers a `Buffer`, and a list has none of the
