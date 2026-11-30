@@ -286,9 +286,9 @@ func ObserverDoc() {
     var thermostat = Thermostat()
     var display = Display()
     thermostat.watch_degrees(display.show)
-    thermostat.set_degrees(21)
-    thermostat.set_degrees(21)
-    thermostat.set_degrees(18)
+    thermostat.degrees = 21
+    thermostat.degrees = 21
+    thermostat.degrees = 18
 }
 ```
 ```output
