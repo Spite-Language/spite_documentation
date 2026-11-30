@@ -1512,19 +1512,19 @@ Boolean
 package's folder is (`load "../shared"` too), but not the standard library, in the order of their dotted names, because a class is an instance of
 `Spite.Class`. No code can add a class while the program runs, so the list is a constant: a walk over it,
 `Spite.Class.instances.each(bind)`, is one copy of `bind` per class, in which the class is a type, and a library finds
-the components of an application with no registration line:
+the classes it serves with no registration line:
 
 ```gdscript
 func bind(part: Spite.Class) {
-    if part.has_function("render") {
-        var binding = Binding<part>()
-        binding.mount()
+    if part.has_function("describe") {
+        var describer = Describer<part>()
+        describer.register()
     }
 }
 ```
 
-The `if` folds in each copy, so a class without `render` leaves an empty copy and `Binding<part>` is made only for the
-classes that have it. Walking a class's
+The `if` folds in each copy, so a class without `describe` leaves an empty copy and `Describer<part>` is made only
+for the classes that have it. Walking a class's
 `.nested_classes` the same way is how the library's `Test` class finds the tests of a folder without being told about them ([testing.md](testing.md)). Memory and threads are not
 reflected: a program cannot ask where a value lives, how many objects exist or which are alive, so nothing it
 could watch ever stands in the way of how the compiler places them.
@@ -1564,7 +1564,7 @@ has the outer classes too, and `.generics` answers the classes it was given. The
 so `Spite.Class.instances["Custom"]` is `null`, and holding it as a class, `var held: Spite.Class = Custom`, is the
 error that it takes its classes (`'Custom' takes 1 codegen value(s)`). A listed copy is made at run time like any other
 class: `found()` makes a `Custom<Glow>`. A copy
-whose classes are inferred from a constructor's arguments, one a walk makes from its walked class (`Binding<part>()`),
+whose classes are inferred from a constructor's arguments, one a walk makes from its walked class (`Describer<part>()`),
 and one whose generic name sits inside another argument (`Custom<List<$first_type>>`) are not listed, so a walk never
 lists the classes it makes and the list stays finite. Reading the list is what makes the copies it holds: a program
 that never reads it makes none.

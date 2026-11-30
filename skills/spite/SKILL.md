@@ -231,7 +231,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   [text, badge]` (each nested tag or `{value}` one entry, typed by the `children` attribute, through `set_children`
   when declared; a whole list is `children={list}`); a lowercase tag calls `render_<tag>` with its attributes as the
   parameters, by name (`<weapon grade={1} />` is `render_weapon(1)`), and takes no children. A tag names a class as
-  code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). See the markup section of [reference.md](reference.md).
+  code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
+  is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
+  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment and no
+  `map(function)`. See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/Spite-Language/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
   blank lines: name the part and call it.

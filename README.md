@@ -122,8 +122,8 @@ with a link to the next.
     `Spite` classes and their members, what folds and what is known only at run time.
 13. [packages.md](packages.md): `load`, folders as classes, reopening classes (mods), the reserved `Spite` class.
 14. [concurrency.md](concurrency.md): what the compiler runs at once, and waiting without `async`/`await`.
-15. [markup.md](markup.md): tags (JSX) as sugar the compiler turns into ordinary statements before it
-    resolves a name: what each tag, attribute and child becomes, and what it refuses.
+15. [markup.md](markup.md): tags (JSX): a component built from its constructor, what each tag, attribute and
+    child becomes, the code around tags that runs again when what it reads is written, and what it refuses.
 
 **The standard library**
 

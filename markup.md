@@ -1,13 +1,14 @@
-# Markup: JSX as sugar
+# Markup: JSX
 
 A tree of objects, the kind a user interface is built from, can be written as tags. The compiler turns the tags into
 the statements you would write by hand, before it resolves a single name, so nothing after that knows tags existed:
 no runtime object, no new type, no rule that holds only for tags. A function written with tags and the same function
-written by hand build to the same program (D2300, which replaced D18). A class's `render()` with tags also gets the
-`jsx_` members a framework uses to keep what it made ([below](#a-render-keeps-what-it-made)).
+written by hand build to the same program. A component is built from its constructor
+([below](#a-constructor-assembles-its-tags)); a function named `render` means nothing of its own, and a tag it
+returns is a value like any other.
 
 ```gdscript
-func render(): Theme.Window {
+func wardrobe(): Theme.Window {
     return <Theme.Window title="Wardrobe" on_close={close_sidebar}>
         <View justify_content='center' padding={24} wrap>
             <Text content="Face" />
@@ -21,7 +22,7 @@ func render(): Theme.Window {
 is built exactly as
 
 ```gdscript
-func render(): Theme.Window {
+func wardrobe(): Theme.Window {
     var window_2 = Theme.Window()
     window_2.title = "Wardrobe"
     window_2.on_close = close_sidebar
@@ -66,7 +67,7 @@ A tag anywhere else, such as a call's argument (`show(<View />)`), is an error: 
 
 ## A constructor assembles its tags
 
-In a constructor that takes no arguments, a tag can stand on its own line, as a statement (spite_compiler#675). It is
+In a constructor that takes no arguments, a tag can stand on its own line, as a statement. It is
 built as above, and a tag at the top level is attached to the component whose constructor it is, `this`, its own
 tree: the component becomes the child's `parent`, and the child is appended to the component's own `children`, in the
 order written. A tag inside an `if`, `while` or `switch` of the constructor attaches to the component, never to the
@@ -76,7 +77,7 @@ statements the tag is built as.
 
 The tags written inside another tag are the children the component passes to it, and they are handed to it as any
 other attribute is: built, each given that tag as its `parent`, then assigned to its `children` once, as one list,
-through `set_children` when its class declares one (spite_compiler#683, [below](#the-children-a-tag-is-passed)).
+through `set_children` when its class declares one ([below](#the-children-a-tag-is-passed)).
 
 ```gdscript
 var title = "Inventory"
@@ -153,13 +154,13 @@ written inside; a setter that puts it elsewhere sets its `parent` there, after.
 
 A live block or a live brace among the children ([below](#a-live-block-among-the-children)) hands the whole list
 again each time it runs, through the same setter: the component keeps the list it passed (`_live_passed_<tag>`, typed
-as its own `children`), a run changes its own run of entries in that list, and the tag is assigned a copy of it, so
+by that tag's own `children`, so a nested tag whose children are another class keeps its type), a run changes its own run of entries in that list, and the tag is assigned a copy of it, so
 nothing edits the list behind the setter.
 
 ## A brace runs again when what it reads is written
 
 In a constructor that assembles its tags, an attribute a tag sets from what the component's own attributes hold runs
-again whenever one of them is written (spite_compiler#675, the first step of its box 2). A parent passes props after
+again whenever one of them is written. A parent passes props after
 the constructor has run (a tag makes its object with no arguments, then assigns), so this is what makes a brace show
 the prop and not its default:
 
@@ -183,8 +184,8 @@ before it assigns, so a local is never a stale copy. Nothing else in the constru
 Only what can be followed is live: an attribute of the class with a type the desugar can read (a declared type, or
 a default that is a number, a `Boolean`, a text, a making or a `List`), the locals the brace reads, what another
 object it reaches holds, the changes of a list or dictionary it reads, and what a function of the class it calls
-reads. A tag inside an `if`, `while` or `switch` runs once, in the constructor, as before. A class with a `render()`
-keeps its kept render instead.
+reads. An `if`, `while` or `switch` that writes tags is a live block of its own
+([below](#a-live-block-among-the-children)).
 
 ### A local given again
 
@@ -202,7 +203,8 @@ func Slot() {
 }
 ```
 
-`_live_0()` makes `shown`, runs the `if`, then sets the title, so `slot.count = 2` shows `"cup x2"`. A line after the
+`_live_0()` makes `shown`, runs the `if`, then sets the title, so `slot.count = 2` shows `"cup x2"`. An `if` that gives
+several locals brings each of them along, so a brace reading one of them also makes the others the `if` gives. A line after the
 tag is not part of it, as it was not when the constructor ran. A local given a value inside a block among the
 children, or inside a top-level statement that also writes tags, cannot be run again on its own: it is a read the
 compiler cannot follow ([below](#a-read-the-compiler-cannot-follow)).
@@ -211,7 +213,7 @@ compiler cannot follow ([below](#a-read-the-compiler-cannot-follow)).
 
 A brace that reads an attribute of another object, `label={item.name}` with `var item = Item()`, runs again when
 that object's attribute is written, and when `item` itself is given another object. The compiler decides it over the
-whole program while compiling (D2755): only the classes some live piece reads get a hidden list of the pieces
+whole program while compiling: only the classes some live piece reads get a hidden list of the pieces
 watching each object, a private `_jsx_writes` (an `Observer<String>`, made the first time a piece watches the object),
 and the setter of each attribute read tells it the attribute's name; a class no piece reads keeps its plain setters.
 The setter is the one the class writes, with the telling appended, or one the compiler writes.
@@ -238,7 +240,7 @@ the functions they call read, the same way as the brace's own lines.
 A live piece runs again whenever what it reads is written, so it must not write itself: a brace, a block or a call
 that assigns an attribute of the component (`count = count + 1`), writes through one (`item.name = "cup"`), or
 changes a list or dictionary it holds (`items.append(item)`), in its own lines or in a function of the class it
-calls, is refused (spite_compiler#675 box 5):
+calls, is refused:
 
 ```
 shelf.spite:9: error: 'if shown' is live, so it runs again whenever what it reads is written, and a live piece only reads: it writes in 'count = count + 1'. Write it in a function a handler calls, and let the piece read what it wrote
@@ -265,7 +267,7 @@ standard library other than a list or dictionary) is reported the same way, and 
 ### A live block among the children
 
 An `if`, `while` or `switch` that writes tags, at the constructor's top level or among the children of a tag there,
-is a live block (spite_compiler#675 box 3): it is written again as a function of its own, `_live_<n>()`, which the
+is a live block: it is written again as a function of its own, `_live_<n>()`, which the
 constructor calls in its place and which runs again whenever something it reads is written, its condition and every
 line and brace inside it alike. Its tags take the place they were written in among their parent's children: each run
 removes the tags the last run attached there (their `parent` becomes `null`) and puts the new run's tags in, in
@@ -292,10 +294,21 @@ that places them keeps the object's own tree, and a plain `children` attribute t
 ### A brace among the children
 
 A brace among a tag's children, `{rows()}` or `{chosen}`, is live the same way when it reads something that can be
-written: it runs again as a whole, and its tags replace the ones it attached last time, in their place
-(spite_compiler#675 boxes 2 and 4). A call returning tags, `{render_rows()}`, is live for what its function reads
+written: it runs again as a whole, and its tags replace the ones it attached last time, in their place. A call returning tags, `{render_rows()}`, is live for what its function reads
 directly; the tags it returns keep their own live braces, so a write one of them reads runs that tag's piece, not
 the call. A `List` it answers is attached entry by entry.
+
+### A reload runs the pieces again
+
+In a `--hot-reload` or `--repl` build, every attribute a tag sets in an assembly, every brace among its children and
+every `if`, `while` or `switch` among them that writes tags is a live piece, even one that reads nothing that can be
+written, and each component that holds pieces runs all of them once more after every reload that swaps code in. So saving `width={60}` over `width={30}` resizes the running objects in place: no restart, no
+other state lost, and a tag in a live block is matched by `key` or position as on any run. The component hears the
+reload through `Reload().rebuilt`'s `subscribe`, which never keeps it alive, so a component that is let go leaves
+nothing behind. Function bodies reload as before. Such a build names a tag's local by its count in the file, not its line
+(`panel_tag_1`, `panel_tag_2`), so moving a tag to another line changes nothing the objects hold; a reload that adds or
+removes a tag, an attribute or a block of the constructor changes the component's hidden `_live_` attributes, and is
+refused as any change of attributes is ([repl.md](repl.md#what-a-reload-can-change)). Other builds make none of this.
 
 ## Statements among the children
 
@@ -332,8 +345,8 @@ list in a local and hand it as `children={list}`.
 
 A tag's children are set, not added, wherever the tag stands. The tag is made first and its attributes set, then
 each child is built the same way, in the order written (a child's own children before the next child), and once all
-of them are built they are assigned to `children` as one list literal in the order written, `view_3.children = [text_4, health_bar_5, badge_6]`, always a list, even for one child
-(D2546). It is an ordinary assignment, so it goes through `set_children` when the class declares one, and the list
+of them are built they are assigned to `children` as one list literal in the order written, `view_3.children = [text_4, health_bar_5, badge_6]`, always a list, even for one child.
+It is an ordinary assignment, so it goes through `set_children` when the class declares one, and the list
 takes its element type from the attribute it is assigned to: with `var children = List<Component>()`, `Component` a
 `type`, every child is checked against `Component` when the program is built, and a child that does not fit is the
 ordinary error. A class that takes no children declares no `children`, so a tag of it holding children is the
@@ -342,7 +355,7 @@ class; the library a tag's class comes from does.
 
 ## An expression as a child
 
-`{expression}` between tags is one child, one entry of the list, in its place among the nested tags (D2547). A name
+`{expression}` between tags is one child, one entry of the list, in its place among the nested tags. A name
 goes in as it is; any other expression is held in a local first, named for the function it calls without `render_`
 (`badge_6` for `render_badge()`), since a call is never an argument. A child shown only sometimes is built into a
 list with an `if` and handed as the attribute, below.
@@ -374,45 +387,6 @@ a bare `shiny` a `true`). Its answer is held in a local and is one child like an
 A lowercase tag takes no children: nested tags or `{expression}` children inside it are refused, so a component
 written as a function stays simple and builds what it holds itself. A parameter named `children` is an ordinary one,
 given as `children={parts}`.
-
-## A render keeps what it made
-
-A class whose `render()` takes no arguments and holds tags gets more than `render` itself: the desugar also adds the
-members a framework needs to keep the objects a render made and to change only what a write changed (the batched
-form, spite_compiler#471). Every function of them starts with `jsx_` and every attribute with `_jsx_` (private, so a
-framework copying public attributes never copies them), and a function's declaration's `.source` is `"compiler jsx"`
-(a function written in the source says `"written"`), so a framework finds them through reflection:
-`Card.functions["jsx_update"]`, or a walk keeping the functions whose `.source` is `"compiler jsx"`. `render()` still
-builds a fresh tree each time it is called.
-
-| Member | What it does |
-|---|---|
-| `jsx_replay(): Boolean` | runs the render on the kept objects: each class tag takes the object it made last time, or makes one the first time, and a tag in a branch not taken lets its object go; a tag inside a `while` keeps one object per pass. It answers `true` when anything was made or let go, or a lowercase tag (a `render_` function) built something, so a framework links the tree again |
-| `jsx_root()` | what the last replay answered, `null` before the first |
-| `jsx_update(bits: Integer): Boolean` | the update for the bits that changed: an attribute a tag sets outside every `if`, `while` and `switch` from what no local of the render holds is one binding and runs alone when a bit it reads is set; when a bit the rest of the render reads is set (a branch's condition, a loop's list), it replays instead and answers what the replay answers |
-| `jsx_attach(queue: List<Card>?)` | the framework hands its queue: the first write after an update appends the object to it once, and once per frame the framework runs `jsx_update(card.jsx_pending())` for each queued object; `null` detaches |
-| `jsx_pending(): Integer` | the bits marked since the last update |
-| `jsx_replays_each_frame(): Boolean` | `true` when the render reads something no write marks (an attribute of another object, an attribute of its class with no type the desugar can read), so a framework replays it every frame |
-| `jsx_release()` | lets every kept object go and stops watching lists |
-
-Which bits a binding reads is the binding's `.reads` (its own function, `jsx_bind_<n>`), and what the rest of the
-render reads is that of `jsx_flow`, a copy of the render without its bindings that nothing calls; both are folded
-while compiling ([reflection.md](reflection.md#what-a-function-reads-and-writes)), and the update learns them once.
-
-### What a write marks
-
-Each attribute of the class with a default whose type the desugar can read (a declared type, or a default that is a
-number, a `Boolean`, a text or a making like `List<Item>()`) has a bit, the first 30 in declaration order, and a setter the
-desugar adds: `set_title(value: String)` stores the value and marks the bit, for a number, a `Boolean` or a text
-only when the value changed (`!=`); any other value marks it on every write. A setter the class writes itself keeps
-its body and marks the bit at its end. A constructor writes the storage, so it marks nothing.
-
-### A list a render reads
-
-A `List` attribute is watched through its own `Observer<ListChange<Item>>` from the first replay until
-`jsx_release()`: `items.append(x)` marks `items`'s bit as assigning a new list does. Each replay watches the list the
-attribute holds then, so a setter never subscribes (a setter that did would reach whatever the list's observers
-reach, and the framework's own proofs saw that).
 
 ## Generated names
 
