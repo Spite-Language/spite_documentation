@@ -1163,7 +1163,8 @@ numbers 1
 ```
 
 Every mistake in a member, a name that is no class included, is reported at the member's own line, and every union
-is checked where it is written, inside a generic class that nothing makes too.
+is checked where it is written, inside a generic class that nothing makes too, once something names that class (a
+file nothing names is not read, [compiler.md](compiler.md#every-function-is-checked)).
 
 A union lists classes directly, never a `type` (D2504) and never another union (D2544). A `type` is a shape many
 classes fit, and a function taking one is already copied for each class it is given, so a `type` member is refused at

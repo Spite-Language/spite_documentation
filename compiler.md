@@ -315,7 +315,9 @@ or not, so a mistake in one nobody calls is reported like any other. Your classe
 from the entry on: a file nothing names is not read at all. It is not parsed, checked or formatted, so a mistake in it
 is reported only once something names it, and `--check` leaves its text as it is. A reflection walk names only the
 classes it keeps ([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)), and a folder a `load`
-names is read whole, like a package.
+names is read whole, like a package. A build with a session (`--repl`) reads every file of the folder, since a line
+typed later may name any of its classes ([repl.md](repl.md#typing-spite-into-a-running-program)), and a name no class
+holds reads them all to say which classes declare it.
 
 ```gdscript
 func never_called(): Integer {
