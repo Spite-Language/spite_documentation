@@ -1164,7 +1164,8 @@ numbers 1
 ```
 
 Every mistake in a member, a name that is no class included, is reported at the member's own line, and every union
-is checked where it is written, inside a generic class that nothing makes too. A member is named once: listing `Box`
+is checked where it is written, inside a generic class that nothing makes too, once something names that class (a
+file nothing names is not read, [compiler.md](compiler.md#every-function-is-checked)). A member is named once: listing `Box`
 twice in `union Placed` is `'Placed' lists 'Box' twice: a union names each member once`, at the second line.
 
 A union lists classes directly, never a `type` and never another union. A `type` is a shape many

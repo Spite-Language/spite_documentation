@@ -20,7 +20,7 @@ went because it sat outside the patterns the rest of the language uses.
 
 ## What the formatter rewrites
 
-Every compile formats the program's own files, printing `formatted <path>` for each one it changed, and then reads
+Every compile formats the program's own files it reads (a file nothing names is left as it is), printing `formatted <path>` for each one it changed, and then reads
 the program again, so what it compiles is the formatted file. Nothing turns this off, and there is no command
 that only formats: `--check` formats and checks without building ([compiler.md](compiler.md#formatting)):
 

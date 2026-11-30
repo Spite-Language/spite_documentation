@@ -1352,6 +1352,17 @@ folder's class the code names, `Part.nested_classes.each(make)`, `make` is compi
 `Part.Wheel()` in the other. A copy is not one of the class's `.functions`; the function itself is compiled only
 when something calls it with an object known at run time or takes it as a value.
 
+### A walk reads only what its filter keeps
+
+The compiler reads a class of your program only when something it is sure to need asks for it
+([compiler.md](compiler.md#every-function-is-checked)), and a reflection walk is no exception: it reads only the classes
+that get past what is asked of it right after it. A name in `[]` is decided from the folder alone, so
+`Gear.nested_classes["Wheel"]` and `Spite.Class.instances["Wheel"]` read the files named `wheel.spite` and no other;
+`Gear.nested_classes[1]`, `first()` and `is_empty()` read the folder's classes in their order only up to the one that
+answers. A question that needs every class (`count()`, `last()`, `map_names()`, `filter(...)`, `each(...)`) reads them
+all, as before. The answers are the same either way: what is skipped is only what the answer never depended on, so a
+file the walk skips is not checked, and a mistake in it is not reported until something reads it.
+
 ### A function that answers a question while compiling
 
 A test is decided the same way however it is written: inline, through a function of the class that answers it, in
