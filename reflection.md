@@ -255,11 +255,11 @@ func IndexedByADeclaration() {
     var troll = Monster()
     var health = Monster.attributes["health"]
     var bound = troll.attributes[health]
-    console.print(bound.name, bound.value, bound.declaration.index)
+    console.print(troll.name, bound.name, bound.value, bound.declaration.index)
 }
 ```
 ```output
-health 10 1
+troll health 10 1
 ```
 
 With a class `Rat` that declares a `health` of its own:
@@ -301,7 +301,7 @@ func KeptAttribute() {
     console.print(bound.value, more)
     var box = shelf.attributes["box"]
     if box.value {
-        console.print("a box")
+        console.print("a box of size", box.value.size)
     } else {
         console.print("no box")
     }
@@ -332,6 +332,7 @@ func NamedAttribute() {
     console.print(to.name, to.index, to.class)
     var whisper = Whisper()
     whisper.text = "psst"
+    console.print("from", whisper.from, "to", whisper.to)
     var bound = whisper.attributes["text"]
     var declaration = bound.declaration
     console.print(declaration.name, bound.value)
@@ -339,6 +340,7 @@ func NamedAttribute() {
 ```
 ```output
 to 1 Integer
+from 1 to 2
 text psst
 ```
 
@@ -1435,7 +1437,8 @@ func AttributeKinds() {
     gadget.attributes.each(shout_text)
     gadget.attributes.each(show)
     var names = Gadget.attributes.keys()
-    console.print(names.join(", "))
+    var listed = names.join(", ")
+    console.print(listed)
 }
 
 func double_whole(attribute: Spite.Attribute<Integer>) {
