@@ -39,7 +39,7 @@ loading and reopening, plus a `Build` field folded while compiling.
   Hand-written glue is what makes wasm painful everywhere else.
 - Which classes exist on which target is not a special rule: a class declares it (see [Targets](#targets)),
   so `File`, `Directory` and `Process` on the web are a compile error like any other class used off its target.
-- The isomorphic direction (`environment.name` of `server` or `client` in `examples/arsenal`) is what the next section
+- The isomorphic direction (a server bundle and a client bundle) is what the next section
   describes: a class compiled into both bundles, whose server-only functions become a network call on the client
   and a route registration on the server.
 

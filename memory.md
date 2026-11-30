@@ -1042,20 +1042,20 @@ The same program prints the same summary on every run.
 
 ## Memory belongs to the compiler
 
-A program never names an address, an allocator, an allocation count or where an object lives. Memory and threads are
+A program never names an address, an allocator or where an object lives. Memory and threads are
 constructs of the language that each generator implements its own way, so nothing a program could watch ever stands in
 the way of how the compiler places a value: in a register, in the frame when it never leaves its function, together with
 the objects around it, or on the heap. You write the plain version, and the compiler decides.
-No class stands for memory, and there is no list of the live instances of a class. Only
-`--debug-memory`, above, reports what leaked, and it does so from outside the program.
+No class stands for memory, and there is no list of the live instances of a class.
+`Program().live_allocations()` and `live_bytes()` answer how many blocks are not yet freed and how many bytes they
+asked for; only `--debug-memory`, above, reports what leaked, and it does so from outside the program.
 
 A class that needs room for bytes holds a `Buffer`, a class of the library that keeps its bytes in one block and reads
 and writes the numbers in them, and the compiler lays it out from what it proves
 ([standard_library.md](standard_library.md#bytes-are-a-buffer)). How much room a `Buffer`, a `List` or a `String`
 keeps, and when it grows, is the compiler's too: the library only raises a count or writes past the end, and the
 compiler makes the room before it, at least doubling it. Bytes from outside are a `Buffer` too: a file's or a
-socket's bytes. Memory a C library hands out has no checked reader yet (`ForeignBytes` is decided, not built yet,
-[spite_compiler#467](https://github.com/Spite-Language/spite_compiler/issues/467)). A container of your own is written over a `List` or a `Buffer`, with nothing the compiler does for
+socket's bytes. Memory a C library hands out is copied into a `Buffer` on the library's side. A container of your own is written over a `List` or a `Buffer`, with nothing the compiler does for
 `List<T>` that it would not do for yours: the standard library's `List` is a complete one to read.
 
 ---

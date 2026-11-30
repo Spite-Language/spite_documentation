@@ -36,8 +36,7 @@ system's file in a class that each system's folder reopens, as the standard libr
 
 ## Declaring a foreign function
 
-Mortaro: "lets force wrappers to always properly declare the external usages so a moron can follow where things
-come from". The `DynamicLibrary` namespace mirrors the `Spite` one, so a foreign function is declared and called
+The `DynamicLibrary` namespace mirrors the `Spite` one, so a foreign function is declared and called
 the way a Spite function is described and called:
 
 | Class | What it is | Mirrors |
@@ -155,7 +154,7 @@ A `Buffer` is made with `Buffer()`, and how much room it keeps is the compiler's
 
 ### Spite names for foreign functions
 
-Mortaro: "externally we should always use things with proper naming". A declaration's key is worked out from the
+A declaration's key is worked out from the
 symbol by one rule, the same the error uses for the key it proposes:
 
 1. The symbol is split into words at its capitals and underscores, in snake_case: `GetCurrentDirectoryW` is
@@ -239,12 +238,12 @@ can still `find_by_file_name` and `sort_by_file_name`.
 ### Argument widths
 
 **With a header**, the call goes through the header's own prototype: the function has to be declared there, the
-number of arguments is checked, and each argument is converted to its parameter's type the way C converts one --
+number of arguments is checked, and each argument is converted to its parameter's type the way C converts one:
 an `Integer` literal where C wants a 64-bit `VkDeviceSize`, a `Double` where it wants a `float`. A `Long` handle goes
 where C wants a pointer, since Spite has no pointer type; that integer-to-pointer conversion is the one C
 complaint the call silences. A C function the header declares `void` is called the same way, and its call is a statement:
 a `void` function has no answer, so reading one is a compile error (`'Forget' answers nothing, since 'fixture.h' declares it
-'void', so it has no answer to read: call it on a line of its own`). Without a header the compiler cannot know, so do not
+'void', so it has no answer to read: declare its answer as 'Nothing' and call it on a line of its own`). Without a header the compiler cannot know, so do not
 read one.
 
 **Without a header**, the compiler knows only the Spite types, so it passes what the platform's calling convention
@@ -427,7 +426,7 @@ func Device() {
     listen(reporting.address, reporting.context)
 }
 
-func report(severity: Integer, data: Long): Boolean {
+func report(_severity: Integer, _data: Long): Boolean {
     return false
 }
 
@@ -521,9 +520,8 @@ func working_directory(): String? {
 
 The standard library's own functions that call C start with `_`, so they add nothing to what a program can call.
 
-while `common`'s `Program` keeps what every system calls the same way (`exit` through the C runtime). Today only the
-Windows folder holds code: the executable is always Windows x64, and `linux` and `mac` only load `common`.
-The compiler reads exactly one of these folders, the one for the
+`common`'s `Program` keeps what every system calls the same way (`exit` through the C runtime), and the executable is
+always Windows x64. The compiler reads exactly one of these folders, the one for the
 system a program is compiled for, and it loads `common` itself ([programs.md](programs.md#the-standard-library-needs-no-load)), so their functions replace
 or add members by the ordinary reopening rule ([packages.md](packages.md#monkey-patching-mods)).
 `--final-classes` prints each class as it came out, its system's functions included.

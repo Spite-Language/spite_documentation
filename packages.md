@@ -15,8 +15,8 @@ func Game() {
   with no `load` needed ([programs.md](programs.md)). Its entry class is the program's root, so its classes are
   `Game.Engine`, `Game.Ui`, written without the prefix inside the program
   ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)).
-- Every loaded folder is a root class too, named after its folder: "root folder is always a namespace, if it has no
-  entry class we create a implied one". `kal/kal.spite` is the class `Kal` and `kal/physics.spite` is `Kal.Physics`;
+- Every loaded folder is a root class too, named after its folder, and one with no file of its own is an implied class.
+  `kal/kal.spite` is the class `Kal` and `kal/physics.spite` is `Kal.Physics`;
   a loaded `package/` with no `package.spite` is an implied class `Package`, as any folder without its own file is
   ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)). A root's classes are reached through it
   (`Package.Engine.Renderer()`) or by their own name where nothing nearer has it (`Engine.Renderer()`), and every
@@ -100,8 +100,8 @@ mine
   class, its file named like it (`bunda/bunda.spite`), holds what the folder shares: every class inside the folder
   names it plainly, `Pet`, and a class outside writes `Bunda.Pet`. Two classes that declare one
   name with one content have it moved there by the compiler, which creates the file when the folder has none; a
-  class outside the folder that declared a copy too has all of them moved up to the folder holding both. A class
-  used to declare its own copy instead of naming another class's union or type; that is no longer needed. Two declarations that stay apart, a library's and a
+  class outside the folder that declared a copy too has all of them moved up to the folder holding both.
+  Two declarations that stay apart, a library's and a
   program's `type Buildable`, are one type when their members are the same, so a `List<Buildable>` of one goes where
   the other's is wanted.
 
@@ -189,11 +189,10 @@ writes none (`Hero()`) counts as written. A conversion the class lacks (`func He
 A file directly in a root is that root's own class and reopens nothing: `mods/monster.spite` is `Mods.Monster`, a
 class of its own beside `Package.Monster`. The program's classes sit inside its root class the same way, so a file
 of the program is never a reopening of a loaded folder's class: `game/world.spite` is `Game.World`, whatever a loaded
-folder holds. A program reopening a loaded package's class is not built yet (spite_compiler#652). A loaded folder
+folder holds, and a file of the program cannot reopen a loaded package's class. A loaded folder
 reopens a class of the program by holding the program's folder: `mods/game/monster.spite` is `Game.Monster`, merged
 with `game/monster.spite`. To replace something a loaded folder declares, put the replacement in a folder loaded
-after it, as `mods` is above. Only the standard library is shared by every root (below); a root's own copy of it is
-spite_compiler#644.
+after it, as `mods` is above. Only the standard library is shared by every root (below).
 
 The program's entry class is the one class nothing reopens: a loaded `bundle/potion.spite` in the program
 `potion/` would otherwise become part of the entry class `Potion`, so it is an error naming both files and the two ways out: rename the loaded file,
@@ -274,7 +273,7 @@ running render
 ```
 
 A value the reopening leaves out is gone: code that still names it is a compile error, the same `'fog' is not
-a value of this enum` as for any value the enum never had. One
+a value of the enum 'Weather', whose values are ...` as for any value the enum never had. One
 declaration is the whole truth about an enum, so a reader never has to add up several files to know its values.
 Since the values are walked while compiling, a new one costs nothing at run time beyond what walking it
 generates.
@@ -339,7 +338,7 @@ func SpiteNamespaceError() {
 }
 ```
 ```diagnostic
-'spite' is reserved for the built-in Spite class
+'spite' is reserved for the built-in Spite class: name the folder something else
 ```
 
 `Spite.Internal` is the one class of the standard library that a program may not name at all: it holds the
@@ -550,8 +549,7 @@ are classes of its own root and cannot replace a loaded package's declaration ye
 count as a difference.
 
 The program cannot settle the disagreement itself: a `renderer.spite` of the game's own is `Game.Renderer`, a class
-of the program's root, not a reopening of `Core.Renderer` (reopening a loaded package's class from the program is
-spite_compiler#652). Both commits load as the one root `Core`, so a class is `Core.Renderer` once in messages,
+of the program's root, not a reopening of `Core.Renderer`, since the program cannot reopen a loaded package's class. Both commits load as the one root `Core`, so a class is `Core.Renderer` once in messages,
 reflection and `--final-classes`.
 
 ## A repository's folder named like it
@@ -592,7 +590,7 @@ standard library's classes too, platform functions included, and the instances a
 a program called (and only those).
 
 Some members have no body in the library's source because the compiler supplies it: the raw writes of `Console`,
-the memory an object is made in, a number's casts and bit operations, the state machines of waiting work. They are
+the memory an object is made in, the bytes of `Buffer`, a number's casts and bit operations, the state machines of waiting work. They are
 merged into their classes right after the library's folders, as a later root would, so a program can still reopen
 them. A function written with a signature and no block marks such a member, and that is how `--final-classes`
 prints it; reading the printed folder back compiles. Anywhere the compiler supplies nothing by that name, a

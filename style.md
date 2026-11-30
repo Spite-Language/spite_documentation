@@ -99,7 +99,7 @@ fixed: a variable came after the constructor here; moved it up, since a file is 
 
 ## The compiler fixes what has one fix
 
-Anything with exactly one fix is treated like the order of a file (D1767): the compiler fixes it in the file and prints a
+Anything with exactly one fix is treated like the order of a file: the compiler fixes it in the file and prints a
 `fixed:` line for it on the error output, `<path>:<line>: fixed: <what was wrong>; <what it did> (in
 <Class>.<function>)`, the line being the one the mistake was on, so you read what changed. A `fixed:` line is only
 printed for a change that was made: two fixes in one statement (a last `if` that becomes `fallback` and a dead check
@@ -379,7 +379,7 @@ compiles, a library copied without its markdown too. Any other absolute link is 
 The standard library's files follow these rules too, and link only this way: a relative link in one is an error, so
 its links hold wherever the library is read, from a folder checked out alone or from inside the compiler, and are
 checked wherever `spite_documentation` sits beside it. A file of a pinned repository has its comments dropped when it
-is read (D1933), and a loaded package's file keeps them, so a fix written into it keeps them too, but no comment rule
+is read, and a loaded package's file keeps them, so a fix written into it keeps them too, but no comment rule
 looks at either and their links are not checked: a package loaded pinned with `@` compiles without the markdown it
 links beside it.
 
@@ -416,8 +416,8 @@ func days_of(cycles: Integer, remaining: Integer): Integer {
 
 `146097` in the middle of the arithmetic is an error that asks for this form:
 `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`.
-The rule starts narrow and grows: today it covers a whole number of three or more digits that is neither a power of
-ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Float.Pi()`).
+It covers a whole number of three or more digits that is neither a power of
+ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Double.Pi()` and `Float.Pi()`).
 An attribute's default is where the number may stand, and so is the body of a preset, and so is a test's
 expectation: a number compared inside a `crash` in a `test` or `test_...` function (`crash boxes.count() == 1001`,
 [testing.md](testing.md#a-number-a-test-expects)). The name costs nothing: an

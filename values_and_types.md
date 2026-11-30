@@ -24,8 +24,8 @@ count.
 
 A number is written in plain digits, and `_` may separate them for reading: `1_000_000` is a million and
 `0.000_01` a hundred-thousandth, a `_` standing only between two digits: `1__000`, `1000_` and `12._5` are errors.
-A decimal has digits on both sides of its point (`.5` is not a number). There is no exponent (`2.5e3` is an
-error that writes `2_500` for you).
+A decimal has digits on both sides of its point (`.5` is not a number). There is no exponent: `2.5e3` is an
+error naming `2_500`.
 
 An integer literal is an `Integer` and a decimal literal a `Float`. A whole number too big for an `Integer` is a
 compile error that asks for a wider type: declare the name `Long` (`var _total: Long = 3000000000`). **A number
@@ -136,8 +136,8 @@ func WrappingByName() {
 
 ### A number that may not fit is narrowed
 
-A number put into a narrower one goes through that class's cast, which is `null` when the value does not fit
-(D1895). Into a `T?` that `null` is the answer: `var small: Tiny? = count` is `null` when `count` is 300, and so is
+A number put into a narrower one goes through that class's cast, which is `null` when the value does not fit.
+Into a `T?` that `null` is the answer: `var small: Tiny? = count` is `null` when `count` is 300, and so is
 `var positive: Byte? = -1`. Into a plain number the compiler must see that it fits, from the ranges it proves
 ([proofs.md](proofs.md#a-range-proves-arithmetic-fits)): a written number, an attribute nothing writes, a local
 bounded by a condition (`if count >= smallest and count <= largest { var small: Tiny = count }`), a `T?` local
@@ -152,9 +152,9 @@ The condition the error names is the one that proves this narrowing: both sides 
 `value <= largest` for an `UnsignedInteger` into an `Integer`, only `value >= smallest` for an `Integer` into an
 `UnsignedInteger`.
 
-A whole number into a decimal just works everywhere, even if a very large value rounds (D1899): `real * count`, an
+A whole number into a decimal just works everywhere, even if a very large value rounds: `real * count`, an
 `Integer` passed for a `Float`, `return count` from a function answering a `Float`. What loses information is written
-on its own line, a declaration or an assignment (D1896, D1897): a decimal into a whole number, which drops the
+on its own line, a declaration or an assignment: a decimal into a whole number, which drops the
 fraction toward zero (`3.75` is `3`), and a `Double` into a `Float`, which rounds. Each is `null` when the value does
 not fit (`nan`, infinity, a `Double` beyond the largest `Float`), so it is declared `T?` and narrowed:
 
@@ -274,8 +274,9 @@ total 6
 
 `String` converts both ways. Text is read as a number by that number class's conversion, which runs where text
 meets a `T?` of the number: `var age: Integer? = "42"`. It answers `null` when the text is not a number that fits
-the type, since a `0` there would read as a real zero. Text put into a plain `Integer` is an error that names the
-`?` to write, and there is no `to_integer()` to call. A number becomes text with its own
+the type, since a `0` there would read as a real zero. Text that is not a literal, put into a plain `Integer`, is an error that
+names the `?` to write; a literal is read while compiling (`var age: Integer = "42"`), and one that is no number is a
+compile error, and there is no `to_integer()` to call. A number becomes text with its own
 `to_string()` ([below](#numbers-are-classes)), and wherever text is wanted the number is made text by itself.
 The same goes for anything with a `to_string()`: a `Boolean`, an enum value (its name), a class read as a value (its
 name) and an object of any class that declares `func to_string(): String`. Where a `String` is wanted (an
@@ -731,7 +732,7 @@ A number that may be null never counts as 0 by accident: narrow it before `+ - *
 
 ### A number that may be null is zeroed on its own line
 
-Each number class has a cast from `Null` that answers 0 (D1915), and like every cast that loses something it is
+Each number class has a cast from `Null` that answers 0, and like every cast that loses something it is
 written on its own line: a declaration or an assignment of a plain number. `var zeroed: Integer = pair`, with
 `pair` a `Short?`, is `pair` when it is there and 0 when it is null, with no narrowing; `var kept: Integer? = pair`
 keeps the null. Anywhere else (`total + pair`, `-pair`, a comparison, `take(pair)`, `return pair`) the value is
@@ -777,7 +778,7 @@ and narrows: as the condition of an `if` or a `while` it is rewritten, with a `f
 
 An attribute, a parameter, an answer, a local and a generic's value each say what they hold: a class, a union of
 classes, a `type` of the functions and attributes the value is used through, or a generic class's `$name`. There is
-no type of every class: `Anything` is not part of Spite (D2635), and a program that writes it is refused at the line,
+no type of every class: `Anything` is not part of Spite, and a program that writes it is refused at the line,
 naming the place:
 
 ```gdscript title=anything_named/anything_named.spite entry error
@@ -798,7 +799,7 @@ and a list of a `type` keeps each item's class beside it. Where a value is only 
 that: `type Shown { to_debug: Spite.Function<String> }` takes any object, since every class answers `to_debug()`,
 and says so. `Spite.Class.instances` lists the classes of the program.
 
-The language's own classes name what they hold the same way (D2637): nothing is filled by the compiler with types
+The language's own classes name what they hold the same way: nothing is filled by the compiler with types
 no program could write. A `Spite.Attribute<Integer>` holds an `Integer` attribute's value, and a function taking
 attributes names the value it takes, a class, a union or a `type` ([reflection.md](reflection.md#a-class-and-an-instance-of-it)); an
 instance's attributes listed as a value are refused, since their values would have no one type, an object made from a
@@ -1163,9 +1164,10 @@ numbers 1
 ```
 
 Every mistake in a member, a name that is no class included, is reported at the member's own line, and every union
-is checked where it is written, inside a generic class that nothing makes too.
+is checked where it is written, inside a generic class that nothing makes too. A member is named once: listing `Box`
+twice in `union Placed` is `'Placed' lists 'Box' twice: a union names each member once`, at the second line.
 
-A union lists classes directly, never a `type` (D2504) and never another union (D2544). A `type` is a shape many
+A union lists classes directly, never a `type` and never another union. A `type` is a shape many
 classes fit, and a function taking one is already copied for each class it is given, so a `type` member is refused at
 its own line:
 

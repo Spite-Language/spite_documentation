@@ -254,7 +254,7 @@ A write to an object made in the same function reaches nothing proven until that
 A call between a proof and a read undoes the proof only when the call may change what the proof depends on. The compiler follows the called function, and everything it calls, to see
 which attributes it can assign and which lists it can shrink (`clear`, `remove_at`, `remove_first`,
 `remove_last`, `remove_swapping`, `remove_where` and `remove_where_<member>`, `truncate`, `swap`, a dictionary's
-`remove`). If it may change an attribute the proven path reads through (or the
+`remove_at` and `clear`). If it may change an attribute the proven path reads through (or the
 list a proven `[]` reads, or anything its index reads), the proof is gone and the read must be proven again; if
 it provably cannot, the proof stands and nothing more is written. There is no `const` to declare: the compiler
 reads the code. The call counts however its answer is used: in a `var`, or inside a `fallback`, a `crash`, an `if`, a `while` or a `switch`. What the
@@ -287,7 +287,7 @@ func forget() {
 }
 ```
 ```diagnostic
-this value may be null (it is a Monster?), so 'name' cannot be read from it yet
+this value may be null (it is a CallUndoesProofError.Monster?), so 'name' cannot be read from it yet
 ```
 
 A call that cannot change the target keeps the proof:
@@ -443,8 +443,8 @@ compiler also understands the usual proofs for the library's collections, so mos
   on the next line. An index with a call in it, `glyphs[offset()]`, is not a path: name it first.
 - **Changing the list or the index undoes it**: after `index = index + 1` or `names.clear()`, or a call that
   may do either ([above](#a-call-may-undo-a-proof)), the read must be proven again.
-- **Checking a proven read again is an error** whose message names what already proved it, so the line can
-  simply go.
+- **Checking a proven read again is removed**: the compiler deletes the check, and its `fixed:` line names what
+  already proved it (`'names[1]' was already proven by 'names.count() == 2', so this 'fallback' proved nothing; removed it`).
 - A `Boolean?` cannot be a condition: `if flags[index]` would test that the element is there, not that it is true.
   Prove it is there first, or compare it: `flags[index] == true`. Only `fallback flags[index]` and `crash flags[index]`
   take one, and they pass when the element is there and `true`.
@@ -815,7 +815,7 @@ A `fallback` is the only way to write a guard. An `if` with no `else` whose whol
 would (`null` from a function returning a `T?`, an empty collection made on the spot from one returning a
 collection, `0`, `false`, `""`, an object made with no arguments, or a bare `return` from one returning nothing) is a
 guard spelled the long way, wherever it stands, inside a loop or a nested `if` included. It has exactly one fix,
-so the compiler makes it (D1767): it writes the `fallback` of the opposite condition in the `if`'s place, says
+so the compiler makes it: it writes the `fallback` of the opposite condition in the `if`'s place, says
 so, and compiles the fixed file:
 
 ```gdscript title=default_guard_error/default_guard_error.spite entry
@@ -874,9 +874,9 @@ under one `not`, `fallback not (scaled > limit or count < 0)`. The rewrite of th
 has no types, so it first writes the `not` around any order; once building knows the types, a second `fixed:` line
 moves the `not` in where every order it turns compares whole numbers (`'not (count < 0 or count > limit)' only
 compares whole numbers, which are never NaN, so the 'not' goes in`). A `fallback not (...)` you write yourself is
-turned the same way. Two cases stay errors naming that `fallback`, since the fix is not
-the compiler's to make: an `if` in a constructor, which takes no `fallback`, and an `if` holding a comment, which
-the rewrite would lose. So does one in a library's file, which the compiler never rewrites.
+turned the same way. Three cases stay errors naming that `fallback`, since the fix is not
+the compiler's to make: an `if` in a constructor, which takes no `fallback`, an `if` holding a comment, which
+the rewrite would lose, and one in a library's file, which the compiler never rewrites.
 
 The rule covers every answer type a `fallback` can return, so an `if` that only returns `0`, `false` or `""` is
 rewritten the same way into the `fallback` it is:
@@ -1105,8 +1105,8 @@ which `grep` finds in the `.crashes` map beside the executable, then one field f
 failed `fallback` that came before is a `spite.fallback` line, because those are usually the trail that explains how the
 program got there; each names what its function answered instead (`returned=nothing` for a function that returns
 nothing, `null` for a `T?`, `empty` for a list or a dictionary). Last comes the call chain, a
-`spite.frame` line for each function of the program on the stack, innermost first, as a
-[native fault](#what-a-native-fault-reports) writes them:
+`spite.frame` line for each function of the program on the stack, innermost first, walked the way a
+[native fault](#what-a-native-fault-reports) walks its callers:
 
 ```
 spite: the program stopped at crash_report/crash_report.spite:17 in CrashReport.check, site 8f08ef15 (value=-9, limit=0, scale=2)
@@ -1161,10 +1161,10 @@ waits) lists the functions on the stack below it too: after its own frames comes
 `tests/crash_under_a_resumable_function`, where `program.sleep(pause)` on line 14 ran `worker.work()`:
 
 ```
-spite: the program stopped at tests/crash_under_a_resumable_function/worker.spite:13 in Worker.checked, site c07d4333 (seen=0, done=false, count=0)
-spite.frame	tests/crash_under_a_resumable_function/worker.spite:13	Worker	checked
-spite.frame	tests/crash_under_a_resumable_function/worker.spite:8	Worker	work
-spite.frame	tests/crash_under_a_resumable_function/crash_under_a_resumable_function.spite:14	CrashUnderAResumableFunction	CrashUnderAResumableFunction
+spite: the program stopped at crash_under_a_resumable_function/worker.spite:13 in CrashUnderAResumableFunction.Worker.checked, site 7f9a30ce (seen=0, done=false, count=0)
+spite.frame	crash_under_a_resumable_function/worker.spite:13	CrashUnderAResumableFunction.Worker	checked
+spite.frame	crash_under_a_resumable_function/worker.spite:8	CrashUnderAResumableFunction.Worker	work
+spite.frame	crash_under_a_resumable_function/crash_under_a_resumable_function.spite:14	CrashUnderAResumableFunction	CrashUnderAResumableFunction
 ```
 
 The id of a `spite.fallback` line is derived from the site's content, so it stays the same when unrelated lines move.

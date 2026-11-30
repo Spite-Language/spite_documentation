@@ -73,7 +73,7 @@ receiver says which one is meant: `Monster` is the class, `troll` an instance.
 | | The class, `Monster` | An instance, `troll` |
 |---|---|---|
 | `.attributes` | information: a `Spite.AttributeDeclaration` for each attribute, with its `.name`, `.class`, `.index`, and no value | data: a `Spite.Attribute<Integer>` **bound to `troll`** for an `Integer` attribute, with everything the declaration has plus `.value`, read and written, typed as the attribute; reached by a name written in the code, a declaration or a walk |
-| `.functions` | information: a `Spite.FunctionDeclaration` for each function, with its `.name`, `.arguments`, `.returns` and the class that declares it | a `Spite.Function` bound to `troll`: its `.name` and `.declaration`, which answers everything else the function is, and `call_function()` |
+| `.functions` | information: a `Spite.FunctionDeclaration` for each function, with its `.name`, `.arguments` and `.returns` | a `Spite.Function` bound to `troll`: its `.name` and `.declaration`, which answers everything else the function is, and `call_function()` |
 | `.class` | `Spite.Class`, the class every class is an instance of | `Monster`, so `troll.class == Monster` |
 | What a read costs | nothing: it is known while compiling and folds | a read or write of `troll`'s own field, typed, the same as `troll.health` |
 
@@ -131,7 +131,7 @@ troll's class: Monster
 bound to troll: alive
 ```
 
-A function taking attributes says which it takes (D2638): `heal` takes a `Spite.Attribute<Integer>`, so the walk
+A function taking attributes says which it takes: `heal` takes a `Spite.Attribute<Integer>`, so the walk
 calls it for `health` alone and `+ 5` is ordinary arithmetic; `show` takes a `Spite.Attribute<Console.Printable>`, so
 it is called for every attribute whose class has a `to_string()`. The walk compiles a copy for each attribute, and
 in each `.value` has that attribute's own class, as a function taking a `type` is compiled for each class that
@@ -238,9 +238,9 @@ func copied(attribute: Spite.AttributeDeclaration) {
 }
 ```
 
-Writing `copy.attributes[attribute] = price.attributes[attribute]` is "'copy.attributes[attribute]' is a
-Spite.Attribute, and an instance's attributes are never replaced: write its field through it,
-'copy.attributes[attribute].value = ...'". A template member that is a function taking nothing has no
+Writing `copy.attributes[attribute] = price.attributes[attribute]` is refused as listing an instance's attributes as a
+value ("'copy.attributes' lists an instance's attributes as a value, so which attribute each item is would be known
+only while running, ..."): write the field through `.value`, `copy.attributes[attribute].value = ...`. A template member that is a function taking nothing has no
 `Spite.Attribute`: `given.attributes[attribute].value` calls it, and `given.attributes[attribute]` alone is an error
 saying so.
 
@@ -255,11 +255,11 @@ func IndexedByADeclaration() {
     var troll = Monster()
     var health = Monster.attributes["health"]
     var bound = troll.attributes[health]
-    console.print(bound.name, bound.value, bound.declaration.index)
+    console.print(troll.name, bound.name, bound.value, bound.declaration.index)
 }
 ```
 ```output
-health 10 1
+troll health 10 1
 ```
 
 With a class `Rat` that declares a `health` of its own:
@@ -301,7 +301,7 @@ func KeptAttribute() {
     console.print(bound.value, more)
     var box = shelf.attributes["box"]
     if box.value {
-        console.print("a box")
+        console.print("a box of size", box.value.size)
     } else {
         console.print("no box")
     }
@@ -332,6 +332,7 @@ func NamedAttribute() {
     console.print(to.name, to.index, to.class)
     var whisper = Whisper()
     whisper.text = "psst"
+    console.print("from", whisper.from, "to", whisper.to)
     var bound = whisper.attributes["text"]
     var declaration = bound.declaration
     console.print(declaration.name, bound.value)
@@ -339,6 +340,7 @@ func NamedAttribute() {
 ```
 ```output
 to 1 Integer
+from 1 to 2
 text psst
 ```
 
@@ -595,7 +597,7 @@ program that reads no reflection has none of it, and a class object nothing read
 compiler can answer are answered, has no `_fill_` in the program.
 [optimizations.md](optimizations.md#a-reflection-field-nothing-reads-has-no-slot)
 
-Four fields stay nullable, each because the value can really be absent:
+Three fields stay nullable, each because the value can really be absent:
 
 | Field | Why it can be absent |
 |---|---|
@@ -1003,7 +1005,6 @@ declaration's, so `.name` is never empty. A `null` there stays `null`.
 | `.class` | its declared class | `hurt.arguments[0].class` is `Integer` |
 | `.index` | its place, 0 for the first | `hurt.arguments[1].index` is `1` |
 | `.is_mutated` | the function changes the object passed there, or anything reached through it | `save_each.arguments[0].is_mutated` |
-| `.function` | the function it belongs to | `argument.function.name` |
 
 ### `Spite.Attribute`
 
@@ -1354,7 +1355,7 @@ when something calls it with an object known at run time or takes it as a value.
 ### A function that answers a question while compiling
 
 A test is decided the same way however it is written: inline, through a function of the class that answers it, in
-`and`, `or` and `not`, or behind a `fallback` (spite_compiler#682). A call of a function of the same class whose
+`and`, `or` and `not`, or behind a `fallback`. A call of a function of the same class whose
 body is one `return` is read as its answer with the arguments in place of its parameters, so where that answer folds
 for the arguments given, the call folds to it, and a test on it decides which copies are made as the test written
 inline would:
@@ -1435,7 +1436,8 @@ func AttributeKinds() {
     gadget.attributes.each(shout_text)
     gadget.attributes.each(show)
     var names = Gadget.attributes.keys()
-    console.print(names.join(", "))
+    var listed = names.join(", ")
+    console.print(listed)
 }
 
 func double_whole(attribute: Spite.Attribute<Integer>) {
@@ -1498,12 +1500,11 @@ reads: a run-time function's `.reads` and `.writes` come from a table of the fun
 for, a standard library function and every function of a `--hot-reload` build are not in it and asking them halts,
 and so does `.returned_literal` of a function whose body is not one `return` of a text literal.
 
-```gdscript
-> Monster.attributes.map_names()
-name, health
-> Monster.functions["alive"].returns
-Boolean
-> troll.attributes["health"].value = 40
+```text
+spite> Monster.attributes.map_names()
+["name", "health"]
+spite> Monster.attributes.count()
+2
 ```
 
 ## Every class in the program

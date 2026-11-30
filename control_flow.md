@@ -790,8 +790,8 @@ first: `var target = keeper.target` and then `target.body = made()`. A `[]` read
 
 ## Nothing after a `return`
 
-A statement written after a `return` in the same block could never run, so it is an error rather than a step
-skipped without a word:
+A statement written after a `return` in the same block could never run, so the compiler removes it and says so,
+rather than skipping it without a word:
 
 ```gdscript title=after_return_error/after_return_error.spite entry
 var console = Console()

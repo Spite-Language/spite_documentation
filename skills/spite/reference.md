@@ -92,7 +92,7 @@ folder path relative to the file, never absolute, or `repository@commit/folder` 
 folder, the root and its class, must be snake_case); a file at the same dotted path
 reopens the class: same-named functions, attributes and enums replace (an enum declared again is its whole new
 list of values), the rest are added; a replacing attribute keeps its type and a replacing function or constructor its exact signature, parameters (count, order, names, types) and answer, an error at the reopening's line even when nothing uses the class, naming a library class's declaration (`'_place_of' answers a Path where the class first declares it, at spite_standard_library://common/volume.spite:20, and this reopening makes it answer an Integer: a reopening replaces a function's body, never what it answers, so give the new function a name of its own`; a changed parameter is `'hit' takes (damage: Integer) where the class first declares it, and this reopening makes it take (damage: String): a reopening replaces a function's body, never what it takes, so give the new function a name of its own`, and for a constructor `... a reopening replaces a constructor's body, never what it takes, so build the class from another value with a conversion of its own, named 'Hero' with one parameter named 'from'`); a class that writes no constructor has the one the compiler makes, `Hero()`, so a reopening's `func Hero(starting_level: Integer)` changes it (`'Hero' takes nothing where the class first declares it, since its first file writes no constructor and the compiler makes 'Hero()', and this reopening makes it take (starting_level: Integer): ...`) and a written `func Hero()` replaces it; a conversion the class lacks (`func Hero(from: String): Hero?`) is new and may be added; a reopening may not name a local, parameter or attribute like any function of the class. A reopening of a reflection class (`Spite.Class`, `Spite.Function`, the other `Spite` classes describing the program) adds functions but cannot declare one the class has, by its library name or the name read (`get_is_singleton`, `is_singleton`, `name`): `'is_singleton' is a reflection function of Spite.Class, and reflection functions cannot be replaced`. A file of the program is a class of the program's root (`game/world.spite` is `Game.World`),
-never a reopening of a loaded folder's class (that is spite_compiler#652), and a file directly in a loaded root is
+never a reopening of a loaded folder's class, and a file directly in a loaded root is
 that root's own class (`mods/monster.spite` is `Mods.Monster`); a loaded folder reopens another root's class through
 a folder named like that root, `mods/game/monster.spite` for `Game.Monster` and `mods/package/monster.spite` for
 `Package.Monster`: put a replacement in a folder loaded after the one it replaces. Two `load`s of folders one inside the other are an error
@@ -325,7 +325,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `-` and the smallest signed value `/ -1` that do not fit their type halt naming the line in every build, signed
   and unsigned alike (the check is left out where the ranges of local numbers prove the answer fits: a `Long` total
   of `Integer` terms over a list, a remainder, a clamped value, a value bounded by a named number nothing writes
-  such as `floor.minimum(_hundred)` or `fallback amount < _thousand`, an unsigned or never negative number shifted right by a written count: `wide.shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`). A value put into a narrower number goes through its cast, which is `null` when it does not fit: `var small: Tiny? = count` is `null` for 300, and `var small: Tiny = count`, `take(count)` with a `Tiny` parameter or `return count` from a `Tiny` function is a compile error unless the ranges prove it fits (`if count <= largest { }`, a `Long` too, one side at a time; a clamp `if count > largest { count = largest }`; a named number nothing writes); write `var converted: Tiny? = count` on its own line and narrow that (a number written there that does not fit is a compile error; where the ranges prove it fits, the `crash`, `fallback` or `if` on it costs nothing in the executable). A number that may be null (`Short?`) is 0 when null only on its own line, `var zeroed: Integer = pair` (D1915); in arithmetic, a comparison, an argument or a `return` it is narrowed first. A whole number into a decimal just works. A decimal into a whole number (fraction dropped toward zero) or a `Double` into a `Float` is written only on its own line, declared `T?` (`var whole: Integer? = reading`, `null` for `nan`, infinity or out of range): passing or returning it is an error. Where wrapping is the point (a hash), call
+  such as `floor.minimum(_hundred)` or `fallback amount < _thousand`, an unsigned or never negative number shifted right by a written count: `wide.shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`). A value put into a narrower number goes through its cast, which is `null` when it does not fit: `var small: Tiny? = count` is `null` for 300, and `var small: Tiny = count`, `take(count)` with a `Tiny` parameter or `return count` from a `Tiny` function is a compile error unless the ranges prove it fits (`if count <= largest { }`, a `Long` too, one side at a time; a clamp `if count > largest { count = largest }`; a named number nothing writes); write `var converted: Tiny? = count` on its own line and narrow that (a number written there that does not fit is a compile error; where the ranges prove it fits, the `crash`, `fallback` or `if` on it costs nothing in the executable). A number that may be null (`Short?`) is 0 when null only on its own line, `var zeroed: Integer = pair`; in arithmetic, a comparison, an argument or a `return` it is narrowed first. A whole number into a decimal just works. A decimal into a whole number (fraction dropped toward zero) or a `Double` into a `Float` is written only on its own line, declared `T?` (`var whole: Integer? = reading`, `null` for `nan`, infinity or out of range): passing or returning it is an error. Where wrapping is the point (a hash), call
   `a.wrapping_sum(b)`, `a.wrapping_subtract(b)` or `a.wrapping_multiply(b)`, which keep the low bits. A whole number divided by zero (`/` or `%`) halts naming the line, and a divisor written as zero is an error; after `fallback divisor != 0` the check is gone. Floats keep infinity and not-a-number.
   An integer literal is an `Integer`: `var big = 3000000000` is an error (`does not fit in an Integer ... store it
   in a wider type`); write `var big: Long = 3000000000`. `%` on a `Float`/`Double` keeps the left side's sign
@@ -350,7 +350,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `is_not_a_number()`; on a whole number `absolute()`, `minimum`, `maximum`, `clamp`. Each is the C library's function,
   called inline; do not write your own `sine` or square root from a series. Constants are presets, called on the
   class: `Float.Pi()`, `Float.Tau()`, `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()`, `Smallest()` (the most
-  negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.pi` and `Float.pi()` are errors naming `Float.Pi()`,
+  negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.pi` and `Float.pi` are errors naming `Float.Pi()`,
   and a value's function called on the class, `Float.square_root()`, is an error too). Nothing halts: `(-1.0).square_root()` is
   `nan`, and `nan` passes on through `minimum`, `maximum` and `clamp` (`nan.minimum(0.0)` is `nan`).
 - Everything that is not a number, a `Boolean` or an enum value is a reference: passing, assigning and storing share
@@ -375,8 +375,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   and so does `crash glyphs[code - 32]`, or any index with no call in it, with no copy into a local first;
   `crash names.count() == 3` (or `>= 3`, or `> 2`) proves `names[0]` to `names[2]`, so does
   `var names = ["a", "b", "c"]`, `crash not names.is_empty()` proves `names[0]` (a list's, never a dictionary's),
-  and `while index < names.count()` proves `names[index]` in the loop body, so a `crash names[index]` inside that
-  loop is an error saying so: delete it). `[]` calls `get_at(index)`, which is only ever called through `[]`:
+  and `while index < names.count()` proves `names[index]` in the loop body, so the compiler deletes a `crash names[index]`
+  inside that loop and prints a `fixed:` line). `[]` calls `get_at(index)`, which is only ever called through `[]`:
   `names.get_at(0)` is an error naming `names[0]` (passing `counts.get_at` as a value is fine). Every `[]` answers a `T?`. A
   list also has `remove_swapping(index)`; how much room it keeps is the compiler's.
   `Dictionary<Key, Value>` (insertion order) names its key type, then its value type:
@@ -483,7 +483,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `crash $component_type.is_fixed_size` halts every call in an instance whose type does not fit.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
   place, puts short-lived buffers in the frame and shakes out what is unused, on its own. Every such optimisation,
-  built or planned, and what it could ever change that you see, is in [optimizations.md](https://github.com/Spite-Language/spite_documentation/blob/master/optimizations.md).
+  and what it could ever change that you see, is in [optimizations.md](https://github.com/Spite-Language/spite_documentation/blob/master/optimizations.md).
 - On a list or dictionary of a class or of text: `filter_<member>()`, `count_<member>()`, `any_`, `all_` (a `Boolean` member),
   `sum_<member>()` (a number), `sort_by_<member>()`, `find_by_<member>(value)` (a `T?`),
   `find_index_by_<member>(value)` (an `Integer?`, on a list, never a dictionary), `map_<members>()`,
@@ -556,8 +556,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   same folder, `Folder.Class.Pet` from anywhere else; bare only in the declaring class and the classes nested in it;
   written bare elsewhere it is an error naming that
   path (`'Pet' is declared by the class 'Shelter' and belongs to it: outside that class, name it through the class,
-  'Shelter.Pet'`); it compiles exactly as a copy declared in the class would. (This replaced "declare your own copy": a class no
-  longer copies another class's union or type to use it.) A union value fits another
+  'Shelter.Pet'`); it compiles exactly as a copy declared in the class would. A union value fits another
   union when all its members are members of it, and a caller passes the member value itself; a `Gitty?` fits a `Place?`
   (a member's `T?` into the union's `T?`) with no narrowing, a plain `Place` only once narrowed. Unions with the same
   members are one type inside a generic (`List<A.Pet>` is `List<B.Pet>`).
@@ -571,9 +570,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   each. A `type` is never a member
   either, refused at its line (`'Named' cannot be a member of union 'Placed': a union lists classes, and 'Named' is a
   type, a shape a class fits; ...`): list the classes that fit, or take the `type` itself where any class that fits
-  will do, since a function taking one is copied for each class (D2504). A union lists classes directly: another union
+  will do, since a function taking one is copied for each class. A union lists classes directly: another union
   as a member, bare or `Shelf.Stored`, is refused at its line (`'Inner' cannot be a member of union 'Outer': a union
-  lists classes directly, and 'Inner' is a union; list the classes of 'Inner' in 'Outer' themselves`) (D2544). Every member mistake (an
+  lists classes directly, and 'Inner' is a union; list the classes of 'Inner' in 'Outer' themselves`). Every member mistake (an
   unknown name too) is reported at the member's line, and every union is checked, even in a generic class nothing makes.
 - A `type` declares a shape (`label: String` and `render: Spite.Function<Integer, String>`, one per line, with `Spite.Function<Nothing>` for no answer and never a call form `render(Integer): String`, which the compiler rewrites; a function of the class or an attribute holding such a function meets it, and `item.render(12)` calls either; a required function
   naming the *types* it takes and never the names) and accepts any class, or
@@ -590,7 +589,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   Component?` answering a `Label?`). Every value answers `to_debug()`,
   so `driver.to_debug()` and `console.debug(drivers)` work on a value or a `List` of any `type`, naming `to_debug`
   or not, each element shown as the class it is: `[Holder { mounted: 0 }, Wheel { turns: 1 }]`.
-- Every place names what it holds (D2635): an attribute, parameter, answer, local, type member and generic argument
+- Every place names what it holds: an attribute, parameter, answer, local, type member and generic argument
   is a class, a union of classes, a `type` of the functions and attributes it is used through, or a `$name`. There is
   no type of every class: `Anything` anywhere (`List<Anything>`, `Spite.Function<Anything?, String>` too) is refused
   at its line (`'Anything' is not a type: say what the attribute 'held' holds, with its class, a union of its classes,
@@ -737,7 +736,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   narrowed as usual.
 - Proving what is already proven is a mistake too: `fallback` on a value that cannot be null here (`so 'fallback' on it
   proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count()` (`'list[index]'
-  is already proven by the loop condition`). The compiler deletes such a `crash` or `fallback` line, or
+  was already proven by the loop condition 'index < list.count()', so this 'crash' proved nothing; removed it`). The compiler deletes such a `crash` or `fallback` line, or
   replaces such an `if` with the code it runs, and prints `fixed: ...`; in a `while` condition it stays an error. A
   local nothing reads whose value is a literal or a name is deleted the same way.
 - A `Boolean?` is not a condition (`which would only test that it is there, not that it is true`): narrow it
@@ -840,7 +839,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   only at run time (`value.class` of an `attribute.value`) it is a compile error. A test folds however it is
   written: inline, in `and`/`or`/`not`, behind a `fallback`, or through a function of the same class whose body is one
   `return` (`if is_sized(part)` with `return part.satisfies_type(Sized)`), read with the arguments in place of its
-  parameters (spite_compiler#682), so such a helper decides which `Reader<part>` copies a walk makes, as the inline
+  parameters, so such a helper decides which `Reader<part>` copies a walk makes, as the inline
   test does.
   [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s or `String`'s `.attributes` is empty.
   The walked attribute is an object of its declared class, not text: its members fold, and used whole it is that
@@ -916,7 +915,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   hands its function what the parameter is typed: `troll.attributes.each(f)` gives a `Spite.Attribute<Integer>` parameter
   each bound attribute holding an `Integer` (a union or a `type` names several; none fitting is an error), and a
   `Spite.AttributeDeclaration` one every declaration, as `Monster.attributes.each(f)` does. A bare `Spite.Attribute` is
-  refused: no function takes an attribute of any value (D2638).
+  refused: no function takes an attribute of any value.
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
   `.arguments.count()`, `.reads` and `.writes` (the `Spite.AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.source_file`
@@ -1072,8 +1071,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   each other in a circle are an error too (`'Flow' makes 'Grid', which makes 'Flow': objects that make each other in a
   circle never finish being made, ...`): leave one `null` until it is set, make it under a condition, or hand it in
   through a constructor.
-- Memory and threads belong to the compiler: a program never names an address, an allocator, an allocation count,
-  where an object lives, or the live instances of a class. A class that needs room for bytes holds a `Buffer`; a
+- Memory and threads belong to the compiler: a program never names an address, an allocator,
+  where an object lives, or the live instances of a class (`Program().live_allocations()` and `live_bytes()` only count
+  the blocks not yet freed and their bytes). A class that needs room for bytes holds a `Buffer`; a
   container of your own is written over a `List` or a `Buffer`. Only `--debug-memory` reports leaks, from outside the
   program. How a text is held is the compiler's too: a short text a function keeps to itself allocates nothing, a
   literal is made once in the program's data and never counted, `==` between texts that only ever hold literals (through
@@ -1216,8 +1216,7 @@ of one buffer are safe), `append_string(text)` (its UTF-8 bytes), `read_string_a
 instead of narrowing each: `crash body + 13 <= bytes.count()` proves every read inside those 13 bytes, a loop `while position + 15 <
 bytes.count()` stepping `position = position + 16` reads each record with no test, and `crash height * stride <=
 pixels.count()` proves `pixels[row * stride + column]` inside `while row < height` and `while column < stride`.
-Memory a C library hands out (a mapped GPU buffer) has no Spite reader yet: a checked `ForeignBytes(address, count)`
-is decided, not built yet (spite_compiler#467), so copy it into a `Buffer` on the library's side. A program never
+Memory a C library hands out (a mapped GPU buffer) has no Spite reader: copy it into a `Buffer` on the library's side. A program never
 reads or writes bytes at an address: a `File`,
 a `Tcp.Connection` and a `BinaryReader` take and answer a `Buffer`.
 **Bytes that may be text are one holder with two reads**: `read_as_string(): String?` (`null` when not UTF-8) and
@@ -1225,7 +1224,7 @@ a `Tcp.Connection` and a `BinaryReader` take and answer a `Buffer`.
 output, so nothing that carries bytes forces them through a `String`.
 `Udp.Server()` opens on a known port with `open_locally(port)`, `open_everywhere(port)`, or `open_at(address, port)`, and `Udp.Client()` on a port the system picks with `open()`; both send one `Buffer` datagram per `send_to(address, port, buffer)` and receive one `Udp.Datagram?` per `receive()` (`read_as_string()`, `read_as_buffer()`, `sender_address: IpAddress`, `sender_port`); `Http.Server` (`next_request(): Http.Request?`, `respond(request, response)`) and `Http.Client` (`send(address, port, request): Http.Response?`) speak HTTP/1.1 and keep connections alive on their own; a body is bytes, `read_body_as_string(): String?`, `read_body_as_buffer()`, `write_body_string(text)`, `write_body_buffer(buffer)`.
 WebSocket (RFC 6455, `ws`) is a folder's class: a server is `var sockets = WebSocket.Server(http)` over the program's own
-`Http.Server`, like an Express app; in the program's HTTP loop, `if sockets.asks_to_upgrade(request)` then
+`Http.Server`; in the program's HTTP loop, `if sockets.asks_to_upgrade(request)` then
 `sockets.accept(request): WebSocket.Connection?` (`null` after it refused a malformed upgrade itself), and every other
 request is answered with `http.respond`. A client is `WebSocket.Client()` with `connect(address, port, request): Boolean`.
 Both sides have `send_string(text)`, `send_buffer(buffer)`, `send_ping(buffer)` and `receive(): WebSocket.Message?`,
@@ -1307,7 +1306,7 @@ IANA identifier. Text reads ISO 8601 through each type's conversion (`var read: 
 `Date?`, `Duration?`, ...) and `to_string()` writes it. `Date(2023, 2, 29)` halts, so read outside text
 with `var read: Date? = text`, which answers `null`, as a leap second and a bracketed zone that disagrees with the offset
 do ([time.md](https://github.com/Spite-Language/spite_documentation/blob/master/time.md)).
-`DynamicLibrary("ucrtbase.dll", "", {"length_of": DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)})` opens a native library (file, header `""` when none, and the functions it declares; one instance per file and header, a singleton like any other). The `DynamicLibrary` namespace mirrors `Spite`: a `DynamicLibrary.FunctionDeclaration(symbol, arguments, returns)` per Spite name, each `DynamicLibrary.Argument(name, class)`, and `DynamicLibrary.Call(declaration)` filled by name (each value taken when filled, as for a `Spite.Call`) and run: `var call = DynamicLibrary.Call(c_runtime.functions["length_of"])`, `call.arguments["text"] = text`, `var length = call.call()`. The compiler reads the declarations while compiling, so each call is one direct C call. An answer is C's: `Long` for a 64-bit integer or a pointer, `Double`/`Float`, `String` for a `const char*` copied, `Nothing` for `void` or one never read (a declared answer must be used); reading an answer the header declares `void` is a compile error. `c_runtime.strlen(...)` by its C name is a compile error whose words write the entry. A key is named by one rule (Mortaro: "externally we should always use things with proper naming"): the symbol in snake_case without a Windows `W`/`A` suffix, the library's prefix or a leading `get`, abbreviations written out (`GetCurrentDirectoryW` is `current_directory`); the C symbol appears only in its declaration. The standard library's
+`DynamicLibrary("ucrtbase.dll", "", {"length_of": DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)})` opens a native library (file, header `""` when none, and the functions it declares; one instance per file and header, a singleton like any other). The `DynamicLibrary` namespace mirrors `Spite`: a `DynamicLibrary.FunctionDeclaration(symbol, arguments, returns)` per Spite name, each `DynamicLibrary.Argument(name, class)`, and `DynamicLibrary.Call(declaration)` filled by name (each value taken when filled, as for a `Spite.Call`) and run: `var call = DynamicLibrary.Call(c_runtime.functions["length_of"])`, `call.arguments["text"] = text`, `var length = call.call()`. The compiler reads the declarations while compiling, so each call is one direct C call. An answer is C's: `Long` for a 64-bit integer or a pointer, `Double`/`Float`, `String` for a `const char*` copied, `Nothing` for `void` or one never read (a declared answer must be used); reading an answer the header declares `void` is a compile error. `c_runtime.strlen(...)` by its C name is a compile error whose words write the entry. A key is named by one rule: the symbol in snake_case without a Windows `W`/`A` suffix, the library's prefix or a leading `get`, abbreviations written out (`GetCurrentDirectoryW` is `current_directory`); the C symbol appears only in its declaration. The standard library's
 `windows/`, `linux/` and `mac/` folders reopen the classes each system changes (docs/foreign_libraries.md).
 C calls back into Spite without any C written: a function value given as a foreign call's argument is a C function
 pointer for that call only (`call.arguments["compare"] = ascending` for a `qsort` declared with a `Spite.Function<Long, Long, Integer>` argument); a function C keeps or calls from its
@@ -1402,7 +1401,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 
 | Written elsewhere | The compiler says | Written in Spite |
 |---|---|---|
-| `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Double.Pi() or Float.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset, D1777; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count() == 1001`, stands as written) |
+| `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Double.Pi() or Float.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count() == 1001`, stands as written) |
 | `a && b`, `a \|\| b`, `!a` | `Spite writes 'and' and 'or' as words` / `Spite writes 'not' as a word` | `a and b`, `a or b`, `not a` |
 | `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | `Spite has no '<<': bits are functions on the whole numbers` (each names its function) | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted()` |
 | `x.sqrt()`, `x.sin()`, `x.atan2(y)`, `x.pow(y)`, `x.abs()`, `a.min(b)`, `x.ceil()`, `x.isnan()`, ... | `Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated` | every name in full: `square_root()`, `sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`, `arc_tangent()`, `power(y)`, `exponential()`, `logarithm()`, `logarithm_base_2()`, `logarithm_base_10()`, `absolute()`, `minimum(b)`, `maximum(b)`, `ceiling()`, `truncate()`, `is_not_a_number()`, `is_infinite()`, `is_finite()`; `floor()`, `round()` and `clamp(low, high)` keep their names |
@@ -1410,7 +1409,8 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `Math.sqrt(x)`, `Math.PI` | `'Math' is not a local, an attribute or a function of ...` | `x.square_root()`, `Float.Pi()` |
 | `sqrt(x)`, `sqrtf(x)`, `pow(x, y)` | `this class has no function 'sqrt'` | `x.square_root()`, `x.power(y)` |
 | `M_PI`, `f32::consts::PI`, `FLT_MAX`, `INT_MAX`, `INFINITY`, `NAN` | `'M_PI' is not a local, an attribute or a function of ...` | `Float.Pi()` (`Double.Pi()` for the 64-bit one), `Float.Largest()`, `Integer.Largest()`, `Float.Infinity()`, `Float.NotANumber()` |
-| `angle.pi`, `Float.pi()` | `'Pi' is a preset of the class Float, not of a value: write 'Float.Pi()'` | `Float.Pi()` |
+| `angle.pi` | `'Pi' is a preset of the class Float, not of a value: write 'Float.Pi()'` | `Float.Pi()` |
+| `Float.pi` | `'Float.pi' is the preset 'Float.Pi()': a special value of a class is a preset, named in PascalCase and called on the class` | `Float.Pi()` |
 | `count++`, `count += 1` | `Spite has no '++': write 'count = count + 1'` | `count = count + 1` |
 | `condition ? a : b` | `'?' is left over after the end of the statement: a statement is one line` | an `if` with an `else`, or a function that returns one or the other |
 | `int`, `Int`, `bool`, `Bool` | `'Int' is spelled 'Integer'`, `'int' abbreviates 'int', which could mean 'integer' or 'internal'` | `Integer`, `Boolean`: no name is abbreviated, the language's own included |

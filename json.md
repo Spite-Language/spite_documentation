@@ -229,7 +229,7 @@ guard. `JsonWriter` does not write `null` in its place or a made-up number: it c
 attribute it was in, `Class.attribute`, with `[index]` or `["key"]` after it for a list element or a dictionary entry:
 
 ```text
-spite: the program stopped at json_writer.spite:115 in JsonWriter_of_Double.written_decimal (shown=inf, path=Order.prices["cup"])
+spite: the program stopped at spite_standard_library://common/json_writer.spite:115 in JsonWriter_of_Double.written_decimal, site fce94c28 (shown=inf, path=Order.prices["cup"])
 ```
 
 Negative infinity is `-inf` and not-a-number `nan`, in a `Float` as in a `Double`. A program that wants `null` there

@@ -135,7 +135,7 @@ one test (`TestSetup.Bank.AccountTests.test_withdraws`), and that run builds the
 sees what another left behind, and a failing test does not stop the others: a singleton one test changed is fresh in
 the next. Under each test's line comes whatever its run printed, to the output and the error stream alike, trimmed,
 with the empty lines left out, and indented by four spaces. A test takes no arguments: one that declares a parameter
-fails with an error saying the argument is unfilled, and a value a test returns is dropped. When every test passes, the program exits with status 0; when any fails, the last line
+fails, since a test is called with no arguments, and its report says so; and a value a test returns is dropped. When every test passes, the program exits with status 0; when any fails, the last line
 counts it and the program exits with status 1.
 
 **When a test fails**, its `crash` halts its own run, and the report it writes is shown under its line. Break

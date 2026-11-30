@@ -66,8 +66,8 @@ are [reflection.md](reflection.md)'s; this page is what a program builds with th
 
 ## Walking a program's structure
 
-A walk is a call on a list of reflection objects. Every list a reflection object has is an ordinary `List`, so a
-walk is `each`, a selection is a filter or a member template, and a member by name is `[]`, which answers it or
+A walk is a call on a list of reflection objects. `.attributes` and `.functions` are dictionaries keyed by name, in
+declaration order, and every other list a reflection object has is an ordinary `List`, so a walk is `each`, a selection is a filter or a member template, and a member by name is `[]`, which answers it or
 `null`:
 
 | To reach | Write |
@@ -904,7 +904,7 @@ var singers = List<$singer_type>()
 var weight = 3
 ```
 ```diagnostic
-'Rock' does not fit type 'Singer', which 'Chorus' requires of $singer_type: it has no function 'sing'
+'GenericConstraintError.Rock' does not fit type 'Singer', which 'Chorus' requires of $singer_type: it has no function 'sing'
 ```
 
 The constraint is optional and names a `type`: one the class declares itself, or another class's named through that
@@ -1179,7 +1179,7 @@ at compile time:
 This is tree shaking over the program's own model.
 
 An inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every function and class the
-program generated instead of only the ones reachable from `main`, so live reload has all of them to swap and the REPL
+program generated instead of only the ones reachable from the entry constructor, so live reload has all of them to swap and the REPL
 can reach them, along with the run-time tables of every class
 ([compiler.md](compiler.md#development-builds-and-tree-shaking)). What is decided while compiling is decided there
 too: templates are still generated only for the names called, and conditions on codegen values still fold. Every optimisation the compiler makes on its own, and the builds it applies in, is listed in

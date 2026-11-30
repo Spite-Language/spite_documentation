@@ -377,7 +377,7 @@ been measured.
 itself. Compile times are not quoted here until they are measured on the compiler as it is now.
 [docs/compiler.md](compiler.md)
 
-**Is it production-ready?** No. The language changes daily (hundreds of recorded decisions since
+**Is it production-ready?** No. The language changes daily (thousands of recorded decisions since
 2026-09-19), and syntax still changes when a decision calls for it. The compiler is real and compiles itself, but
 treat Spite as an experiment. [DECISIONS.md](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md)
 
@@ -421,7 +421,7 @@ with it; `--debug-memory` counts every allocation. No language server or editor 
 **Is there a package manager?** No, by design: a dependency is a git URL pinned to a commit in a `load` line, and
 the ordinary compile fetches it. No registry, manifest or lockfile. [docs/packages.md](packages.md)
 
-**How big is the standard library?** About a hundred files, all of them Spite: text, lists, dictionaries, files,
+**How big is the standard library?** Over a hundred files, all of them Spite: text, lists, dictionaries, files,
 folders, processes, sockets, HTTP, JSON and binary, time and time zones, game maths, hashing and compression.
 [docs/standard_library.md](standard_library.md)
 

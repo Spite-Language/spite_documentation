@@ -87,7 +87,8 @@ moved`. Operators chain freely, `first + second - third`, because an operator is
 
 `Matrix4<Float>()` is the identity. Its sixteen parts are `column_0_row_0` to `column_3_row_3`, **column-major**: the
 four parts of a column sit next to each other in memory, as Vulkan, OpenGL and glTF expect, and a point is a
-column the matrix multiplies from the left. `a * b` is `a` applied after `b`: with `var both = a * b`, `both.transform_point(point)` is
+column the matrix multiplies from the left. `matrix.set_at(column, row, value)` writes one part, column-major like
+the parts' names (`set_at(3, 0, 5.0)` is `column_3_row_0`); a column or row outside 0 to 3 halts. `a * b` is `a` applied after `b`: with `var both = a * b`, `both.transform_point(point)` is
 `a.transform_point(b.transform_point(point))`. A matrix is set to a transform in place, the usual
 way. The three that take one value are written as assignments, `matrix.translation = offset`, `matrix.scale = factor`
 and `matrix.rotation = rotation` (writing `set_translation(offset)` is an error that says so), each writing

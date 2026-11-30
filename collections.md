@@ -34,7 +34,7 @@ starting a statement of its own: `[Root].each(registry.register)` below another 
 | `get_at(index)` | `T?` | what `list[index]` calls, `null` out of range; it is only called through `[]` ([Use the operator](functions_and_operators.md#use-the-operator-not-its-function)) |
 | `remove_at(index)` | | an index out of range halts |
 | `remove(value)` | | removes the first element equal to `value`, compared like `contains`; nothing happens when none is |
-| `remove_swapping(index)` | | moves the last element into `index` instead of moving every later one down ; an index out of range halts |
+| `remove_swapping(index)` | | moves the last element into `index` instead of moving every later one down; an index out of range halts |
 | `remove_where(test)` / `remove_where_<member>()` | | removes every element the test is true for, in one pass, keeping the rest in order ([below](#removing-many-at-once)) |
 | `truncate(count)` | | keeps the first `count` elements and releases the rest; nothing happens when `count` is out of range |
 | `swap(first, second)` | | exchanges two elements; nothing happens when either is out of range |
@@ -286,9 +286,9 @@ func ObserverDoc() {
     var thermostat = Thermostat()
     var display = Display()
     thermostat.watch_degrees(display.show)
-    thermostat.set_degrees(21)
-    thermostat.set_degrees(21)
-    thermostat.set_degrees(18)
+    thermostat.degrees = 21
+    thermostat.degrees = 21
+    thermostat.degrees = 18
 }
 ```
 ```output
@@ -437,7 +437,7 @@ func OneList() {
 1.5 1.5
 ```
 
-Writing `Vector<Integer>` or `Items<Integer>` is an error that tells you to write `List<Integer>`, and so is `Heap<Integer>`:
+Writing `Vector<Integer>` or `Items<Integer>` is an error that tells you to write `List<Integer>`. There is no `Heap<Integer>` either:
 a class, a list and a text are references already, so a class that holds one of its own kind declares an ordinary
 attribute (`var left: Expression? = null`).
 
@@ -842,7 +842,7 @@ classes are no different: `keys.filter(counts.contains)` asks the dictionary `co
 the element as its only argument: `filter`, `any`, `all`, `count` and `find` want one returning `Boolean` (`find`
 answers the first element it is true for, or `null`), `sum_by` one returning a number, `sort_by` one returning a
 number or text. There is no `map(function)`: a value collected from each element is a member of the element
-([above](#member-templates-loops-you-do-not-write)), named and collected with `map_<member>()`. This works on a list of anything (numbers included, which
+([above](#member-templates-loops-you-do-not-write)), named and collected with `map_<member>()`. A value that needs more than the element is collected by a `while`. This works on a list of anything (numbers included, which
 have no members of their own for a template to name). A `Dictionary` takes `each`, `filter` and `sum_by` directly,
 through its values; for the other forms ask for the values first, as in `team.values().any(is_short)`. A function that
 answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` an
