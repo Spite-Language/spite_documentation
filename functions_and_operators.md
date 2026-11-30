@@ -219,7 +219,8 @@ func WiderParameterDoc() {
     var keep: Spite.Function<Body, Nothing> = _set_body
     keep(body)
     var counted: Spite.Function<Integer, Integer> = doubled_or_zero
-    console.print(counted(4))
+    var doubled = counted(4)
+    console.print(doubled)
     var hook = <Hook on_enter={_set_body} />
     hook.enter(body)
     if _body {
