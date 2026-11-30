@@ -341,16 +341,16 @@ separator goes, so `"./a/b/../c/"` is `a/c`, and a path that starts at the root 
 | `written` | `String` | the text as it was given, untidied; for a `parent` or a `joined` path, its tidied text (a bare drive as its root, `C:/`), so `Directory(path.parent)` opens the parent |
 | `==`, `to_string()` | | two paths are equal when their tidied text is |
 
-`File`, `Directory`, `move_to`, `FileSystemWatcher`'s `watch_folder` and `watch_file`, `Environment.load_from_file`
-and `Process`'s `working_directory` all take a `Path`. They hand the system the path as it was
+`File`, `Directory`, `move_to`, `Environment.load_from_file` and `Process`'s `working_directory` all take a `Path`
+(`FileSystemWatcher`'s `watch_for_changes` takes the `Directory` or `File` made from one). They hand the system the path as it was
 written, and `File(...).path` reads it back that way.
 
 A `GitPath` is a place in a git repository, a commit pinned: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`
 ([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)). It stays apart from `Path`, so a git address
 cannot reach `File`. The text before the last `@` is the repository, then the commit, then optionally `/` and a folder.
 Its conversion answers `null` when the text names no repository, when the commit is not 7 to 40 lowercase hexadecimal
-digits, and when the folder leaves the repository. It is a value a program reads and asks; a `load` line does not
-take one yet, and is still written as literal text.
+digits, and when the folder leaves the repository. It is a value a program reads and asks; a `load` line takes
+literal text, never a `GitPath` value.
 
 | Member | Result | Notes |
 |---|---|---|
