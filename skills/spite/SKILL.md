@@ -231,8 +231,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `if`/`while`/`switch`/`var` line among a tag's children is a statement whose tags are passed to that tag. Each tag is a construction
   with no arguments, each attribute an assignment, and the children one assignment of a list, `view.children =
   [text, badge]` (each nested tag or `{value}` one entry, typed by the `children` attribute, through `set_children`
-  when declared; a whole list is `children={list}`); a lowercase tag calls `render_<tag>` with its attributes as the
-  parameters, by name (`<weapon grade={1} />` is `render_weapon(1)`), and takes no children. A tag names a class as
+  when declared; a whole list is `children={list}`); a lowercase tag calls the function of its own name with its
+  attributes as the parameters, by name (`<weapon grade={1} />` is `weapon(1)`), and takes no children. A `{list}`
+  on its own line at a constructor's top level attaches the list's entries to `this`, in order, as inside a tag. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
   a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment and no
