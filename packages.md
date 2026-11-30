@@ -505,8 +505,8 @@ package fetched from a URL names the repositories it loads by URL, since a path 
 nothing on yours. An ordinary `load` in a fetched package is read from where its copy lies, not from where the file sits in
 its repository, so it reaches nothing of the author's machine (the folder is not there, an error); pin the other repository instead. **Two pins of one repository** at different commits are one library ([below](#two-versions-of-one-repository)).
 
-This program loads a folder of the language's specification repository, spite_spec, as it was at a commit. The
-documentation's programs are written out into `.spite/docs/<name>/` of that repository and compiled from there, so
+This program loads a folder of the language's specification repository, spite_spec, as it was at a commit. That
+repository's runner writes the documentation's programs out into `.spite/docs/<name>/` and builds them there, so
 `../../..` is the repository itself:
 
 ```gdscript title=pinned_widgets/pinned_widgets.spite entry

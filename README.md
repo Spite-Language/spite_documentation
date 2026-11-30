@@ -147,8 +147,10 @@ isomorphic classes and the wire format, which the compiler does not build yet.
 
 ## About these pages
 
-Every titled Spite program on these pages is compiled and run, what it prints is compared with the output written
-under it (or it must fail with the error written under it), and its memory must balance. The formal definition of the
+Every titled Spite program on these pages is built by the runner of
+[spite_spec](https://github.com/Spite-Language/spite_spec#the-documentations-programs) with the rest of its programs,
+and run when its output is written under it, which it must print; one marked `error` must fail, and the compiler must
+print every line written under a program as a `diagnostic`. The formal definition of the
 language is the programs of [spite_spec](https://github.com/Spite-Language/spite_spec): a `tests/<name>` program for
 each behaviour and a `conformance/<name>` program for each refusal, with its exact error text. These pages teach what
 those programs hold; where the two disagree, the programs decide and the page is the bug. The code blocks are fenced as `gdscript` because GitHub cannot highlight Spite yet; the code
