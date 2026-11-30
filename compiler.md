@@ -207,12 +207,16 @@ Every option is a `Build` field with a literal default, declared by the standard
 | `optimization_report` | `""` | writes what could not be optimised, and why, to this file ([below](#read-what-was-not-optimised)) |
 | `high_ir` | `false` | writes the program's high representation to `<program>/.spite/build/<name>.high_ir.txt` |
 | `low_ir` | `false` | writes the program's low representation to `<program>/.spite/build/<name>.low_ir.txt` |
+| `optimized` | `false` | marks a release build the program's own code can read; a production build is optimised the same way without it |
 | `development` | `false` | an [inspectable build](#development-builds-and-tree-shaking): nothing tree-shaken, internals as ordinary objects |
 | `repl` | `false` | runs the program, then opens a REPL on it at the terminal ([repl.md](repl.md)) |
 | `repl_port` | `0` (off) | serves the remote REPL on `127.0.0.1` at this port while the program runs ([repl.md](repl.md)) |
 | `hot_reload` | `false` | swaps changed classes into the running program; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
 | `debug_memory` | `false` | counts allocations and frees and prints them when the program ends ([below](#counting-memory---debug-memory)) |
 | `trace_fallbacks` | `false` | writes each `fallback` taken of the program to the error stream as it fails, not only in a crash's report ([failure.md](failure.md#what-a-crash-reports)) |
+| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; the executable is a Windows x64 one whatever it says; read from the flag alone, never from `build.spite` ([above](#where-the-standard-library-comes-from)) |
+| `operating_system` | `windows` | cannot be given, nor declared in `build.spite`: the compiler supplies the system it runs on |
+| `standard_library_path` | `spite_standard_library://` | the folder holding the standard library; the default is the copy inside the compiler ([above](#where-the-standard-library-comes-from)) |
 | `program` | the folder named | cannot be given: it is the folder on the command line |
 
 ```bash

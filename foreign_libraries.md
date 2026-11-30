@@ -58,7 +58,8 @@ the way a Spite function is described and called:
   and `Nothing` a `void` function, or one whose answer the program never reads: an answer
   [must be used](failure.md#an-answer-is-used).
 - **The compiler reads the declarations while compiling.** They never change, so the dictionary is never made
-  when the program runs and each call is one direct C call: no lookup, no marshalling.
+  when the program runs and each call is one call through the address looked up when the library opened: no
+  lookup at the call, no marshalling.
 
 A foreign function called by its C name is an error, which writes the entry to add:
 
@@ -179,7 +180,7 @@ Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key i
   `DynamicLibrary("ucrtbase.dll", "", ...)` shares one library and one table of symbols, whatever functions each
   declares; the same file asked for with a header, or another file, is a second instance with its own table.
 - **Only what is called is bound.** The symbols a program calls are looked up once, when the library opens, so
-  every later call is one indirect call. A symbol named only by code the program never reaches is not looked up
+  every later call is one call through the address looked up when the library opened. A symbol named only by code the program never reaches is not looked up
   at all ([optimizations.md](optimizations.md#tree-shaking)), except in an inspectable build
   (`--development`, `--repl`, `--repl-port`, `--hot-reload`), which keeps everything. A missing library, or a symbol
   the library does not export that some reachable code calls, stops the program the moment the library opens,
@@ -189,8 +190,8 @@ Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key i
 - **A foreign call goes through the attribute or variable holding the library**, so the compiler knows which
   table binds it.
 
-That is the whole run-time cost: opening each library once, on first use, one lookup per called symbol, and one
-indirect call per call, with arguments passed as they are ([what crosses](#what-crosses)). There is no marshalling
+That is the whole run-time cost: opening each library once, on first use, one lookup per called symbol, and per call
+one call through the address looked up when the library opened, with arguments passed as they are ([what crosses](#what-crosses)). There is no marshalling
 layer, and a symbol no surviving code calls costs nothing.
 
 ## What crosses
@@ -739,4 +740,4 @@ Spite as a `func` with a signature and no body, which the compiler merges into t
 
 ---
 
-Next: [Targets, the web and isomorphic classes](targets.md), what a program can be built for.
+Next: [Compiler command line](compiler.md), the `spite` command, its flags and what it builds.

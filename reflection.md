@@ -1505,10 +1505,10 @@ func fresh(attribute: Spite.AttributeDeclaration): attribute.class {
 ```
 
 One function body serves both: called with a constant it is typed and unrolled, and called from the REPL with a
-live object it takes the run-time path. A `--repl`, `--repl-port` or `--development` build keeps the tables for
+live object it takes the run-time path. An inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps the tables for
 every class, so the prompt can ask anything the program can. Outside those builds the tables hold only what some code
-reads: a run-time function's `.reads` and `.writes` come from a table of the functions the program makes an object
-for, a standard library function and every function of a `--hot-reload` build are not in it and asking them halts,
+reads. A run-time function's `.reads` and `.writes` come from a table of the functions the program makes an object
+for: a standard library function and every function of a `--hot-reload` build are not in it and asking them halts,
 and so does `.returned_literal` of a function whose body is not one `return` of a text literal.
 
 ```text

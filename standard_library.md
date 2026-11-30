@@ -22,7 +22,7 @@ source, but a production build keeps only what the entry constructor can reach: 
 a `Tcp.Client` or a `Process` has none of their code, and none of the operating-system functions only
 they call is looked up when the program starts ([optimizations.md](optimizations.md#tree-shaking)).
 What a class costs when it is used is what its Spite does, and each section below says where that is more than a
-call. An inspectable build (`--repl`, `--repl-port`, `--hot-reload`, `--development`) keeps everything, so the
+call. An inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps everything, so the
 REPL can look at any of it.
 
 ## What is in it
@@ -76,7 +76,7 @@ other repository
 
 The library has TCP and UDP over IPv4 and IPv6, HTTP/1.1 with kept-alive connections and WebSocket over it
 ([below](#tcp)), SHA-256 and HMAC, Argon2id, secure random bytes, base64 and base64url, and DEFLATE, zlib and
-gzip ([below](#bytes-base64-compression-hashes-and-passwords)). TLS belongs to it as well.
+gzip ([below](#bytes-base64-compression-hashes-and-passwords)).
 
 ## `String`
 
@@ -1322,7 +1322,7 @@ answers `null` with `close_code` set to that code. The codes are the protocol's 
 | `1003`, `1008`, `1010` to `1014`, `3000` to `4999` | whatever the other side closed with |
 
 Inside a state machine the compiler writes, `receive()`, `accept` and `connect` wait the way a `Tcp.Connection` does
-([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). `wss`, WebSocket over TLS, belongs here as well.
+([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)).
 
 ## Bytes are a `Buffer`
 

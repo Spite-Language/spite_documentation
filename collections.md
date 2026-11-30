@@ -404,7 +404,7 @@ cleared
 `List<T>` is the only list: there is no `Vector` and no `Items` to choose between. You say what you keep, and
 how it is stored is the compiler's business. Numbers, `Boolean` and enums already sit flat in
 the list's buffer, and a list whose items are never held anywhere else may keep them inline, one after another
-the way the processor's cache likes to read them ([spite_compiler#205](https://github.com/Spite-Language/spite_compiler/issues/205)).
+the way the processor's cache likes to read them.
 Nothing a program can see changes with that choice: an item read from a list is the item itself, so a change
 made through one name shows through every other.
 
@@ -1034,9 +1034,9 @@ func FusedChain() {
 Only a call made directly on another template call is part of the chain: `active.map_leads()` above starts a new
 one, because `active` is a list the program named and kept. The steps in the middle are `map_` (to a member that
 is a class) and `filter_`; the last call can be `sum_`, `count_`, `any_` or `all_`, and a chain the compiler cannot write as one loop
-is run step by step, which means the same. The one visible difference is order: a member function in a fused
-chain runs element by element, where the steps written out would run it on every element before the next step
-starts. Written as three steps, the chain above would make two lists every time it ran; fused, it makes none: running such chains a thousand times allocates no more than running them once.
+is run step by step, which means the same. The one visible difference is order, and that order is the rule: a member function in a fused
+chain runs element by element, even one that prints or writes, where the steps written out would run it on every
+element before the next step starts. Written as three steps, the chain above would make two lists every time it ran; fused, it makes none: running such chains a thousand times allocates no more than running them once.
 A chain that passes a function of a list or of a library class (`names.filter(is_short).each(seen.append)`) is run step by step.
 
 ## How the member templates are written
