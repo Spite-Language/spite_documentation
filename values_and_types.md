@@ -24,8 +24,8 @@ count.
 
 A number is written in plain digits, and `_` may separate them for reading: `1_000_000` is a million and
 `0.000_01` a hundred-thousandth, a `_` standing only between two digits: `1__000`, `1000_` and `12._5` are errors.
-A decimal has digits on both sides of its point (`.5` is not a number). There is no exponent (`2.5e3` is an
-error that writes `2_500` for you).
+A decimal has digits on both sides of its point (`.5` is not a number). There is no exponent: `2.5e3` is an
+error naming `2_500`.
 
 An integer literal is an `Integer` and a decimal literal a `Float`. A whole number too big for an `Integer` is a
 compile error that asks for a wider type: declare the name `Long` (`var _total: Long = 3000000000`). **A number
@@ -274,8 +274,9 @@ total 6
 
 `String` converts both ways. Text is read as a number by that number class's conversion, which runs where text
 meets a `T?` of the number: `var age: Integer? = "42"`. It answers `null` when the text is not a number that fits
-the type, since a `0` there would read as a real zero. Text put into a plain `Integer` is an error that names the
-`?` to write, and there is no `to_integer()` to call. A number becomes text with its own
+the type, since a `0` there would read as a real zero. Text that is not a literal, put into a plain `Integer`, is an error that
+names the `?` to write; a literal is read while compiling (`var age: Integer = "42"`), and one that is no number is a
+compile error, and there is no `to_integer()` to call. A number becomes text with its own
 `to_string()` ([below](#numbers-are-classes)), and wherever text is wanted the number is made text by itself.
 The same goes for anything with a `to_string()`: a `Boolean`, an enum value (its name), a class read as a value (its
 name) and an object of any class that declares `func to_string(): String`. Where a `String` is wanted (an
@@ -1163,7 +1164,8 @@ numbers 1
 ```
 
 Every mistake in a member, a name that is no class included, is reported at the member's own line, and every union
-is checked where it is written, inside a generic class that nothing makes too.
+is checked where it is written, inside a generic class that nothing makes too. A member is named once: listing `Box`
+twice in `union Placed` is `'Placed' lists 'Box' twice: a union names each member once`, at the second line.
 
 A union lists classes directly, never a `type` and never another union. A `type` is a shape many
 classes fit, and a function taking one is already copied for each class it is given, so a `type` member is refused at
