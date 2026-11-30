@@ -873,7 +873,7 @@ inlines like any small function.
 
 A setter is a function like any other, the one the compiler writes included, so its name is a value where a
 `Spite.Function` is wanted: `loader.on_load = _set_body` hands over `_body`'s setter, and calling the value writes the
-attribute through it (spite_compiler#675). Named bare inside the class, it is the class's own; as a value it is never
+attribute through it. Named bare inside the class, it is the class's own; as a value it is never
 called on the spot, so the rule against a bare `set_age(v)` call does not touch it.
 
 ```gdscript

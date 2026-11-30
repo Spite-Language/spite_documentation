@@ -1,11 +1,11 @@
-# Markup: JSX as sugar
+# Markup: JSX
 
 A tree of objects, the kind a user interface is built from, can be written as tags. The compiler turns the tags into
 the statements you would write by hand, before it resolves a single name, so nothing after that knows tags existed:
 no runtime object, no new type, no rule that holds only for tags. A function written with tags and the same function
-written by hand build to the same program (D2300, which replaced D18). A component is built from its constructor
+written by hand build to the same program. A component is built from its constructor
 ([below](#a-constructor-assembles-its-tags)); a function named `render` means nothing of its own, and a tag it
-returns is a value like any other (spite_compiler#675).
+returns is a value like any other.
 
 ```gdscript
 func wardrobe(): Theme.Window {
@@ -67,7 +67,7 @@ A tag anywhere else, such as a call's argument (`show(<View />)`), is an error: 
 
 ## A constructor assembles its tags
 
-In a constructor that takes no arguments, a tag can stand on its own line, as a statement (spite_compiler#675). It is
+In a constructor that takes no arguments, a tag can stand on its own line, as a statement. It is
 built as above, and a tag at the top level is attached to the component whose constructor it is, `this`, its own
 tree: the component becomes the child's `parent`, and the child is appended to the component's own `children`, in the
 order written. A tag inside an `if`, `while` or `switch` of the constructor attaches to the component, never to the
@@ -77,7 +77,7 @@ statements the tag is built as.
 
 The tags written inside another tag are the children the component passes to it, and they are handed to it as any
 other attribute is: built, each given that tag as its `parent`, then assigned to its `children` once, as one list,
-through `set_children` when its class declares one (spite_compiler#683, [below](#the-children-a-tag-is-passed)).
+through `set_children` when its class declares one ([below](#the-children-a-tag-is-passed)).
 
 ```gdscript
 var title = "Inventory"
@@ -159,7 +159,7 @@ nothing edits the list behind the setter.
 ## A brace runs again when what it reads is written
 
 In a constructor that assembles its tags, an attribute a tag sets from what the component's own attributes hold runs
-again whenever one of them is written (spite_compiler#675, the first step of its box 2). A parent passes props after
+again whenever one of them is written. A parent passes props after
 the constructor has run (a tag makes its object with no arguments, then assigns), so this is what makes a brace show
 the prop and not its default:
 
@@ -212,7 +212,7 @@ compiler cannot follow ([below](#a-read-the-compiler-cannot-follow)).
 
 A brace that reads an attribute of another object, `label={item.name}` with `var item = Item()`, runs again when
 that object's attribute is written, and when `item` itself is given another object. The compiler decides it over the
-whole program while compiling (D2755): only the classes some live piece reads get a hidden list of the pieces
+whole program while compiling: only the classes some live piece reads get a hidden list of the pieces
 watching each object, a private `_jsx_writes` (an `Observer<String>`, made the first time a piece watches the object),
 and the setter of each attribute read tells it the attribute's name; a class no piece reads keeps its plain setters.
 The setter is the one the class writes, with the telling appended, or one the compiler writes.
@@ -239,7 +239,7 @@ the functions they call read, the same way as the brace's own lines.
 A live piece runs again whenever what it reads is written, so it must not write itself: a brace, a block or a call
 that assigns an attribute of the component (`count = count + 1`), writes through one (`item.name = "cup"`), or
 changes a list or dictionary it holds (`items.append(item)`), in its own lines or in a function of the class it
-calls, is refused (spite_compiler#675 box 5):
+calls, is refused:
 
 ```
 shelf.spite:9: error: 'if shown' is live, so it runs again whenever what it reads is written, and a live piece only reads: it writes in 'count = count + 1'. Write it in a function a handler calls, and let the piece read what it wrote
@@ -266,7 +266,7 @@ standard library other than a list or dictionary) is reported the same way, and 
 ### A live block among the children
 
 An `if`, `while` or `switch` that writes tags, at the constructor's top level or among the children of a tag there,
-is a live block (spite_compiler#675 box 3): it is written again as a function of its own, `_live_<n>()`, which the
+is a live block: it is written again as a function of its own, `_live_<n>()`, which the
 constructor calls in its place and which runs again whenever something it reads is written, its condition and every
 line and brace inside it alike. Its tags take the place they were written in among their parent's children: each run
 removes the tags the last run attached there (their `parent` becomes `null`) and puts the new run's tags in, in
@@ -293,10 +293,21 @@ that places them keeps the object's own tree, and a plain `children` attribute t
 ### A brace among the children
 
 A brace among a tag's children, `{rows()}` or `{chosen}`, is live the same way when it reads something that can be
-written: it runs again as a whole, and its tags replace the ones it attached last time, in their place
-(spite_compiler#675 boxes 2 and 4). A call returning tags, `{render_rows()}`, is live for what its function reads
+written: it runs again as a whole, and its tags replace the ones it attached last time, in their place. A call returning tags, `{render_rows()}`, is live for what its function reads
 directly; the tags it returns keep their own live braces, so a write one of them reads runs that tag's piece, not
 the call. A `List` it answers is attached entry by entry.
+
+### A reload runs the pieces again
+
+In a `--hot-reload` or `--repl` build, every attribute a tag sets in an assembly, every brace among its children and
+every `if`, `while` or `switch` among them that writes tags is a live piece, even one that reads nothing that can be
+written, and each component that holds pieces runs all of them once more after every reload that swaps code in. So saving `width={60}` over `width={30}` resizes the running objects in place: no restart, no
+other state lost, and a tag in a live block is matched by `key` or position as on any run. The component hears the
+reload through `Reload().rebuilt`'s `subscribe`, which never keeps it alive, so a component that is let go leaves
+nothing behind. Function bodies reload as before. Such a build names a tag's local by its count in the file, not its line
+(`panel_tag_1`, `panel_tag_2`), so moving a tag to another line changes nothing the objects hold; a reload that adds or
+removes a tag, an attribute or a block of the constructor changes the component's hidden `_live_` attributes, and is
+refused as any change of attributes is ([repl.md](repl.md#what-a-reload-can-change)). Other builds make none of this.
 
 ## Statements among the children
 
@@ -332,8 +343,7 @@ list in a local and hand it as `children={list}`.
 ## Children
 
 A tag's children are set, not added, wherever the tag stands: they are built first, leaves first, and assigned to
-`children` as one list literal in the order written, `view_3.children = [text_4, health_bar_5, badge_6]`, always a list, even for one child
-(D2546). It is an ordinary assignment, so it goes through `set_children` when the class declares one, and the list
+`children` as one list literal in the order written, `view_3.children = [text_4, health_bar_5, badge_6]`, always a list, even for one child. It is an ordinary assignment, so it goes through `set_children` when the class declares one, and the list
 takes its element type from the attribute it is assigned to: with `var children = List<Component>()`, `Component` a
 `type`, every child is checked against `Component` when the program is built, and a child that does not fit is the
 ordinary error. A class that takes no children declares no `children`, so a tag of it holding children is the
@@ -342,7 +352,7 @@ class; the library a tag's class comes from does.
 
 ## An expression as a child
 
-`{expression}` between tags is one child, one entry of the list, in its place among the nested tags (D2547). A name
+`{expression}` between tags is one child, one entry of the list, in its place among the nested tags. A name
 goes in as it is; any other expression is held in a local first, named for the function it calls without `render_`
 (`badge_6` for `render_badge()`), since a call is never an argument. A child shown only sometimes is built into a
 list with an `if` and handed as the attribute, below.

@@ -1134,9 +1134,11 @@ sparse set per component and fill a row of borrowed items from it
 ## Markup is metaprogramming too
 
 A language can give markup, a tree of tags with children, a grammar of its own, and then give that grammar settings
-for what it turns into. Spite does neither. Tags (JSX) are sugar: the compiler turns them into ordinary statements
-before it resolves a name, a construction, an assignment per attribute and one assignment of `children` as a list, so nothing
-after the parser knows they were tags ([markup.md](markup.md), D2300). Without tags, the same tree is ordinary calls
+for what it turns into. Spite does neither. The compiler turns tags (JSX) into ordinary statements before it
+resolves a name, a construction, an assignment per attribute and one assignment of `children` as a list; in a
+component's constructor they attach to the component, and the code whose result reaches a tag becomes ordinary
+functions that run again when what they read is written, so nothing after that knows they were tags
+([markup.md](markup.md)). Without tags, the same tree is ordinary calls
 that a library answers with the function and template features this page teaches: a tag becomes a function of the
 library, its children are variadic arguments, a component is picked by the shape of what it is given, and an event
 handler is a function bound to its instance. Either way there is nothing to configure below the source, so the markup

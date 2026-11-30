@@ -113,10 +113,10 @@ to, as `Mouse` sits on `DynamicLibrary`.
 
 ## Markup
 
-Markup is written two ways, and both compile to ordinary calls. Tags (JSX) are sugar the compiler turns into
-statements before it resolves a name: each tag makes an object with no arguments, each attribute is an assignment
-through its setter, and the children are set as one list, `parent.children = [...]` ([markup.md](markup.md), D2300, which replaced D18's
-"no JSX"). Markup by calls still works: `missing_function` plus literals, with as many children as the call has
+Markup is written two ways, and both compile to ordinary code. The compiler turns tags (JSX) into statements
+before it resolves a name: each tag makes an object with no arguments, each attribute is an assignment through its
+setter, and the children are set as one list, `parent.children = [...]`; a component writes its tags in its
+constructor, and what they read runs again when it is written ([markup.md](markup.md)). Markup by calls still works: `missing_function` plus literals, with as many children as the call has
 arguments. That costs no new feature, because a template function is generated per call site:
 
 ```gdscript
@@ -129,9 +129,9 @@ value bound to its instance, and `when(condition, element)` returns an `Element?
 
 Rejected: a trailing block (`f(x) { a b c }`) serves exactly one shape, since queries are
 `database.filter_age_greater_than(10).sort_by_name()` and routes are plain statements, so it would be one more
-meaning for `{ }` bought for a single case. JSX was rejected with it until D2300: it was "a second grammar" that fixed
-neither conditionals nor mapping. As sugar removed in the front end it adds no grammar past the parser, a conditional
-child is one that answers `null`, and a mapped list is a `List` child added whole.
+meaning for `{ }` bought for a single case. JSX was rejected with it at first, as "a second grammar" that fixed
+neither conditionals nor mapping. Turned into statements in the front end it adds no grammar past the parser: a
+child shown only sometimes is an `if` among the children, and a child per entry is a `while`.
 
 ## The wire format
 

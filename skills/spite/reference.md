@@ -1082,20 +1082,21 @@ of the standard library or of a repository pinned to a commit is never rewritten
   interpolation only compared (`key == "r{index}"`, `line.contains("r{index} ")`) makes no text, so write the plain
   join or split and never reshape code to make fewer texts.
 
-## Markup: JSX as sugar
+## Markup: JSX
 
-- Tags are sugar the compiler turns into ordinary statements before it resolves a name (D2300); nothing later knows
-  they were tags, and a function with tags builds to the same program as the same function written by hand.
+- The compiler turns tags into ordinary statements before it resolves a name; nothing later knows they were tags,
+  and a function with tags builds to the same program as the same function written by hand. A component is built
+  from its constructor, and the code there whose result reaches a tag runs again when what it reads is written.
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md)
 - A tag stands after `return` or `var name =` (or on its own line in a constructor, below). `return <View padding={24} wrap><Text content="Face" /></View>`
   is `var view_1 = View()`, `view_1.padding = 24` (through `set_padding` when there is one), `view_1.wrap = true`,
   `var text_1 = Text()`, `text_1.content = "Face"`, `view_1.children = [text_1]`, `return view_1`: leaves first,
   attributes in the order written, then the children set at once as one list, always a list, even for one child. A tag never takes constructor arguments, and is never an argument.
-- In a constructor that takes no arguments a tag may also stand on its own line (spite_compiler#675). At the top level
+- In a constructor that takes no arguments a tag may also stand on its own line. At the top level
   it is the component's own tree: built as above, then `child.parent = this` and `this.children.append(child)`, each
   child once it is whole, in the order written, so a component holds several top-level children with no fragment. The
   tags written inside a tag are the children passed to it, handed as one more attribute: each `child.parent = tag`,
-  then `tag.children = [...]` once, through `set_children` when declared (spite_compiler#683; gathered in a local
+  then `tag.children = [...]` once, through `set_children` when declared (gathered in a local
   `tag_passed` list, typed by `tag.children`, when a child is a statement or a brace), so a wrapper places what it is
   passed in its own tree from its setter. A tag in an `if`, `while` or `switch` attaches to the tag around the block. Inside such a tag, a line among the children starting with `if `, `while `, `switch ` or
   `var ` is that statement, run in its place (text starting a line with one of those words is read as code: put it in
@@ -1128,7 +1129,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   error about one attribute (through a setter or a `render_` parameter) names the attribute's line, as an error about
   one argument of a call written over several lines names that argument's line; one about the whole tag names the
   tag's line.
-- Children are set, not appended (D2546): `parent.children = [...]` is an ordinary assignment, through
+- Children are set, not appended: `parent.children = [...]` is an ordinary assignment, through
   `set_children` when the class declares one, and the list literal takes its element type from the attribute
   (`var children = List<Component>()`, `Component` a `type`), so every child is type-checked when the program is
   built. A class that takes no children declares no `children`, and a tag of it holding children is the ordinary
@@ -1136,7 +1137,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
 - A default a tag assigns at once is never made: `var children = List<Component>()` costs nothing on a tag that sets
   its children, unless the class sets them through `set_children`, a call that may read the default.
   [optimizations.md](https://github.com/Spite-Language/spite_documentation/blob/master/optimizations.md#a-default-replaced-right-after-its-making-is-never-made)
-- `{expression}` as a child is one entry of that list, in its place among the nested tags (D2547); a call is held
+- `{expression}` as a child is one entry of that list, in its place among the nested tags; a call is held
   in a local first (`badge_6` for `render_badge()`). A whole list is the attribute instead:
   `<View children={buttons} />`, which is also how a child shown only sometimes is written (build the list with an
   `if`). A child the file shows is a `List` or a `Boolean` is an error, and so is a tag
@@ -1156,9 +1157,11 @@ of the standard library or of a repository pinned to a commit is never rewritten
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
-  function named `render` is an ordinary one, a tag it returns an ordinary value (spite_compiler#675). Children
-  repeat with a plain `while` among the children, a live block matched by `key` or position; there is no
-  `map(function)` (D415). Never write a `jsx_` or `_live_` name.
+  function named `render` is an ordinary one, a tag it returns an ordinary value. Children repeat with a plain
+  `while` among the children, a live block matched by `key` or position; there is no `map(function)`. In a
+  `--hot-reload` or `--repl` build every attribute, brace and block a constructor's tags hold is live, and a reload
+  runs them all again on the running components, so a saved `width={60}` resizes them in place. Never write a
+  `jsx_` or `_live_` name.
 
 ## Built in classes
 
