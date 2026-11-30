@@ -427,7 +427,7 @@ func Device() {
     listen(reporting.address, reporting.context)
 }
 
-func report(severity: Integer, data: Long): Boolean {
+func report(_severity: Integer, _data: Long): Boolean {
     return false
 }
 
