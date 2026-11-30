@@ -1295,7 +1295,8 @@ var total = lamps.filter_is_lit().sum_brightness()
 ```
 
 calls `is_lit` then `brightness` on the first lamp, then on the second, and allocates no list for the filtered lamps.
-What you can observe: the order. Each element's members run before the next element's. A passed function
+What you can observe: the order, and that order is the rule. Each element's members run before the next element's,
+whether or not they print or write, so a member that prints shows it. A passed function
 (`filter(f)`) and a chain on a `Dictionary`'s values run step by step.
 
 ### Short loops on known counts are unrolled

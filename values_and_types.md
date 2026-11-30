@@ -891,12 +891,9 @@ class, 'Game.Player.Job'`. Enums, unions, types and number classes take no `<>`:
 An enum is a closed list of values, and `'knight'` is an **enum value literal**: a value the enum does not list
 is a compile error naming the ones it does, and `'orange'` where no enum is expected (`var choice = 'orange'`, with
 nothing to check it against) is an error too, even when exactly one enum has that value: write it where the enum
-is expected. Every enum is its own class with its conversions: `value.to_string()`
-is its name, `var number: Integer = value` its number, `var part: Bird.Part? = "tail"` and `var part: Bird.Part? = 7`
-read one from a name or a number (`null` when no value has it), and `Part.values` lists the values. The class that declares the enum may add its own conversions, named by the enum alone
-(`func Job(from: Float): Job?`); a value of that type meeting the enum goes through it, and one from `String` replaces
-the compiler's reading of a name: with `func Course(from: String): Course?` answering `'soup'` for `"starter"`, the text
-`"main"` is read as `null`, because the function now decides. One from `Integer` does the same for numbers. A reload
+is expected. `value.to_string()` is its name, `var number: Integer = value` its number, and `Part.values` lists the
+values; `var part: Bird.Part? = "tail"` and `var part: Bird.Part? = 7` read one from a name or a number through the
+enum's conversions, below. A reload
 (`--hot-reload`) of a file that declares an enum replaces the enum whole, so a value added to the list is there for the
 program that keeps running. At run time an enum value is a small
 integer.

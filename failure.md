@@ -1109,10 +1109,10 @@ nothing, `null` for a `T?`, `empty` for a list or a dictionary). Last comes the 
 [native fault](#what-a-native-fault-reports) walks its callers:
 
 ```
-spite: the program stopped at crash_report/crash_report.spite:17 in CrashReport.check, site 8f08ef15 (value=-9, limit=0, scale=2)
-spite.fallback	6d183761	crash_report/crash_report.spite:11	CrashReport	announce	returned=nothing
-spite.frame	crash_report/crash_report.spite:17	CrashReport	check
-spite.frame	crash_report/crash_report.spite:7	CrashReport	CrashReport
+spite: the program stopped at crash_report/crash_report.spite:14 in CrashReport.check, site 8f08ef15 (value=-9, limit=0)
+spite.fallback	31e75702	crash_report/crash_report.spite:18	CrashReport	announce	returned=nothing	repeated=2
+spite.frame	crash_report/crash_report.spite:14	CrashReport	check
+spite.frame	crash_report/crash_report.spite:8	CrashReport	CrashReport
 ```
 
 The values come in this order. First every part of the condition, left to right and each once, by its text: a bare
@@ -1129,9 +1129,9 @@ the condition is never run twice: its answer is kept for the check and for the r
 skipped never ran, so it is left out:
 
 ```
-spite: the program stopped at crash_compound/crash_compound.spite:12 in CrashCompound.finish, site 8ee741b6 (cooked.count()=1, name=cake, batch=6, portions=2, notes is null)
-spite.frame	crash_compound/crash_compound.spite:12	CrashCompound	finish
-spite.frame	crash_compound/crash_compound.spite:7	CrashCompound	CrashCompound
+spite: the program stopped at crash_compound/crash_compound.spite:21 in CrashCompound.finish, site 8ee741b6 (record is null, cooked.count()=1, never_cooked_id=cake, name=cake)
+spite.frame	crash_compound/crash_compound.spite:21	CrashCompound	finish
+spite.frame	crash_compound/crash_compound.spite:10	CrashCompound	CrashCompound
 ```
 
 A crash that narrows a `T?` fails because something is not there, so it never prints a value for it: a default would
@@ -1143,9 +1143,9 @@ needs it there and `true`). A key a dictionary does not hold is `is missing: key
 `is null`.
 
 ```
-spite: the program stopped at crash_missing_item/crash_missing_item.spite:10 in CrashMissingItem.read, site c10758fe (keys[start + 1] is missing: index 3, count 2)
-spite: the program stopped at crash_missing_key/crash_missing_key.spite:10 in CrashMissingKey.show, site d458f5d0 (scores[player] is missing: key "bea")
-spite: the program stopped at crash_missing_link/crash_missing_link.spite:10 in CrashMissingLink.show, site 5a300631 (title is null)
+spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site dee21e94 (clip.keys[start + 1] is missing: index 3, count 2)
+spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site d458f5d0 (scores[player] is missing: key "bea")
+spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 9c008993 (rig.skeleton is null)
 ```
 
 The call chain is always written, even when it is one line. Only the functions of the program and of the packages it

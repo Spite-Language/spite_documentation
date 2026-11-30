@@ -316,7 +316,7 @@ nothing carries none of it; the compiler's side of each is on
 | has nothing the compiler overlaps | nothing: no scheduler, no state machine, no helper thread, no thread pool, plain reference counts; every wait is the plain blocking call |
 | has a wait the compiler lets other work run past (a frame's call) | the scheduler and its event loop; a second, resumable copy of each function that work reaches that waits (the plain copy is dropped when nothing calls it); one heap frame per waiting call made inside it; the thread pool, whose threads run each blocking call made while something else could run (a new thread is started only when none is waiting, and stays in the pool); atomic reference counts for the classes another thread can count |
 | has calls in a row or a loop in bands that the compiler runs at once | the thread pool, one start per call or band handed to it and a small, fixed number of allocations |
-| is built with `--repl-port` or `--hot-reload` | the scheduler, and one check-point call at the end of every pass of every loop of its own code; nothing of either in any other build |
+| is built with `--repl`, `--repl-port` or `--hot-reload` | the scheduler, and one check-point call at the end of every pass of every loop of its own code; nothing of either in any other build |
 
 What is never there: a stack per piece of work, a stack switch, a runtime that a WebAssembly build could not carry.
 

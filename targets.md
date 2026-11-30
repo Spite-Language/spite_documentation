@@ -7,7 +7,7 @@ is on [foreign_libraries.md](foreign_libraries.md) and [programs.md](programs.md
 
 **None of this page is built yet.** It records what is decided, so nobody re-decides it; today the compiler writes
 only a Windows x64 executable, `Build` has no `target` field (`--target` is an unknown flag), and there is no
-`Spite.Target`, `Html` or wasm output. Do not write code from this page.
+`targets()`, `Html` or wasm output. Do not write code from this page.
 
 Every piece of it is chosen while compiling, so a bundle carries only what its target uses: the losing platform's
 code is folded away before tree shaking, the client bundle holds no server body, the wire has nothing to parse, and
@@ -94,7 +94,7 @@ func format_name(first_name: String, last_name: String): String { }
 ## Targets
 
 A class says where it can run by overriding an ordinary member of
-`Spite.Class`, `func targets(): List<Spite.Target>`, a list of the enum `Spite.Target`. The default is every target; `DynamicLibrary` answers `['native']`
+`Spite.Class`, `func targets(): List<Symbol>`, a list of symbols (`'native'`, `'web'`). The default is every target; `DynamicLibrary` answers `['native']`
 and `Html` answers `['web']`. Using a class against the wrong target is a compile error naming the class, the
 target and the flag. So `File`, `Directory` and `Process` on the web need no special rule: they
 declare their targets like everything else. The check runs after compile time folding and tree shaking, so a

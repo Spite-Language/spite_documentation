@@ -73,17 +73,8 @@ author), said with affection, and the language is built so a moron's code still 
 
 ## Try it
 
-Clone the compiler and the standard library side by side and build the compiler (Windows x64 for now, no C
-toolchain needed):
-
-```bash
-gh repo clone Spite-Language/spite_compiler
-gh repo clone Spite-Language/spite_standard_library
-bash spite_compiler/scripts/bootstrap.sh --install
-```
-
-Then put the two files above in a `battle` folder beside the clones and run `spite` inside it.
-[Getting started](getting_started.md) walks through it.
+[Getting started](getting_started.md) installs the compiler (Windows x64 for now, no C toolchain needed) and walks
+through a first program. Then put the two files above in a `battle` folder and run `spite` inside it.
 
 Writing Spite with an AI? Give it the skill in [skills/spite/](skills/spite/SKILL.md), with the whole language on one
 page in [reference.md](skills/spite/reference.md).
@@ -138,24 +129,28 @@ with a link to the next.
     `Quaternion`, boxes, frustums and rays, column-major, Vulkan clip space, and what each operation costs.
 21. [foreign_libraries.md](foreign_libraries.md): `DynamicLibrary`, libraries written in C, C++, Rust, Zig and Go,
     bindings that speak Spite, and how each operating system's folder reopens the classes it changes.
-22. [targets.md](targets.md): other targets, the web, isomorphic classes and the wire format.
 
 **Tooling**
 
-23. [compiler.md](compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
+22. [compiler.md](compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
     `--development`, and which build to measure.
-24. [repl.md](repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
+23. [repl.md](repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
     socket with `spite --connect`, and live reload.
-25. [testing.md](testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own, and why crashing tests suit an AI.
-26. [optimizations.md](optimizations.md): everything the compiler optimises without being asked, and what (if
+24. [testing.md](testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own, and why crashing tests suit an AI.
+25. [optimizations.md](optimizations.md): everything the compiler optimises without being asked, and what (if
     anything) you could notice.
-27. [proofs.md](proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
+26. [proofs.md](proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
     not apply, so you know when to write the check yourself.
+
+[targets.md](targets.md) is outside this order: it records what is decided about other targets, the web,
+isomorphic classes and the wire format, which the compiler does not build yet.
 
 ## About these pages
 
-Every titled Spite program on these pages is compiled and run, what it prints is compared with the output written
-under it (or it must fail with the error written under it), and its memory must balance. The formal definition of the
+Every titled Spite program on these pages is built by the runner of
+[spite_spec](https://github.com/Spite-Language/spite_spec#the-documentations-programs) with the rest of its programs,
+and run when its output is written under it, which it must print; one marked `error` must fail, and the compiler must
+print every line written under a program as a `diagnostic`. The formal definition of the
 language is the programs of [spite_spec](https://github.com/Spite-Language/spite_spec): a `tests/<name>` program for
 each behaviour and a `conformance/<name>` program for each refusal, with its exact error text. These pages teach what
 those programs hold; where the two disagree, the programs decide and the page is the bug. The code blocks are fenced as `gdscript` because GitHub cannot highlight Spite yet; the code
@@ -165,7 +160,8 @@ For whoever writes or changes these pages:
 
 - **The pages talk to people learning Spite.** No notes to agents, no implementation status ("not built", "planned"),
   no decision numbers or open-question bookkeeping in the middle of a page. Each page ends with a link to the next
-  thing to learn.
+  thing to learn. [WHY.md](WHY.md) is the exception: it says where Spite is going, so it
+  names what is decided and not built yet.
 - **Never name a third-party package.** Packages built on Spite are third-party, even the ones the author maintains.
   Write examples in Spite's own terms, and record a need found through a package as the language need it is.
 - **No em dashes**, and no two hyphens between spaces standing in for one. A table has one set of columns, so write

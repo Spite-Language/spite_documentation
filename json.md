@@ -584,32 +584,41 @@ All four are ordinary Spite, and reading them is the best way to learn the two m
 - `if $value_type == List { }` asks at compile time what `T` is, and `JsonWriter<$value_type.element_type>()`
   makes the writer for its elements, once per list: each element is given in turn to its `write(element)`. Only the
   branch that fits `T` is compiled.
-- A class is written by walking the value's attributes with `each`
-  ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). The walk is unrolled while compiling into one
-  call per attribute, and each call is compiled for its attribute, so `shown.attributes[attribute].value` has the
-  attribute's own type and the two questions on the attribute fold away. It takes the declaration, since it writes
-  every attribute whatever it holds:
+- A class is written by a walk over the value's attributes: `write_attributes(shown)` calls `write_attribute` once
+  for each attribute of the value's class ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). The walk
+  is unrolled while compiling into one call per attribute, and each call is compiled for its attribute, so
+  `shown.attributes[attribute].value` has the attribute's own type and the questions on the attribute fold away. It
+  takes the declaration, since it writes every attribute whatever it holds:
 
 ```gdscript
 func write_attribute(attribute: Spite.AttributeDeclaration, shown: $value_type) {
-    fallback not attribute.name.starts_with("_") and not attribute.class.is_singleton
+    var name = attribute.name
+    fallback not name.starts_with("_")
+    fallback not attribute.class.is_singleton
     var attribute_json = JsonWriter<attribute.class>()
-    attribute_json.path = "{$value_type.name}.{attribute.name}"
+    var class_name = $value_type.name
+    attribute_json.path = "{class_name}.{name}"
     var attribute_text = attribute_json.write(shown.attributes[attribute].value)
+    var given = keys[attribute]
+    var key = "\"{name}\""
+    if given and not keys.is_empty() {
+        key = quoted(given)
+    }
+    var member = "{key}:{attribute_text}"
     crash _members
-    _members.append("\"{attribute.name}\":{attribute_text}")
+    _members.append(member)
 }
 ```
 
-`each` hands the function only the attribute, so what else the walk needs lives in the writer: `_written` puts a
-fresh list in `_members`, calls `shown.attributes.each(write_attribute)` and joins the list. `JsonReader` walks
-the object it is filling the same way, `created.attributes.each(read_attribute)`, with the key it just read in
-`_key`; the attribute whose name matches parses the value into `attribute.value`, and only a key no name matched
-walks again, comparing the camelCase and PascalCase spellings. A class nested in `Spite`, a reflection
-object, is not walked (`if $value_type.outer_class != Spite`): its attributes are all private, and its own
-`.attributes` would be the members it describes. `--final-classes` prints the generic class once, as the template, and
-each copy as a `type` listing the signatures it made under `instantiated/` (`json_writer_order.spite`); the copies
-are ordinary typed functions in the program the compiler builds.
+A walk hands each call only the attribute and the value, so what else it needs lives in the writer:
+`written_object` puts a fresh list in `_members`, calls `write_attributes(shown)` and joins the list, and a name
+`keys` gives an attribute is written as its key instead of the attribute's own. `JsonReader` fills the object it made
+the same way, `read_attributes(created)`, with the key it just read in `_key`: the attribute whose name (or the name
+`keys` gives it) matches parses the value into `created.attributes[attribute].value`, and only a key no name matched
+walks again, `read_camel_attributes(created)`, comparing the camelCase and PascalCase spellings of the attributes
+`keys` does not rename; a key neither walk matches is skipped. `--final-classes` prints the generic class once, as the
+template, and each copy as a `type` listing the signatures it made under `instantiated/` (`json_writer_order.spite`);
+the copies are ordinary typed functions in the program the compiler builds.
 
 The binary pair walks the value inside `BinaryWriter<T>` and `BinaryReader<T>` themselves, with no helper class: a nested class, list element or dictionary entry is walked by a `BinaryWriter<attribute.class>()` (or `BinaryReader<attribute.class>()`) of its own that continues in the same buffer at the same position, and `write_attribute` is the one above with that in place of the `JsonWriter`. An enum is walked the same way, over its values, to find its index. Its numbers are written and read with the buffer's own appends and reads of numbers. `JsonReader<T>` reads the text the same way, a nested value by a `JsonReader` of its own that continues at the same place, and it remembers the first thing that went wrong.
 
