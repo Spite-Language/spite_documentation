@@ -287,7 +287,7 @@ func forget() {
 }
 ```
 ```diagnostic
-this value may be null (it is a Monster?), so 'name' cannot be read from it yet
+this value may be null (it is a CallUndoesProofError.Monster?), so 'name' cannot be read from it yet
 ```
 
 A call that cannot change the target keeps the proof:
