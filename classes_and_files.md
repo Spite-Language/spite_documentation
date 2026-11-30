@@ -1086,7 +1086,7 @@ for a keyword to say, so there is no keyword.
 A class may not hide another class. If `physics/plugin.spite` (`Physics.Plugin`) sat beside a root
 `plugin.spite` (`Plugin`), the name `Plugin` would mean one class inside `Physics` and the other everywhere else,
 and a reader would have to work out which one each line reaches. So that is an error naming both, asking for a
-clearer name: `the class 'Physics.Plugin' hides the class 'Plugin' (plugin.spite): inside 'Physics' the name 'Plugin' would mean
+clearer name: `the class 'Physics.Plugin' hides the class 'Plugin' (its file): inside 'Physics' the name 'Plugin' would mean
 this class, so give one of them a clearer name`. It holds against the classes of a package the program loads, between
 two packages, and against the standard library (`game/tcp/connection.spite` would hide the library's `Tcp.Connection`). Two classes of one name in folders side by side, `Physics.Plugin` and `Audio.Plugin`, hide
 nothing, a folder's class with no file of its own hides nothing, and neither does an `enum`, a `union` or a `type` declared inside a class, which is named through that
