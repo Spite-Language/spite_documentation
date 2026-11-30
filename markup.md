@@ -153,7 +153,7 @@ written inside; a setter that puts it elsewhere sets its `parent` there, after.
 
 A live block or a live brace among the children ([below](#a-live-block-among-the-children)) hands the whole list
 again each time it runs, through the same setter: the component keeps the list it passed (`_live_passed_<tag>`, typed
-as its own `children`), a run changes its own run of entries in that list, and the tag is assigned a copy of it, so
+by that tag's own `children`, so a nested tag whose children are another class keeps its type), a run changes its own run of entries in that list, and the tag is assigned a copy of it, so
 nothing edits the list behind the setter.
 
 ## A brace runs again when what it reads is written
