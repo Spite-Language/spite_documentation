@@ -8,7 +8,7 @@ or other toolchain behind it, and nothing to install beside the compiler, which 
 below is written `spite`, for the compiler's executable, `spite.exe`.
 
 The compiler first reads the program (what it names of the standard library, the program's folder, its `build.spite`
-and every folder it `load`s; [a file nothing names is not read](#every-function-is-checked)) and only then decides
+and every folder it `load`s; [a build does not read a file nothing names](#every-function-is-checked), `--check` reads them all) and only then decides
 what to produce, from the program's
 [`Build`](programs.md#compile-time-settings-build). Every option is a field of `Build`, given as `--name=value`
 (a `Boolean` option may be given bare, `--check`). A flag is written in kebab-case and sets the `snake_case` field
@@ -281,12 +281,14 @@ formatted file. Nothing turns this off, and a file the formatter refuses stops t
 compiled from text that is not in the one style. A refused file is
 `<path>: error: the formatter refuses it, and a program compiles only once formatted: <reason>`, and the compiler
 exits with status 1. A file that does not lex or parse is reported by reading the program, before the formatter
-sees it. The files formatted are the ones read from the program's folder and every folder below it, never the standard library; a file nothing names is not read, so it is left as it is ([below](#every-function-is-checked)). Reading a program, or a folder it loads, skips every folder named `.spite`, `.spite-cache` or `.git`, so what a build or a version control tool keeps there is never read as part of the program.
+sees it. The files formatted are the ones read from the program's folder and every folder below it and from the packages it loads, never the standard library; a build does not read a file nothing names, so it leaves it as it is, while `--check` reads and formats every one ([below](#every-function-is-checked)). Reading a program, or a folder it loads, skips every folder named `.spite`, `.spite-cache` or `.git`, so what a build or a version control tool keeps there is never read as part of the program.
 
-**A file edited during the compile is never overwritten.** Just before writing a formatted file, the compiler reads it
-again; if it no longer holds the text the compile read (another editor or agent changed it meanwhile), it is left
-as it is now, `<path> changed while it was being compiled` is printed, and the program is read again from disk. A
-file whose formatting does not change is never written, so its modification time never moves.
+**A file edited during the compile is never overwritten.** Just before writing a formatted or fixed file, the compiler
+reads it again; if it no longer holds the text the compile read (another editor or agent changed it meanwhile), it is
+left as it is now,
+`<path>: note: it changed while it was being compiled, so it is left as it is and the program is read again` is
+printed, and the program is read again from disk. A file whose formatting does not change is never written, so its
+modification time never moves.
 
 There is no command that only formats. A linter or a language server runs `spite --check` in the program's folder, which formats the
 program and checks it without building, and there is no mode that checks the formatting without writing it: the
@@ -311,13 +313,16 @@ change. Which optimisation applies in which build is in [optimizations.md](optim
 ### Every function is checked
 
 Every build, `--check` and `--build` alike, compiles every function of your classes outside a generic class, called
-or not, so a mistake in one nobody calls is reported like any other. Your classes are the ones the program names,
-from the entry on: a file nothing names is not read at all. It is not parsed, checked or formatted, so a mistake in it
-is reported only once something names it, and `--check` leaves its text as it is. A reflection walk names only the
-classes it keeps ([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)), and a folder a `load`
-names is read whole, like a package. A build with a session (`--repl`) reads every file of the folder, since a line
-typed later may name any of its classes ([repl.md](repl.md#typing-spite-into-a-running-program)), and a name no class
-holds reads them all to say which classes declare it.
+or not, so a mistake in one nobody calls is reported like any other. For `--build` and running, your classes are the
+ones the program names, from the entry on: a file nothing names is not read at all, in the program's folder, a folder
+it loads or a package ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)). It is not parsed,
+checked or formatted, so such a build passes with a mistake in it. `--check` checks everything: it reads, checks and
+formats every file of the program's folder and of every package it loads, named or not, so it reports that mistake.
+A reflection walk names only the classes it keeps
+([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)). A build with a session (`--repl`) reads
+every file, since a line typed later may name any of its classes
+([repl.md](repl.md#typing-spite-into-a-running-program)), and a name no class holds reads them all to say which
+classes declare it.
 
 ```gdscript
 func never_called(): Integer {

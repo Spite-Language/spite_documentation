@@ -752,8 +752,8 @@ type it may fit`).
 
 What no copy builds (a branch every copy's test rules out, a function nothing calls that takes a `type`, a generic
 class nothing makes) is not compiled, but a class compared with a `type` or a union in it is still refused, and
-fixed the same way: once every reached function is built, the compiler reads the program's own files it read (a file
-nothing names is not read, [compiler.md](compiler.md#every-function-is-checked)) for such a comparison, writes the question in its place where it would in built code, with the same `fixed:` line, and
+fixed the same way: once every reached function is built, the compiler reads the program's own files it read (a build
+does not read a file nothing names, [compiler.md](compiler.md#every-function-is-checked)) for such a comparison, writes the question in its place where it would in built code, with the same `fixed:` line, and
 refuses it with the same error anywhere else. A name written there is looked up in the class that holds it;
 `item.class == $wanted_type` is rewritten when some copy of the class binds `$wanted_type` to a `type` or a union,
 and left alone when none does.
