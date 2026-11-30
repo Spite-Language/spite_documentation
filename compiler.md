@@ -4,7 +4,7 @@ The compiler compiles one program. A program is a folder, and its entry file is 
 compiling `game` compiles `game/game.spite`, whose class `Game` is constructed to start the program. The compiler
 builds the folder it is run from: `cd game`, then `spite`. The compiler
 is written in Spite, builds itself, and writes machine code directly (Windows x64): there is no C compiler, linker
-or other toolchain behind it, and nothing to install beside the compiler and the standard library's folder, which every program has without a `load` line ([where the standard library comes from](#where-the-standard-library-comes-from)). The command
+or other toolchain behind it, and nothing to install beside the compiler, which carries the standard library every program has without a `load` line inside it ([where the standard library comes from](#where-the-standard-library-comes-from)). The command
 below is written `spite`, for the compiler's executable, `spite.exe`.
 
 The compiler first reads the **whole** program (the standard library, the program's folder, its `build.spite`
