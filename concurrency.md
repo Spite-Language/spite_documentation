@@ -31,8 +31,7 @@ work independent, the work simply runs in order.
 ### Reads in a row wait in turn
 
 Two reads in a row (`read_as_string()` of two `File`s, `read_line()` of two `Tcp.Connection`s) run one after the
-other, as written. Starting every read but the last at once is decided, not built yet
-([spite_compiler#125](https://github.com/Spite-Language/spite_compiler/issues/125)).
+other, as written.
 
 ### Calls in a row run at once
 
@@ -60,8 +59,7 @@ Calls whose order can be seen stay in order: anything that prints, touches a fil
 the same state as another call. A call that does little (a few additions, no loop) is never handed to another
 thread, since starting it there would cost more than running it. Two objects of one class count as one: two
 `Counter`s passed around and counted through any name share the attribute `total` as far as this rule sees, so
-they stay in order (telling apart objects each owner made for itself is decided, not built yet,
-[spite_compiler#109](https://github.com/Spite-Language/spite_compiler/issues/109)). A call only takes
+they stay in order. A call only takes
 part when it takes and answers numbers, is quiet (it holds no object, text or list, makes no foreign call, is not
 recursive and prints nothing) and weighs at least a million simple steps.
 [optimizations.md](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once) shows one.
@@ -69,9 +67,7 @@ recursive and prints nothing) and weighs at least a million simple steps.
 ### A loop over different classes runs in order
 
 `systems.each_update()` over a list of a `type` holding several classes calls each element's `update` in the
-list's order. Running the elements of different classes at once, when the compiler proves their `update`s touch
-nothing the other writes, is decided, not built yet
-([spite_compiler#131](https://github.com/Spite-Language/spite_compiler/issues/131)).
+list's order.
 
 ### `each_` on a long list runs in bands
 
@@ -147,7 +143,7 @@ could not carry:
 | The program writes | While it waits |
 |---|---|
 | `program.sleep(duration)` | the state machine returns, and is run again once its time has come |
-| `Console.read_line()`, reading or writing a `File`, a `Tcp.Server`'s `accept`, a TCP connection's `connect`, `read_line`, `read_as_string` or `read_as_buffer`, a UDP `receive` | the one blocking system call runs on a helper thread of the program's thread pool, and the state machine is run again, on the program's thread, once it has returned |
+| `Console.read_line()`, reading or writing a `File`, a `Tcp.Server`'s `accept`, a `Tcp.Client`'s `connect`, a `Tcp.Connection`'s `read_line`, `read_as_string` or `read_as_buffer`, a UDP `receive` | the one blocking system call runs on a helper thread of the program's thread pool, and the state machine is run again, on the program's thread, once it has returned |
 
 Code that is not inside a state machine waits where it is: its wait runs the event loop itself, so the state
 machines keep going around it until it is done. Only one piece of Spite code runs on the program's thread at a
