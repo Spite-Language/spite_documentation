@@ -110,7 +110,8 @@ func Inventory() {
 }
 ```
 
-Each child is attached once it is whole, so a tree is linked from its leaves up, as it is built. `parent` and
+A tag is made before its children, and each child is attached once it is whole, so a tree is made from the top down
+and linked from its leaves up. `parent` and
 `children` are what the classes declare, so a class with no `parent` is the ordinary assignment error at the tag's
 line, and so is a component with no `children`. Inside such a tag, a `{list}` child the compiler can see is a list
 (the same reading as [below](#an-expression-as-a-child)) is handed entry by entry, in order. A tag on its own line
@@ -329,8 +330,9 @@ list in a local and hand it as `children={list}`.
 
 ## Children
 
-A tag's children are set, not added, wherever the tag stands: they are built first, leaves first, and assigned to
-`children` as one list literal in the order written, `view_3.children = [text_4, health_bar_5, badge_6]`, always a list, even for one child
+A tag's children are set, not added, wherever the tag stands. The tag is made first and its attributes set, then
+each child is built the same way, in the order written (a child's own children before the next child), and once all
+of them are built they are assigned to `children` as one list literal in the order written, `view_3.children = [text_4, health_bar_5, badge_6]`, always a list, even for one child
 (D2546). It is an ordinary assignment, so it goes through `set_children` when the class declares one, and the list
 takes its element type from the attribute it is assigned to: with `var children = List<Component>()`, `Component` a
 `type`, every child is checked against `Component` when the program is built, and a child that does not fit is the

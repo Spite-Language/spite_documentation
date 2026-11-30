@@ -1089,8 +1089,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md)
 - A tag stands after `return` or `var name =` (or on its own line in a constructor, below). `return <View padding={24} wrap><Text content="Face" /></View>`
   is `var view_1 = View()`, `view_1.padding = 24` (through `set_padding` when there is one), `view_1.wrap = true`,
-  `var text_1 = Text()`, `text_1.content = "Face"`, `view_1.children = [text_1]`, `return view_1`: leaves first,
-  attributes in the order written, then the children set at once as one list, always a list, even for one child. A tag never takes constructor arguments, and is never an argument.
+  `var text_1 = Text()`, `text_1.content = "Face"`, `view_1.children = [text_1]`, `return view_1`: the tag first,
+  attributes in the order written, then each child built the same way in order, then the children set at once as one list, always a list, even for one child. A tag never takes constructor arguments, and is never an argument.
 - In a constructor that takes no arguments a tag may also stand on its own line (spite_compiler#675). At the top level
   it is the component's own tree: built as above, then `child.parent = this` and `this.children.append(child)`, each
   child once it is whole, in the order written, so a component holds several top-level children with no fragment. The
