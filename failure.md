@@ -1242,12 +1242,10 @@ spite.caller	NativeFaultStack.descend	repeated=2931
 
 Read it left to right:
 
-- **What happened**: `read-violation`, `write-violation` or `execute-violation` (on Linux and macOS,
-  `access-violation`), `stack-overflow`, `illegal-instruction`, `integer-division-by-zero`, `misaligned-access`,
-  `bus-error`, `breakpoint`, `heap-corruption` (the C library's heap found its own bookkeeping overwritten, usually
-  by a double free or a write past a block; its line carries `status=` where the others carry `code=`),
-  `abort` (on Linux and macOS, any other `abort()`), `floating-point-exception`, or `exception` for any
-  other code the system raises.
+- **What happened**: `read-violation`, `write-violation` or `execute-violation`, `stack-overflow`,
+  `illegal-instruction`, `integer-division-by-zero`, `heap-corruption` (the C library's heap found its own
+  bookkeeping overwritten, usually by a double free or a write past a block; its line carries `status=` where the
+  others carry `code=`), or `fault` for any other code the system raises (its `code=` names it).
 - **Where**, as `path:line`, class and function: the Spite function the faulting instruction is in, with the line
   that function starts on: a fault has no Spite line of its own. `-	-	-` means it is in no Spite function:
   inside a foreign library or the C library.
