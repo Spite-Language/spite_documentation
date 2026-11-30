@@ -1155,15 +1155,10 @@ of the standard library or of a repository pinned to a commit is never rewritten
   The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a file holding tags gets no fix found after building (told as an error).
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
-- A class whose `render()` takes no arguments and holds tags also gets `jsx_` members (their declarations' `.source`
-  is `"compiler jsx"`, a written function's `"written"`): `jsx_replay()` reruns the render on the objects it made
-  last time (a tag in a branch not taken lets its object go, a tag in a `while` keeps one per pass) and answers
-  whether anything was made or let go; `jsx_root()`; `jsx_update(bits)` (bits from `jsx_pending()`) runs only the bindings that read those bits
-  (an attribute a tag sets outside every `if`/`while`/`switch` from no render local), replaying when a bit a
-  condition or loop reads is set; `jsx_attach(queue)` takes a framework's `List` of the class, and the first write after an update appends the object to it; its attributes are private `_jsx_` ones;
-  `jsx_replays_each_frame()` is true when the render reads another object's state; `jsx_release()`. Each typed
-  attribute gets a setter that marks its bit (numbers, Booleans and texts only when they change); a written
-  `set_x` marks at its end; a `List` attribute is watched through its observer. Never write a `jsx_` name.
+- A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
+  function named `render` is an ordinary one, a tag it returns an ordinary value (spite_compiler#675). Children
+  repeat with a plain `while` among the children, a live block matched by `key` or position; there is no
+  `map(function)` (D415). Never write a `jsx_` or `_live_` name.
 
 ## Built in classes
 
