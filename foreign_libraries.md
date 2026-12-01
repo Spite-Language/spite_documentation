@@ -236,6 +236,24 @@ right. The reflection members every value has (`.class`, `.attributes`, `.functi
 `DynamicLibrary`'s own members (`file_name`, `handle`) are never read as foreign symbols, so a `List<DynamicLibrary>`
 can still `find_by_file_name` and `sort_by_file_name`.
 
+### A header constant is worked out while compiling
+
+A snake_case read on a library with a readable header names a constant of the header, in any case:
+`user32.mouseeventf_leftdown` is `MOUSEEVENTF_LEFTDOWN`, and `vulkan.vk_format_r8g8b8a8_unorm` is the enumerator
+`VK_FORMAT_R8G8B8A8_UNORM` of Vulkan's `enum VkFormat`. A constant is a `#define` without parameters or an
+enumerator of a C `enum`; an enumerator written without `=` is the one before it plus one, and the first is `0`. The
+compiler works its value out while it compiles, the way C would, so the read is a literal in the program:
+
+- numbers in decimal, hexadecimal (`0x10`) and octal, with their `U`, `L` and `LL` suffixes;
+- the other constants and enumerators the definition names, and the macros with parameters it calls
+  (`VK_API_VERSION_1_3` is `VK_MAKE_API_VERSION(0, 1, 3, 0)`, which is `4206592`);
+- casts to a C whole-number type, its `typedef`s included (`(uint32_t)`), and `~`, `-`, `+`, `!`, `*`, `/`, `%`,
+  `<<`, `>>`, `&`, `^` and `|`, each at the width and sign C gives it.
+
+The read is an `Integer`, or a `Long` when the value is wider; an unsigned 64-bit value with its top bit set
+(`~0ULL`) is the `Long` with the same bits. A definition that is not such a number (text, a decimal number, a
+comparison, `sizeof`) is an error that quotes what the header writes.
+
 ### Argument widths
 
 **With a header**, the call goes through the header's own prototype: the function has to be declared there, the
