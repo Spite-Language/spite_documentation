@@ -382,6 +382,7 @@ passwords): its sequence can be worked out from a few of its numbers, so those c
 | `integer_between(low, high)` | an `Integer` from `low` to `high`, both included; it crashes when `low` is above `high` |
 | `chance(probability)` | `true` with that probability |
 | `normal(mean, deviation)` | a `Float` from a normal distribution |
+| `random_list_item(items)` | one item of any list, as a `Console.Debuggable?`, `null` when the list is empty; narrow it with its class, `crash crate.class == Crate` |
 | `weighted_index(weights)` | a position in a `List<Float>` of weights, each as likely as its weight |
 | `distinct_indices(count, total)` | `count` different positions below `total`, in random order, all of them when `count` is larger |
 | `order(count)` | every position below `count` in a random order (Fisher-Yates) |
@@ -392,7 +393,9 @@ passwords): its sequence can be worked out from a few of its numbers, so those c
 
 A list knows nothing of `Random`: the generator answers positions, and the list is read with its own `[]`, so the
 item keeps its type. A pick is `crates[dice.integer_between(0, last)]`, with `last` the list's count less one; on an
-empty list `last` is -1 and the roll crashes before `[]` runs.
+empty list `last` is -1 and the roll crashes before `[]` runs. `random_list_item(crates)` picks from any list in one
+call and answers `null` for an empty one, but answers the item as a `Console.Debuggable?`, so the caller narrows it
+with its class (`crash crate.class == Crate`).
 
 ```gdscript title=game_random_basics/game_random_basics.spite entry
 var console = Console()

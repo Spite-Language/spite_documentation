@@ -1367,7 +1367,9 @@ seeds from `SecureRandom`; not for secrets, which come from `SecureRandom`) with
 `integer_between(low, high)` (both ends, crashes when `low > high`), `chance(probability)`, `normal(mean,
 deviation)`, `weighted_index(weights)`, `distinct_indices(count, total)`, `order(count)`, `child()`, `direction_2d()`,
 `direction_3d()`, `point_in_circle(radius)`, `point_in_sphere(radius)` and `rotation()`; it answers positions and a list
-is read with its own `[]` (`crates[dice.integer_between(0, last)]`, no `pick` on `List`); `Random.Bag<T>` with `items`,
+is read with its own `[]` (`crates[dice.integer_between(0, last)]`, no `pick` on `List`), or
+`random_list_item(items)` answers one item of any list as a `Console.Debuggable?` (`null` when empty), narrowed with
+`crash crate.class == Crate`; `Random.Bag<T>` with `items`,
 `random`, `draw(): T?` and `left` draws each item once per refill, `value.to_half_precision()` / `bits.half_precision_to_float()`
 for 16-bit floats. A number's raw bits are `Float.bits(): UnsignedInteger` and `Double.bits(): Long`, and back
 `UnsignedInteger.bits_as_float()` and `Long`'s or `UnsignedLong`'s `bits_as_double()`, and the same width with the
