@@ -232,8 +232,8 @@ layer, and a symbol no surviving code calls costs nothing.
 What a call answers is what its [declaration](#declaring-a-foreign-function) answers: `: Long` for a 64-bit integer
 or a pointer, `: Double` for a `double`, `: String` for a `const char*` copied into a `String`, and any narrower type
 for C's `int`, which the ordinary right-to-left cast takes from there. An address is a
-`Long`: a number of 64 bits that C gives and takes back; Spite has no pointer type and no way to read or write the
-memory an address names. What C should fill in is handed over as a `List` of numbers, a `Buffer`, a `String` or a
+`Long`: a number of 64 bits that C gives and takes back; Spite has no pointer type, and the memory an
+address names is read and written only through [`ForeignBytes`](#memory-c-hands-out-foreignbytes). What C should fill in is handed over as a `List` of numbers, a `Buffer`, a `String` or a
 number-only `type`, whose own memory C writes and whose values come back; an address C returns is kept as a
 `Long` and handed back to C.
 
@@ -302,6 +302,35 @@ stack slot, and a C function reads the low bits of the width it declared, so a l
 parameter as a clean zero and a `-1` reaches an `int64_t` one as -1. What a missing header cannot fix: a `Double`
 where C wants a `float` (write a `Float`), and on macOS for ARM, integer arguments after the eighth, which Apple
 passes on the stack at their own width; name the header there.
+
+## Memory C hands out: `ForeignBytes`
+
+Some C functions hand out memory of their own: a Vulkan buffer mapped with `vkMapMemory`, a block a library
+allocated, a table it fills. Its address arrives as a `Long`, and `ForeignBytes(address, count)` reads and writes the
+`count` bytes there in place, with the reads and writes a [`Buffer`](standard_library.md#bytes-are-a-buffer) has: `count()`,
+`get_at`/`set_at` (and `bytes[index]`), `read_tiny_at` and `write_tiny_at`, and for `short`, `unsigned_short`,
+`integer`, `unsigned_integer`, `long`, `unsigned_long`, `float` and `double` a `read_<number>_little_endian_at`,
+`read_<number>_big_endian_at`, `write_<number>_little_endian_at` and `write_<number>_big_endian_at`, then
+`read_buffer_at(at, wanted)` and `write_buffer_at(at, buffer, start, wanted)`. Each is checked against `count` as a
+`Buffer`'s is: a read outside answers `null`, and a write outside halts the program. Nothing is copied: a write is
+one store at the address, which C sees at once.
+
+```gdscript
+func fill(mapped: Long, vertices: List<Float>) {
+    var memory = ForeignBytes(mapped, vertices.count() * 4)
+    var index = 0
+    while index < vertices.count() {
+        var vertex = vertices[index]
+        crash vertex
+        memory.write_float_little_endian_at(index * 4, vertex)
+        index = index + 1
+    }
+}
+```
+
+`ForeignBytes` never owns its memory: it frees nothing, and the memory is C's to give back through the library's own
+function. The count is the program's promise: a `ForeignBytes` over memory C has freed, or wider than what C handed
+out, reads and writes what is there, as C would.
 
 ## Calling back into Spite
 
@@ -423,8 +452,7 @@ arrives at `handle_message`. There is one `ForeignCallback` per such function at
 first is alive stops the program, since both would be the same C function.
 
 **A table of functions is filled by C.** A COM-style interface such as XAudio2's `IXAudio2VoiceCallback` is an
-object whose first word points at a table of functions. Spite cannot write memory at an address, so the table is
-built on the C side: the library exports a function that takes the `.address` of each `ForeignCallback` in the
+object whose first word points at a table of functions. The table is built on the C side: the library exports a function that takes the `.address` of each `ForeignCallback` in the
 interface's order (a declared `set_voice_started`, called with `started.address`) and keeps them in
 its own table. The functions are
 `'no_context'` functions of one singleton, which tells the voices apart by the object C passes back as a `Long`.
