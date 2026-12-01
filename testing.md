@@ -36,7 +36,7 @@ func test_a_thousand_and_one_is_counted() {
 
 A project keeps one entry point, and its tests are a program of their own beside it that `load`s the project. The
 tests sit in classes of a folder, and the entry runs them with the library's `Test` class:
-`Test(folder)` takes the folder's class, a `Spite.Class`, and `run()` runs every test in it. A folder's class is named
+`Test(folder)` takes the folder's class, a `Class`, and `run()` runs every test in it. A folder's class is named
 alone (`Test(Checks)`) or by its dotted path (`Test(Shop.Tools)`, which runs only what is in `Shop.Tools` and below). When
 the tests load a project, the project's own entry class is never constructed, so loading a program to test it does
 not run it.

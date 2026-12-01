@@ -54,7 +54,7 @@ Leave the loop only when you need to:
   before you call the work done.
 - Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
-- A loaded package may reopen `Build` in its own `build.spite`; a field both it and the program declare is the one
+- A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
 
 Every compile, a reload included, rewrites your files into the one style first: read a file back before editing it
@@ -87,7 +87,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   when none). The key is the Spite name, the first argument the C symbol, then C's arguments (name and Spite type)
   and its answer (`Long` for 64-bit or a pointer, `Double`, `String` for a `const char*`, `Nothing` for `void` or
   an unread answer).
-- Call it like a `Spite.Call`: `var call = DynamicLibrary.Call(library.functions["pack_block"])`, then
+- Call it like a `Call`: `var call = DynamicLibrary.Call(library.functions["pack_block"])`, then
   `call.arguments["packer"] = packer` for every argument, then `var code = call.call()`. `library.pack_block(...)`
   by its C name is a compile error whose words write the entry.
 - Name the key by one rule: the symbol in snake_case, without a Windows `W`/`A` suffix, the library's prefix
@@ -118,11 +118,14 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
   `game/game.spite` is `Game`, `game/ui/ui.spite` is `Game.Ui` (written `Ui` inside the program, never `Game.Ui`),
-  and a file named like a library class (`game/string.spite`) reopens it. Every loaded folder is a root class
+  and a file named like a library class (`game/string.spite`) is the program's own `Game.String`, which wins over the
+  library's inside `game/` (the library's is then `Spite.String`); the library is reopened only from a `spite/` folder
+  (`game/spite/string.spite`, `game/spite/build.spite`, `game/spite/environment.spite`). Every loaded folder is a root class
   named after it (`kal/physics.spite` is `Kal.Physics`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
   named like it, `framework/framework/ui/text_field.spite`, is `Framework.Ui.TextField`, its reflected name too); the library's folders make none
-  (`String` stays `String`). A program's file stays in its root (`game/world.spite` is `Game.World`, never a
+  (every library class is `Spite.<Name>`, `Spite.String` or `Spite.Class`, written `String` and `Class` wherever
+  nothing nearer has the name: the compiler rewrites `Spite.Class` to `Class` there with a `fixed:` line). A program's file stays in its root (`game/world.spite` is `Game.World`, never a
   reopening of a loaded `World`); a mod reopens another root's class through a folder named like that root
   (`mods/package/monster.spite` is `Package.Monster`, `mods/game/monster.spite` is `Game.Monster`). Nesting is naming only (no outer object, no shared attributes). Inside a class,
   every class around it lends its names bare: in `framework/button.spite`, `Component` and the enum `Shade` of
@@ -145,29 +148,29 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: Spite.AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
-  template over that kind of member: `Spite.AttributeDeclaration` (read as `monster.attributes[attribute].value`),
-  `Spite.FunctionDeclaration` (`run_phase_each(phase: ...)` walks the `<phase>_each` functions its name says, called as
+  template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
+  `FunctionDeclaration` (`run_phase_each(phase: ...)` walks the `<phase>_each` functions its name says, called as
   `system.phase_each(...)`, which the copy for `update_each` fills to `update_each`, refused if the class also has a
-  `phase_each` of its own; used whole, `phase` is that function's `Spite.FunctionDeclaration` and a member
-  parameter its member's declaration, with `.name` the text) or `Spite.Argument` (spread as
+  `phase_each` of its own; used whole, `phase` is that function's `FunctionDeclaration` and a member
+  parameter its member's declaration, with `.name` the text) or `Argument` (spread as
   `system.update_each(made_arguments(row))`); the body says which class. A class's `.name` is always its short name
-  (a generic copy's with its classes, `Custom<Glow>`, which is also its key in `Spite.Class.instances`; the bare
+  (a generic copy's with its classes, `Custom<Glow>`, which is also its key in `Class.instances`; the bare
   generic `Custom` is no class there, so any copy is matched with `kind.shares_same_generic_template(Custom<Glow>)`) and `.name_with_outer_classes` the dotted one; `.outer_class` is the folder's class it sits in (`null` at the root),
   `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it. Find classes by walking,
-  never by registering them: `Spite.Class.instances.each(bind)` (folders' classes included), `Theme.nested_classes.each(bind)` and
+  never by registering them: `Class.instances.each(bind)` (folders' classes included), `Theme.nested_classes.each(bind)` and
   `window.register_classes(Theme)` each make a copy of the walker per class, where the class is a type
   (`Binding<part>()`, `value.class == part` narrows). A build reads only the files something names, packages' included, so a file
   nothing names is not checked by `--build` (`--check` reads and checks every file of the program and its packages), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
-  `Spite.Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
+  `Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
   lacks is a compile error), a declaration kept in a `var`, or a walk: `held.attributes.each(set_integers)` with
   `set_integers(attribute: Spite.Attribute<Integer>)` reaches only the `Integer` attributes (a class, a union or a
   `type` such as `Console.Printable` names which; a nullable attribute needs a nullable one; a walk nothing fits is an
-  error), and a function reading every attribute whatever it holds takes `Spite.AttributeDeclaration`. A bare
-  `Spite.Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
+  error), and a function reading every attribute whatever it holds takes `AttributeDeclaration`. A bare
+  `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
   held.attributes`, `.values()`, `.keys()`, a run-time name): walk them, and take names from the class
   (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.owner` exists only in a
-  walk. `Spite.Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
+  walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
   while running answers a `Console.Debuggable`.
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
@@ -284,15 +287,15 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   writing it is an error naming the place (`'Anything' is not a type: say what the parameter 'held' holds, ...`); a
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
   you use: every class answers `to_debug()`, so `type Shown { to_debug: Spite.Function<String> }` takes any object,
-  numbers too, and a component is a `Component`. `Spite.Class.instances` lists the program's classes. The language's own
-  classes name what they hold too (no type only the compiler fills): `Spite.Attribute<Value>.value` is a `Value`, and a
+  numbers too, and a component is a `Component`. `Class.instances` lists the program's classes. The language's own
+  classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or `to_string()` on a value of a `type` needs each class reaching it to have its own (`'Crate' does not fit type
   'Printable': it has no function 'to_string'`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Spite.Attribute<...>`
   everywhere, in a walk or a template too: read and write the field through `.value`
   (`copy.attributes[attribute].value = price.attributes[attribute].value`); any other declaration as the key, in a
   walk too, must be of troll's own class and kept in a `var` given once, and `troll.attributes[health].value` read
   straight off it is troll's `health` with its own type (an `Integer` adds and prints), as is `.value` off a literal
-  name and off a `Spite.Attribute` kept in a `var` given once from either (`var bound = troll.attributes[health]`, the
+  name and off a `Attribute` kept in a `var` given once from either (`var bound = troll.attributes[health]`, the
   field as it was then). Inside its own class it is bare,
   `attributes[declaration]`, as for its own attributes (`this.attributes` is refused). `troll[attribute]` is `troll.get_at(attribute)` there too, refused on a class without `get_at`.
 - A function taking a `union` or a `type`, or a generic of one (`List<Shown>`, `List<Named>`), is compiled once per
@@ -319,7 +322,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   are equal and `null` never equals a value. Two function values are equal when they are the same function on equal
   owners (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
   so `handlers.index_of(screen.show)`, `contains` and `handlers.remove(screen.show)` find and remove a handler in a
-  `List<Spite.Function<...>>`, generic code too; `===` on them asks for the same function on the very same owner.
+  `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same owner.
   `==` always means `equals`. To ask whether two names hold the very same object write `a === b` (`a !== b` for
   not), and only where that is truly meant (a copy is a new object, a back reference points at this very node): it
   pins the object, so the compiler can no longer share a copy with its original. `===` works on objects of one class,

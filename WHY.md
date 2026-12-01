@@ -249,7 +249,7 @@ is refused with the template to write instead:
 this 'while' walks every element of 'monsters' only to add up 'health': write 'var total = monsters.sum_health()'
 ```
 
-Classes are ordinary objects too: every class is an instance of `Spite.Class`, so `Monster.attributes.each(show)`
+Classes are ordinary objects too: every class is an instance of `Class`, so `Monster.attributes.each(show)`
 walks every attribute of `Monster`, and a library can write a function once for every attribute of a class. The
 compiler unrolls the walk while compiling, and each call becomes an ordinary typed function. Nothing is looked up
 while the program runs ([docs/metaprogramming.md](metaprogramming.md)).
@@ -263,7 +263,7 @@ surprise. This rule says that every class in `component/` holds plain values of 
 and no references:
 
 ```gdscript
-func check_component(component: Spite.Class) {
+func check_component(component: Class) {
     crash component.is_fixed_size
 }
 ```

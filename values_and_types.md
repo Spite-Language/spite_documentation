@@ -305,10 +305,10 @@ needed`.
 
 ### Numbers are classes
 
-`Integer`, `Long`, `Float`, `Double`, `Boolean` and the rest are classes in `common/` (`common/integer.spite`,
-`common/double.spite`, ...), the way `String` is. Their functions are called on a value like any class's,
+`Integer`, `Long`, `Float`, `Double`, `Boolean` and the rest are classes in `common/` (`common/spite/integer.spite`,
+`common/spite/double.spite`, ...), the way `String` is. Their functions are called on a value like any class's,
 and inside one of them `this` is the number itself. Turning a number into text is `to_string()`, written in Spite in
-`common/long.spite` and `common/double.spite`, and it is what a text hole (`"count {count}"`) calls. A program reopens a number
+`common/spite/long.spite` and `common/spite/double.spite`, and it is what a text hole (`"count {count}"`) calls. A program reopens a number
 class the way it reopens any class ([packages.md](packages.md#monkey-patching-mods)), with a file named after it.
 How wide a number is comes from its class too: each one reaches its own value through `set_this` and `get_this`, as
 any class reaches an attribute through `set_x` and `get_x`, and `set_this` checks the range it holds
@@ -320,7 +320,7 @@ operators a number answers, is only asked about (`kind.satisfies_type(Number)`,
 over numbers is generic ([below](#a-number-library-declares-the-type-it-needs)).
 A reopening file:
 
-```gdscript title=number_methods/integer.spite
+```gdscript title=number_methods/spite/integer.spite
 func doubled(): Integer {
     return this * 2
 }
@@ -507,7 +507,7 @@ while compiling, whether a type answers a number's operators, which is how a wal
 generic $number_type: Measure
 
 type Measure {
-    greater_than: Spite.Function<Measure, Boolean>
+    greater_than: Function<Measure, Boolean>
 }
 
 func largest(values: List<$number_type>): $number_type {
@@ -783,7 +783,7 @@ plain value the default is its literal: `0`, `0.0`, `false` or `""`, which the e
 
 ### `null` is the one `Null`
 
-`null` is the literal for the one instance of `Null`, a library singleton (`spite_standard_library/common/null.spite`)
+`null` is the literal for the one instance of `Null`, a library singleton (`spite_standard_library/common/spite/null.spite`)
 whose `to_string()` and `to_debug()` answer `null`, what a printed null shows. A `T?` is a `T` or that `Null`, and
 nothing of it is in memory: a null is still a null pointer or a presence flag, and no object is made. `Null` is the
 case of a `switch` that a `T?` needs (`Null: return "none"`) and what `$value_type == Null` asks of a generic.
@@ -816,13 +816,13 @@ So a value is always used through what its place says, and the compiler optimise
 `type` is copied for each class that reaches it ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)),
 and a list of a `type` keeps each item's class beside it. Where a value is only shown or walked, the `type` names
 that: `type Shown { to_debug: Spite.Function<String> }` takes any object, since every class answers `to_debug()`,
-and says so. `Spite.Class.instances` lists the classes of the program.
+and says so. `Class.instances` lists the classes of the program.
 
 The language's own classes name what they hold the same way: nothing is filled by the compiler with types
-no program could write. A `Spite.Attribute<Integer>` holds an `Integer` attribute's value, and a function taking
+no program could write. A `Attribute<Integer>` holds an `Integer` attribute's value, and a function taking
 attributes names the value it takes, a class, a union or a `type` ([reflection.md](reflection.md#a-class-and-an-instance-of-it)); an
 instance's attributes listed as a value are refused, since their values would have no one type, an object made from a
-class known only while running is a `Console.Debuggable`, and a `Spite.Call` of a declaration known only while running
+class known only while running is a `Console.Debuggable`, and a `Call` of a declaration known only while running
 fills no arguments ([reflection.md](reflection.md#known-only-at-run-time)).
 
 A `type` or a `union` with no members says nothing of what it holds, so it is refused too:
@@ -958,7 +958,7 @@ brunch is no course
 
 ### Walking an enum's values
 
-An enum is a class, so `Course` read as a value is its `Spite.Enum` ([reflection.md](reflection.md#spiteenum)),
+An enum is a class, so `Course` read as a value is its `Enum` ([reflection.md](reflection.md#spiteenum)),
 and `Course.values` lists its values, as `Course`s, in the order the enum declares them. It is an ordinary list, walked with `each` like any other
 ([metaprogramming.md](metaprogramming.md#walking-a-programs-structure)).
 
@@ -1359,7 +1359,7 @@ func render(columns: Integer): String {
 ```
 ```gdscript title=shape_functions_doc/shape_functions_doc.spite entry
 type Renderable {
-    render: Spite.Function<Integer, String>
+    render: Function<Integer, String>
 }
 
 var console = Console()
@@ -1418,7 +1418,7 @@ func finish() {
 type Work {
     name: String
     done: Boolean
-    finish: Spite.Function<Nothing>
+    finish: Function<Nothing>
 }
 
 var console = Console()

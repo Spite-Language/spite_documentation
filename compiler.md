@@ -7,13 +7,13 @@ is written in Spite, builds itself, and writes machine code directly (Windows x6
 or other toolchain behind it, and nothing to install beside the compiler, which carries the standard library every program has without a `load` line inside it ([where the standard library comes from](#where-the-standard-library-comes-from)). The command
 below is written `spite`, for the compiler's executable, `spite.exe`.
 
-The compiler first reads the program (what it names of the standard library, the program's folder, its `build.spite`
+The compiler first reads the program (what it names of the standard library, the program's folder, its `spite/build.spite`
 and every folder it `load`s; [a build does not read a file nothing names](#every-function-is-checked), `--check` reads them all) and only then decides
 what to produce, from the program's
 [`Build`](programs.md#compile-time-settings-build). Every option is a field of `Build`, given as `--name=value`
 (a `Boolean` option may be given bare, `--check`). A flag is written in kebab-case and sets the `snake_case` field
 of the same name: `--executable-path=build/game.exe` sets `Build.executable_path`, and a field a program declares in
-its own `build.spite`, `worker_stack_size`, is given as `--worker-stack-size=256`. Nothing is written beside the
+its own `spite/build.spite`, `worker_stack_size`, is given as `--worker-stack-size=256`. Nothing is written beside the
 program's source unless a path says so ([where the outputs go](#where-the-outputs-go)).
 
 ```
@@ -21,7 +21,7 @@ spite                               in game: build its executable, and run it
 spite --check                       format it and check that it compiles, building nothing
 spite --build                       build it without running it
 spite --executable-path=out/game.exe    build it there
-spite --serve=true                  set a field the program's build.spite declares
+spite --serve=true                  set a field the program's spite/build.spite declares
 spite --final-classes=.spite/final  also write the merged classes as Spite into .spite/final
 spite --high-ir                     also write the high representation, .spite/build/<name>.high_ir.txt
 spite --low-ir                      the same for the low representation, .spite/build/<name>.low_ir.txt
@@ -43,7 +43,7 @@ Every flag is a `Build` field, listed under [Build options](#build-options). Fla
 freely, and the outputs combine: one compile can build the executable and write its final classes. `--optimized`
 marks a release build: `Build.optimized` is true, which the program's own code can read. A production build is
 optimised the same way with it or without it, so `--optimized` does not make the program faster. `--optimized=false` stays allowed and switches it off even where
-the program's `build.spite` says `true`. `--target-operating-system=linux` (or `windows`, or `mac`) sets
+the program's `spite/build.spite` says `true`. `--target-operating-system=linux` (or `windows`, or `mac`) sets
 `Build.target_operating_system`, which a program reads to choose its own code; the executable is a Windows x64 one
 whatever it says. There is no `--mode`, no `--output` and no `--format`: each is an unknown flag.
 
@@ -109,11 +109,11 @@ library is an error that names the flag to give instead ([programs.md](programs.
 ### A library file is named the same on every machine
 
 An error, a crash report and the `.crashes` map name a file of the standard library by its place in the library,
-`spite_standard_library://common/list.spite`, never by where the library sits on the disk, so the same program prints
+`spite_standard_library://common/spite/list.spite`, never by where the library sits on the disk, so the same program prints
 the same words on every machine and with either source:
 
 ```
-spite: the program stopped at spite_standard_library://common/buffer.spite:431 in Buffer.append_buffer, site 50ee37c2 (start=1, wanted=-1, item_count=0)
+spite: the program stopped at spite_standard_library://common/spite/buffer.spite:431 in Buffer.append_buffer, site 50ee37c2 (start=1, wanted=-1, item_count=0)
 ```
 
 The library's own frames and fallbacks are left out of a crash's call chain, as before
@@ -134,7 +134,7 @@ in the working directory as well.
 ## Choose the outputs
 
 The compiler reads the program first, and decides what to produce only after, from `Build`, so a program's own
-`build.spite` can choose its outputs like any other option ([programs.md](programs.md#compile-time-settings-build)).
+`spite/build.spite` can choose its outputs like any other option ([programs.md](programs.md#compile-time-settings-build)).
 `spite` builds the executable and runs it, with its settings. Two flags say to stop sooner:
 `--check` (`Build.check`) only checks that the program compiles, and `--build` (`Build.build`) builds the
 executable without running it. `final_classes` writes the program back out as Spite into a folder, beside whatever
@@ -214,8 +214,8 @@ Every option is a `Build` field with a literal default, declared by the standard
 | `hot_reload` | `false` | swaps changed classes into the running program; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
 | `debug_memory` | `false` | counts allocations and frees and prints them when the program ends ([below](#counting-memory---debug-memory)) |
 | `trace_fallbacks` | `false` | writes each `fallback` taken of the program to the error stream as it fails, not only in a crash's report ([failure.md](failure.md#what-a-crash-reports)) |
-| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; the executable is a Windows x64 one whatever it says; read from the flag alone, never from `build.spite` ([above](#where-the-standard-library-comes-from)) |
-| `operating_system` | `windows` | cannot be given, nor declared in `build.spite`: the compiler supplies the system it runs on |
+| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; the executable is a Windows x64 one whatever it says; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
+| `operating_system` | `windows` | cannot be given, nor declared in `spite/build.spite`: the compiler supplies the system it runs on |
 | `standard_library_path` | `spite_standard_library://` | the folder holding the standard library; the default is the copy inside the compiler ([above](#where-the-standard-library-comes-from)) |
 | `program` | the folder named | cannot be given: it is the folder on the command line |
 
@@ -224,7 +224,7 @@ spite --debug-memory
 spite --build --executable-path=build/game.exe --debug-memory
 ```
 
-A program may give an option a different default by reopening `Build` in its own `build.spite`
+A program may give an option a different default by reopening `Build` in its own `spite/build.spite`
 (`var debug_memory = true` to always count its memory), and add options of its own the same
 way. No option is read before the program is, so every one of them, the outputs included, can be given a default
 there, written as a literal (`true`, a number, or a text without `{}` in it), since the compiler reads it before
@@ -250,17 +250,17 @@ describes the tooling, not the program.
 
 ## Pass settings to the program
 
-The compiler is an executable like any other: each of its flags is a setting its own `environment.spite`
+The compiler is an executable like any other: each of its flags is a setting its own `spite/environment.spite`
 declares, read and checked the way a program's are ([programs.md](programs.md#run-time-settings-environment)).
 Running it is the compile of the program it builds, so the same command line also sets the fields that
-program's `build.spite` declares, kebab-case like the compiler's own:
+program's `spite/build.spite` declares, kebab-case like the compiler's own:
 
 ```bash
 spite --debug-memory --player-count=2
 ```
 
 `--debug-memory` is the compiler's and `--player-count=2` sets `Build.player_count`, written into the build as a
-constant. A field of the program's own `build.spite` that no flag sets is read from its variable,
+constant. A field of the program's own `spite/build.spite` that no flag sets is read from its variable,
 `PLAYER_COUNT=2`, then from a `PLAYER_COUNT=2` line of a `.env` file in the folder built, the variable winning, and
 else keeps its default ([programs.md](programs.md#compile-time-settings-build)). A value read there that does not
 fit the field's type is an error naming where it was read: `'VOLUME=many' in .env sets 'Build.volume', which is an
@@ -306,7 +306,7 @@ branch, a template exists only for the names called, and reflection only where i
 
 An **inspectable build** (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every generated
 function instead, every function of your classes compiled even when nothing calls it (one that takes a member a
-walk hands it, a `Spite.AttributeDeclaration`, `Spite.Attribute`, `Spite.FunctionDeclaration`, `Spite.Argument` or `Spite.Class`, is
+walk hands it, a `AttributeDeclaration`, `Attribute`, `FunctionDeclaration`, `Argument` or `Class`, is
 compiled for each member walked), so live reload has all of them to swap and the REPL can reach every internal, and the
 singletons that hold nothing, such as `Build`, are ordinary objects. A `false` form (`--development=false`) does not
 make a build inspectable, and `--optimized` together with a REPL flag is still an inspectable build. Every other
@@ -344,7 +344,7 @@ the executable is exactly the one the reached functions make: a class only they 
 fill or the order objects are numbered in never reaches it. The rules a function is built against refuse in every
 function; the proofs that need the whole program (that a value is present, that an attribute is read) prove the
 reached functions. An inspectable build keeps the unreached functions in the executable instead. A function that takes
-a reflection object a walk or a constant argument hands it (a `Spite.Class`, a folder's included, or a declaration) is
+a reflection object a walk or a constant argument hands it (a `Class`, a folder's included, or a declaration) is
 checked in the copies made for what it is handed, never on its own.
 
 ## Counting memory: `--debug-memory`
@@ -376,7 +376,7 @@ the printed program reopens them. A class merged from several files is written o
 program sits. It is useful after a `load` or a reopening: the file holds the declarations that won, so reopening
 stops being invisible. What it writes is a program, not a report: running the printed
 entry file runs the same program. `Build` is printed with the defaults it
-was declared with (the program's own `build.spite` included), not the values this build folded, so running the
+was declared with (the program's own `spite/build.spite` included), not the values this build folded, so running the
 printed program takes its flags again. A repository loaded at two commits is one library, so each of its classes
 is printed once, as the commits merged it ([packages.md](packages.md#two-versions-of-one-repository)).
 
@@ -497,8 +497,8 @@ twice, a flag with an underscore, a `--name=value` that names no field of `Build
 are errors, each naming the fix. The underscore one reads `'--player_name' is written '--player-name': flags and
 settings are kebab-case on the command line, and the field they set is 'player_name'`, and it is checked before
 anything is read. `--target-operating-system` is read from the flag alone: a `var target_operating_system` in
-`build.spite` is an error naming the flag, and it takes only `windows`, `linux` or `mac`. A `var operating_system` or
-`var program` in `build.spite` is an error too: the compiler supplies both.
+`spite/build.spite` is an error naming the flag, and it takes only `windows`, `linux` or `mac`. A `var operating_system` or
+`var program` in `spite/build.spite` is an error too: the compiler supplies both.
 
 A few more, each with the words it prints:
 
@@ -513,8 +513,8 @@ A few more, each with the words it prints:
   --repl-port=4000`.
 - An unknown flag lists every field the program's `Build` declares and shows both places a setting can belong:
   `'--nothing' is not a compiler option, and this program's Build declares no 'nothing' (it declares check, build,
-  ...). To decide it when compiling, reopen Build in the program's build.spite with 'var nothing = ...'; to read it
-  when the program runs, declare it in environment.spite with 'var nothing = ...' and give it to the program's
+  ...). To decide it when compiling, reopen Build in the program's spite/build.spite with 'var nothing = ...'; to read it
+  when the program runs, declare it in spite/environment.spite with 'var nothing = ...' and give it to the program's
   executable`.
 
 An error is `<path>:<line>: error: <message> (in <Class>.<function>)`, with the function's name even when the error

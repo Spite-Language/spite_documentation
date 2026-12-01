@@ -58,7 +58,7 @@ REPL can look at any of it.
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
-| `Spite.Class`, `Spite.Function`, ... | reflection | [reflection.md](reflection.md) |
+| `Class`, `Function`, ... | reflection | [reflection.md](reflection.md) |
 
 The other files of the library are the machinery these are built from, such as the time-zone readers. They are ordinary classes a program can read and the REPL can inspect, which a program
 has no reason to call. Memory, the event loop and the threads the compiler runs work on are not classes of
@@ -219,7 +219,7 @@ restates the library's words it keeps. The compiler reads the same table where i
 (`map_sheaves()`, [metaprogramming.md](metaprogramming.md)), and a call on a literal, `"cactus".pluralize()`, is
 worked out while compiling.
 
-```gdscript title=inflection_words/string.spite
+```gdscript title=inflection_words/spite/string.spite
 var irregulars = {"person": "people", "sheaf": "sheaves"}
 ```
 ```gdscript title=inflection_words/inflection_words.spite entry
@@ -266,7 +266,7 @@ is the text itself, so in each copy of this walk `attribute.name.pascal_case()` 
 costs ([reflection.md](reflection.md#spiteattribute)):
 
 ```spite
-func describe(attribute: Spite.Attribute<Console.Printable>) {
+func describe(attribute: Attribute<Console.Printable>) {
     var label = attribute.name.pascal_case()
     console.print("{label}: {attribute.value}")
 }
@@ -777,7 +777,7 @@ went away), the line is lost, since the place a failure would be reported is the
 
 `print`, `write` and `error` are ordinary functions of `Console`, taking
 `...values: List<Printable>`, where `Printable` is a `type` that requires `to_string: Spite.Function<String>`. Every number,
-`Boolean`, `String`, enum value and `Spite.Class` answers it, and a class of yours
+`Boolean`, `String`, enum value and `Class` answers it, and a class of yours
 prints once it declares `to_string()`. Passing one that does not is a compile error naming `to_string`; a `List`
 or `Dictionary` has none either, so `console.print(ages)` is "'Dictionary<String, Integer>' does not fit type
 'Printable': it has no function 'to_string'": show it with `debug` or `join` it first.

@@ -521,7 +521,7 @@ func held_count(): Integer {
 ```
 ```gdscript title=generic_class_test_doc/generic_class_test_doc.spite entry
 type Counted {
-    held_count: Spite.Function<Integer>
+    held_count: Function<Integer>
 }
 
 var console = Console()
@@ -579,7 +579,7 @@ func first(items: List<CodegenClassTestDoc.Shown>): $wanted_type? {
 ```
 ```gdscript title=codegen_class_test_doc/codegen_class_test_doc.spite entry
 type Shown {
-    to_debug: Spite.Function<String>
+    to_debug: Function<String>
 }
 
 var console = Console()
@@ -682,12 +682,12 @@ func render(): TypeTestDoc.Component? {
 ```
 ```gdscript title=type_test_doc/type_test_doc.spite entry
 type Component {
-    render: Spite.Function<Component?>
+    render: Function<Component?>
 }
 
 type AnyCustom {
     key: String
-    strength: Spite.Function<Float>
+    strength: Function<Float>
 }
 
 var console = Console()

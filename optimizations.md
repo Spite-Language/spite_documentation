@@ -128,7 +128,7 @@ func Schedule() {
     System.nested_classes.each(add_system)
 }
 
-func add_system(system: Spite.Class) {
+func add_system(system: Class) {
     var runner = Runner<system>()
     runners.append(runner)
 }
@@ -655,7 +655,7 @@ words. A hot-reload build keeps one writable section, since a reload writes into
 
 ### A reflection field nothing reads has no slot
 
-The classes that describe your program (`Spite.Class`, `Spite.Function`, ...) take every field in their constructors. A
+The classes that describe your program (`Class`, `Function`, ...) take every field in their constructors. A
 field no code of the program reads takes no slot, has no write and is not passed, and what it would have held is not
 built. Reading `Monster.name` pays for the name, not for `Monster.functions`. A program that reads no reflection makes
 none of these objects. A write that goes still does what its value does: a call, or an object whose making prints or
@@ -1248,7 +1248,7 @@ registers them, and its `run` calls them.
 
 ```spite
 type Step {
-    applied: Spite.Function<Integer, Integer>
+    applied: Function<Integer, Integer>
 }
 
 var steps = List<Step>()

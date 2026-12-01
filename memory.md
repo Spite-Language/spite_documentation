@@ -283,7 +283,7 @@ func run(mover: Mover) {
     }
 }
 
-func fill_attribute(attribute: Spite.AttributeDeclaration, row: $row_type, index: Integer) {
+func fill_attribute(attribute: AttributeDeclaration, row: $row_type, index: Integer) {
     crash columns.attributes[attribute].value[index]
     row.attributes[attribute].value = columns.attributes[attribute].value[index]
 }
@@ -395,7 +395,7 @@ func run(mover: Mover, entity_count: Integer) {
     }
 }
 
-func find_attribute(attribute: Spite.AttributeDeclaration, row: $row_type, entity: Integer) {
+func find_attribute(attribute: AttributeDeclaration, row: $row_type, entity: Integer) {
     if attribute.class == Entity {
         row.attributes[attribute].value = Entity(entity)
         found.append(entity)
@@ -406,7 +406,7 @@ func find_attribute(attribute: Spite.AttributeDeclaration, row: $row_type, entit
     }
 }
 
-func fill_attribute(attribute: Spite.AttributeDeclaration, row: $row_type, rows: List<Integer>, entity: Integer) {
+func fill_attribute(attribute: AttributeDeclaration, row: $row_type, rows: List<Integer>, entity: Integer) {
     if attribute.class == Entity {
         row.attributes[attribute].value = Entity(entity)
     } else {
@@ -515,11 +515,11 @@ func run(index: Integer) {
     run_phases_each()
 }
 
-func run_phase_each(phase: Spite.FunctionDeclaration) {
+func run_phase_each(phase: FunctionDeclaration) {
     system.phase_each(made_arguments(found))
 }
 
-func made_argument(argument: Spite.Argument, rows: List<Integer>): argument.class {
+func made_argument(argument: Argument, rows: List<Integer>): argument.class {
     crash rows[argument.index]
     var stored_row = rows[argument.index]
     crash Column<argument.class>().values[stored_row]

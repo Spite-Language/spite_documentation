@@ -24,10 +24,11 @@ func Game() {
   `Package.Engine.Physics.Body`, and `package/engine/physics/physics.spite` is the class `Package.Engine.Physics`
   itself. A folder with no such file is an empty class of its name. A file and a folder of one name side by side,
   `engine/renderer.spite` beside `engine/renderer/`, would make `Engine.Renderer` two classes in one place, so that is
-  an error that says to move the file into the folder, and so is a folder named like a class of the standard
-  library: `game/color/` is `'Color' is a class of the standard library and also the class of the folder
-  'game/color': a dotted name means one thing, so rename the folder`. The standard library's own folders make no
-  root class: its classes are `String` and `Spite.Class` from every root.
+  an error that says to move the file into the folder. A folder or file named like a class of the standard library
+  is a class of the program like any other: `game/color/` is `Game.Color`, and the library's is `Spite.Color`
+  ([below](#the-spite-class-holds-the-library)). The standard library's own folders make no root class: every
+  class of the library is in its `spite/` folder, so it is `Spite.String` or `Spite.Class`, written `String` and
+  `Class` wherever nothing nearer has that name.
 - A `load` works in any file, not only the entry file: every file of the program's folder and of a loaded folder
   has its `load` lines followed, the entry file's first, so a sibling file's `load "tools"` loads `tools/` as a
   package. A folder that some file names in a `load` is a root of its own and is never also a class of the
@@ -52,7 +53,9 @@ func Game() {
   folder is looked for. `.` and `..` are not folder names, so the last folder is the last one that is neither.
 - Resolving a bare `Name` from inside a class tries, in order: what that class declares (its `enum`, `union`
   and `type`), then each class around it from the nearest out (the classes nested in it and what it declares), then
-  the whole program, then the root class `Spite` ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)).
+  the whole program, then the class `Spite`, which holds the standard library, last
+  ([below](#the-spite-class-holds-the-library)). The nearest class wins: a class of the program hides a class of the
+  library with the same name, and the library's is then written `Spite.Color`.
   A dotted `Component.Requested` is looked up level by level the same way, as a whole path, and so is
   every name wherever it is written: a constructor call, a parameter, a return type, an attribute or local
   annotation, a generic argument (`Remove<Component.Requested>`), a `type` or `union` member, a `==` class test
@@ -120,8 +123,10 @@ sidebar/editor.spite:2: fixed: 'Sidebar.Picker' is written inside the class 'Sid
 ```
 
 The path stays where the plain name would mean something else: a name the class declares itself (an `enum`, a
-`union`, a `type`, an attribute or a function, a preset `Picker()` included). A class of the standard library keeps
-its path (`Spite.Function`), and a class of an enclosing folder is left as written (`Game.Picker` inside
+`union`, a `type`, an attribute or a function, a preset `Picker()` included). A class of the standard library loses
+its `Spite.` the same way, where nothing nearer has its name (`Spite.Function` becomes `Function`, and stays
+`Spite.Function` beside a class of the program named `Function`; [below](#the-spite-class-holds-the-library)), and a
+class of an enclosing folder is left as written (`Game.Picker` inside
 `game/sidebar/`). A path that names a folder and then its own file, `Sidebar.Sidebar.Mode`, is rewritten to
 `Sidebar.Mode` ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)).
 
@@ -199,14 +204,14 @@ The program's entry class is the one class nothing reopens: a loaded `bundle/pot
 or the program's folder and its entry file.
 
 The standard library is loaded before the program, so a program's own file reopens any class of it the same way:
-`environment.spite` adds settings to `Environment` ([programs.md](programs.md#run-time-settings-environment)),
+`spite/environment.spite` adds settings to `Environment` ([programs.md](programs.md#run-time-settings-environment)),
 `list.spite` adds a member template to `List` ([collections.md](collections.md#write-your-own-member-template)),
 `integer.spite` adds a function to every `Integer` ([values_and_types.md](values_and_types.md#numbers-are-classes)), and
 `string.spite` could replace how `String` trims. Your foot to shoot. Each operating system's folder of the library
 is built the same way: it reopens the classes that system does differently
 ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)).
 
-```gdscript title=reopen_string/string.spite
+```gdscript title=reopen_string/spite/string.spite
 func shouted(): String {
     var upper = upper_case()
     return "{upper}!"
@@ -278,12 +283,50 @@ declaration is the whole truth about an enum, so a reader never has to add up se
 Since the values are walked while compiling, a new one costs nothing at run time beyond what walking it
 generates.
 
+## The `Spite` class holds the library
+
+Every class of the standard library is nested in the class `Spite`: `String` is `Spite.String` as `Class` is
+`Spite.Class`, since the library keeps every class in a `spite/` folder (`common/spite/string.spite`). `Spite` is the
+namespace every name reaches last, so nobody writes the `Spite.` part: `Class`, `String` and `Color` mean the
+library's wherever nothing nearer has that name. A class of the program wins over the library's (decision A of
+spite_compiler#706): inside `game/`, with the program's `game/color.spite`, `Color` is `Game.Color`, and the library's
+is written `Spite.Color`.
+
+```gdscript title=nearest_class_wins/color.spite
+var red: Integer = 200
+```
+```gdscript title=nearest_class_wins/nearest_class_wins.spite entry
+var console = Console()
+
+func NearestClassWins() {
+    var mine = Color()
+    var theirs = Spite.Color(0.0, 0.5, 1.0, 1.0)
+    var kind: Class = NearestClassWins
+    console.print(mine.red)
+    console.print(theirs.green)
+    console.print(kind.name_with_outer_classes)
+    console.print(theirs.class.name_with_outer_classes)
+}
+```
+```output
+200
+0.5
+NearestClassWins
+Spite.Color
+```
+
+`Spite.Color` where nothing nearer is called `Color` is shortened to `Color` with a `fixed:` line, and so is every
+`Spite.` path that names the same class without it ([above](#a-class-of-its-own-folder-is-named-plainly)). A class
+of the library answers its whole name, `Spite.Color`, as `name_with_outer_classes`, and its own name, `Color`, as
+`name`.
+
 ## The `Spite` class is reserved
 
 `Spite` is the standard library's root class: every class falls back to it for the language's own names
-(`Nothing`), and the reflection classes are nested in it (`Spite.Class`, `Spite.Attribute`; see
-[metaprogramming.md](metaprogramming.md)). A `spite/` folder of your own **reopens** those classes, which is
-how a package is tried out before it is upstreamed. Inside the class, a reopening reads the private fields
+(`Nothing`), and the library's classes are nested in it, the reflection classes among them (`Spite.Class`,
+`Spite.Attribute`; see [metaprogramming.md](metaprogramming.md)). A `spite/` folder of your own **reopens** those
+classes, which is how a package is tried out before it is upstreamed: `spite/string.spite` reopens `String`, and is
+the only way a program reopens a class of the library. Inside the class, a reopening reads the private fields
 (`_name`, `_outer_class`) that the read-only `name` and `outer_class` answer from outside:
 
 ```gdscript title=reopen_spite_class/spite/class.spite
@@ -398,7 +441,7 @@ that says to load only the outer folder, whose subfolders are already its classe
 another path, as two packages that both load a third do, loads it once.
 
 A package that wants something only the program knows, the folder its assets live in, calls a function the
-program declares in its own `build.spite` (`build.base_folder()`). That is an error when the program does not
+program declares in its own `spite/build.spite` (`build.base_folder()`). That is an error when the program does not
 declare it, unless the package gives a default behind `Build.functions["base_folder"]`.
 
 ### A loaded package is read as far as it is used
@@ -418,14 +461,14 @@ error names that name.
 
 ## A package declares its own `Build` fields
 
-A package reopens `Build` in a `build.spite` of its own and declares the fields it reads, so a program built for
+A package reopens `Build` in a `spite/build.spite` of its own and declares the fields it reads, so a program built for
 production leaves out what only development needs: an assets package whose `var assets_cooked = false` guards its
 readers of raw files has them unreachable, and not built, in a program compiled with `--assets-cooked`. Its fields
 are the program's settings like the program's own: a flag sets one (`--assets-cooked`), and so does its variable
 (`ASSETS_COOKED=true`) or a line of the program's `.env`; the program and the package both read it as
 `build.assets_cooked`.
 
-A `build.spite` is a reopening of `Build` like any other, so two that declare one field follow load order: the
+A `spite/build.spite` is a reopening of `Build` like any other, so two that declare one field follow load order: the
 program's folder is merged first and the folders it loads after it, so the declaration of the folder loaded last is
 the one that stays, a package's over the program's ([monkey patching](#monkey-patching-mods)). A flag still sets
 the field whoever declared it. So a package names its fields after itself (`assets_cooked`, `physics_substeps`):

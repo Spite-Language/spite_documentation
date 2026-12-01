@@ -346,12 +346,12 @@ The rules are the operating system's, so a change in a country's daylight-saving
 with the system's own updates, and a program carries no copy of the database:
 
 - **Windows** reads them through `icu.dll`, the ICU library Windows 10 (version 1903 and later) and Windows 11
-  ship and update, which holds the IANA database under its IANA identifiers (`windows/time_zone.spite`, over
+  ship and update, which holds the IANA database under its IANA identifiers (`windows/spite/time_zone.spite`, over
   `DynamicLibrary`). Windows' own registry zones are not used: they have Windows names, and less history. ICU
   refusing a zone is an answer, `null` from `find` or `system()`; an offset for an instant outside the years ICU
   reckons, about 5.8 million either side of 1970, crashes, since only a program's own arithmetic makes one.
 - **Linux and macOS** read the compiled database in `/usr/share/zoneinfo`, one TZif file per zone (RFC 8536),
-  through `File` and parsed in Spite (`TimeZone`'s TZif reading, in `common/time_zone.spite`); `system()` follows `TZ`, then the
+  through `File` and parsed in Spite (`TimeZone`'s TZif reading, in `common/spite/time_zone.spite`); `system()` follows `TZ`, then the
   `/etc/localtime` link.
 
 What a zone costs when it runs: on Windows, `icu.dll` is loaded only by a program that asks for a named zone or

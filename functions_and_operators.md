@@ -39,13 +39,13 @@ runs exactly as that instance would have run it. There are no free functions and
 its owner and nothing else. Its type is written like any generic, with the return last and everything before it
 an argument: `Spite.Function<String, String>` takes a `String` and returns a `String`,
 `Spite.Function<String, Integer, Boolean>` takes a `String` and an `Integer` and returns a `Boolean`,
-`Spite.Function<Boolean>` takes nothing and returns a `Boolean`, and `Spite.Function<Nothing>` takes nothing and
+`Function<Boolean>` takes nothing and returns a `Boolean`, and `Function<Nothing>` takes nothing and
 returns nothing (`Nothing` is how "returns nothing" is written, so `<String>` can only mean "returns a `String`").
 Calling it is `change(text)` or `change.call_function(text)`, which are the same call, with the arguments checked
 like any call; and the value is also its own reflection, with `.name`, `.arguments` (all but the last type),
-`.returns` (the last), `.declaration` and `.owner`, the instance it runs on. A typed value goes where a plain `Spite.Function`
-is expected, never the other way round. `.returns` is exactly the declared answer, a `Spite.Class`, a `Spite.Union` or
-a `Spite.Type`, and the `Nothing` union for a function declared without a return type. A function that is a text's or a number's (`greeting.contains`) is bound to a copy of the value.
+`.returns` (the last), `.declaration` and `.owner`, the instance it runs on. A typed value goes where a plain `Function`
+is expected, never the other way round. `.returns` is exactly the declared answer, a `Class`, a `Union` or
+a `Type`, and the `Nothing` union for a function declared without a return type. A function that is a text's or a number's (`greeting.contains`) is bound to a copy of the value.
 A function value whose answer may be null answers it as null wherever it is held. Two function values are `==`
 when they name the same function bound to equal owners, however each was made (`shouter.shout == shouter.shout`
 is true, `shouter.shout == other.shout` only when `shouter == other`;
@@ -70,7 +70,7 @@ func FunctionValuesDoc() {
     console.print(remembered.name, repeated)
 }
 
-func apply(change: Spite.Function<String, String>, text: String): String {
+func apply(change: Function<String, String>, text: String): String {
     return change(text)
 }
 
@@ -90,7 +90,7 @@ proves it:
 
 ```gdscript title=function_list/function_list.spite entry
 var console = Console()
-var steps = List<Spite.Function<Integer, Integer>>()
+var steps = List<Function<Integer, Integer>>()
 
 func FunctionList() {
     steps.append(double)
@@ -137,7 +137,7 @@ that knows it (see [memory.md](memory.md#every-other-cycle-is-freed-by-a-count-t
 ```gdscript title=own_function_default_doc/holder.spite
 var console = Console()
 var name = "nobody"
-var act: Spite.Function<Nothing> = rest
+var act: Function<Nothing> = rest
 
 func rest() {
     console.print(name, "rests")
@@ -199,7 +199,7 @@ nullable one (`null` stays `null`), and a markup prop (`<Hook on_enter={_set_bod
 refused: a function taking a `Body` cannot be handed a `null`. The answer is never widened or narrowed.
 
 ```gdscript title=wider_parameter_doc/hook.spite
-var on_enter: Spite.Function<Body, Nothing>? = null
+var on_enter: Function<Body, Nothing>? = null
 
 func enter(body: Body) {
     fallback on_enter
@@ -216,9 +216,9 @@ var _body: Body? = null
 func WiderParameterDoc() {
     var body = Body()
     body.mass = 4
-    var keep: Spite.Function<Body, Nothing> = _set_body
+    var keep: Function<Body, Nothing> = _set_body
     keep(body)
-    var counted: Spite.Function<Integer, Integer> = doubled_or_zero
+    var counted: Function<Integer, Integer> = doubled_or_zero
     var doubled = counted(4)
     console.print(doubled)
     var hook = <Hook on_enter={_set_body} />
@@ -250,7 +250,7 @@ a function value is needed it is refused with that answer, and the fix is the na
 var _body: Body? = null
 
 func CallAsValueError() {
-    var forget: Spite.Function<Body, Nothing> = _set_body(null)
+    var forget: Function<Body, Nothing> = _set_body(null)
     var body = Body()
     forget(body)
 }
@@ -347,7 +347,7 @@ shape can ask of it, and `.class` read through the shape names the value's real 
 value is only shown, walked or kept, the `type` says so: every class answers `to_debug()`, so
 `type Shown { to_debug: Spite.Function<String> }` takes any object, numbers included.
 
-A value reflection reads has a type the program names too: `Spite.Attribute<Value>.value` is a `Value`, which a
+A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
 function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Calling `to_string()`
 on a value typed by a `type`, or showing it in a hole, goes through the compiler's `type Printable`
 ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-its-own-to_string)): every class that reaches
@@ -406,7 +406,7 @@ one function in the executable ([optimizations.md](optimizations.md#functions-wh
 
 ```spite
 type Stocked {
-    to_debug: Spite.Function<String>
+    to_debug: Function<String>
 }
 
 func Armory() {
@@ -662,7 +662,7 @@ func name_of(): String {
 ```
 ```gdscript title=same_instance_doc/same_instance_doc.spite entry
 type Part {
-    name_of: Spite.Function<String>
+    name_of: Function<String>
 }
 
 var console = Console()
@@ -711,7 +711,7 @@ value). Two `reader.changed` taken from one `reader` are equal, `first.changed` 
 `a === b` on two function values asks for the same function bound to the very same owner object (`first.changed ===
 second.changed` is false for two equal but separate owners); two missing ones are the same. It works
 wherever the function is known only at run time, so `list.index_of(handler)`, `list.contains(handler)` and
-`list.remove(handler)` find an equal function value in a `List<Spite.Function<...>>`, a generic class's list
+`list.remove(handler)` find an equal function value in a `List<Function<...>>`, a generic class's list
 included, and a class's given `equals` compares a function value attribute the same way. Comparing keeps nothing alive: it reads both values and their
 owners and lets go.
 
@@ -729,7 +729,7 @@ func heard(amount: Integer) {
 ```
 ```gdscript title=function_value_compare_doc/function_value_compare_doc.spite entry
 var console = Console()
-var handlers = List<Spite.Function<Integer, Nothing>>()
+var handlers = List<Function<Integer, Nothing>>()
 
 func FunctionValueCompareDoc() {
     var ada = Listener("ada")
@@ -766,11 +766,11 @@ func Account(starting_balance: Integer, starting_owner: String) {
     owner = starting_owner
 }
 
-func set_attribute(attribute: Spite.AttributeDeclaration, value: attribute.class) {
+func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
     attributes[attribute].value = value
 }
 
-func get_attribute(attribute: Spite.AttributeDeclaration): attribute.class {
+func get_attribute(attribute: AttributeDeclaration): attribute.class {
     return attributes[attribute].value
 }
 
@@ -876,7 +876,7 @@ inlines like any small function.
 ### A setter as a function value
 
 A setter is a function like any other, the one the compiler writes included, so its name is a value where a
-`Spite.Function` is wanted: `loader.on_load = _set_body` hands over `_body`'s setter, and calling the value writes the
+`Function` is wanted: `loader.on_load = _set_body` hands over `_body`'s setter, and calling the value writes the
 attribute through it. Named bare inside the class, it is the class's own; as a value it is never
 called on the spot, so the rule against a bare `set_age(v)` call does not touch it.
 
@@ -935,7 +935,7 @@ this; a template never answers a write to a name the class has no attribute for 
 saying an `Account` has no attribute or function `ghost`).
 
 **A getter with no setter makes a read-only attribute**. That is how
-reflection keeps `Spite.Class.name` from being overwritten
+reflection keeps `Class.name` from being overwritten
 ([reflection.md](reflection.md#reflection-is-read-only)):
 
 ```gdscript title=read_only_doc/temperature.spite

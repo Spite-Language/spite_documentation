@@ -3,7 +3,7 @@
 A native library is a class, not a keyword. `DynamicLibrary(file, header, functions)` opens a `.dll`, `.so` or
 `.dylib`, and `functions` declares, by hand, every function of it the program calls: a dictionary from each Spite
 name to a `DynamicLibrary.FunctionDeclaration`, written where the library is bound. A call is assembled from a
-declaration and run, as a [`Spite.Call`](reflection.md#a-call-built-before-it-runs) is. There is no `extern`
+declaration and run, as a [`Call`](reflection.md#a-call-built-before-it-runs) is. There is no `extern`
 keyword, no binding file and no generated shim. The standard library reaches the operating system this way:
 `File`, `Directory`, `Process`, `Console` and the rest are Spite over the operating system's own libraries, so
 what a program can do with it, the library already does.
@@ -41,12 +41,12 @@ the way a Spite function is described and called:
 
 | Class | What it is | Mirrors |
 |---|---|---|
-| `DynamicLibrary` | an opened library, with the `functions` it declares | `Spite.Class` and its `functions` |
-| `DynamicLibrary.FunctionDeclaration(symbol, arguments, returns)` | one export: its C symbol, its arguments and its answer | `Spite.FunctionDeclaration` |
-| `DynamicLibrary.Argument(name, class)` | one argument: a Spite name and its type | `Spite.Argument` |
-| `DynamicLibrary.Room(name, class, sizing)` | an argument C writes into, and how C sizes it ([rooms](#rooms)); the arguments list holds `DynamicLibrary.FunctionDeclaration.Passed`, any of the three kinds | `Spite.Argument` |
-| `DynamicLibrary.RoomSize(name, class)` | the argument that carries a room's size ([rooms](#rooms)) | `Spite.Argument` |
-| `DynamicLibrary.Call(declaration)` | a call assembled from a declaration, its `arguments` filled by name, run by `call()` | `Spite.Call` |
+| `DynamicLibrary` | an opened library, with the `functions` it declares | `Class` and its `functions` |
+| `DynamicLibrary.FunctionDeclaration(symbol, arguments, returns)` | one export: its C symbol, its arguments and its answer | `FunctionDeclaration` |
+| `DynamicLibrary.Argument(name, class)` | one argument: a Spite name and its type | `Argument` |
+| `DynamicLibrary.Room(name, class, sizing)` | an argument C writes into, and how C sizes it ([rooms](#rooms)); the arguments list holds `DynamicLibrary.FunctionDeclaration.Passed`, any of the three kinds | `Argument` |
+| `DynamicLibrary.RoomSize(name, class)` | the argument that carries a room's size ([rooms](#rooms)) | `Argument` |
+| `DynamicLibrary.Call(declaration)` | a call assembled from a declaration, its `arguments` filled by name, run by `call()` | `Call` |
 
 - **The key is the Spite name** the program uses (`"length_of"`); the C symbol (`"strlen"`) is written once, in
   its declaration, and nowhere else.
@@ -75,7 +75,7 @@ every type that crosses.
 `DynamicLibrary.Call(library.functions["name"])` names a declaration the compiler can read, and each
 `call.arguments["argument"] = value` fills one argument, cast to its declared type; `call.call()` runs it and
 answers what the declaration answers. Every argument is filled once before the call runs and is taken when it is
-filled, exactly as for a `Spite.Call`; a fill nothing changes before `call()` is handed over as it is, with no copy.
+filled, exactly as for a `Call`; a fill nothing changes before `call()` is handed over as it is, with no copy.
 What crosses is checked at the call: an argument that cannot [cross](#what-crosses), a struct whose size differs
 from the header's, an answer read from a function the header declares `void`. A [fault report](failure.md#what-a-native-fault-reports)
 names the line of `call.call()`.
@@ -206,7 +206,7 @@ var library = DynamicLibrary(
 )
 ```
 
-with `var vulkan_sdk = ""` in the program's `build.spite`. The compiler reads the field while it compiles
+with `var vulkan_sdk = ""` in the program's `spite/build.spite`. The compiler reads the field while it compiles
 (`--vulkan_sdk=C:/VulkanSDK/1.4.357.0`, the `VULKAN_SDK` variable or a `.env` line, else its default), so the header
 is a path it knows like any literal one. A field given no value leaves the path without its folder, and that is the
 same as naming a header that is not there.
@@ -353,7 +353,7 @@ var numbers = DynamicLibrary(
             "sum_mapped",
             [
                 DynamicLibrary.Argument("count", Integer),
-                DynamicLibrary.Argument("mapping", Spite.Function<Integer, Integer>),
+                DynamicLibrary.Argument("mapping", Function<Integer, Integer>),
             ],
             Integer,
         ),

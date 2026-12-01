@@ -289,7 +289,7 @@ func UnusedMarker() {
     console.print(mover.class)
 }
 
-func classify(attribute: Spite.AttributeDeclaration) {
+func classify(attribute: AttributeDeclaration) {
     console.print(attribute.name, "is a", attribute.class)
 }
 ```
@@ -327,7 +327,7 @@ class's or `String`'s storage, and `Build` and `Environment` settings.
 **A parameter that needs no `_`** is one whose signature is dictated from outside: the parameter of an operator function
 (`equals(other)`, `sum(other)`, `get_at(index)`), the single parameter of a setter that names a real attribute
 (`set_age(value)`), and every parameter of a template over members, a function with a parameter named by a word of
-its own name and typed `Spite.AttributeDeclaration`, `Spite.FunctionDeclaration` or `Spite.Argument`
+its own name and typed `AttributeDeclaration`, `FunctionDeclaration` or `Argument`
 (`save_attribute(attribute: Spite.AttributeDeclaration)`), whose signature is the template's
 ([metaprogramming.md](metaprogramming.md)). A two-parameter `set_age` follows the
 ordinary rule. A function that replaces another by reopening its class keeps the parameters of the one it replaces

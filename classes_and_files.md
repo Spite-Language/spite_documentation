@@ -36,7 +36,7 @@ Words from other languages get an error that shows the Spite form, and stay usab
 
 Reflection gives every object a few names, so no attribute or function of yours may be called `class`,
 `attributes`, `functions`, `instances` or `memory`: one of its own would hide the one reflection gives
-([reflection.md](reflection.md)). `class` written bare inside a function is the instance's own `Spite.Class`.
+([reflection.md](reflection.md)). `class` written bare inside a function is the instance's own `Class`.
 
 ## A misnamed file or folder is renamed
 
@@ -138,10 +138,13 @@ plainly. Every loaded folder is a root class of its own too: `kal/kal.spite` is 
 `Kal.Physics`, and a loaded folder with no file of its own gets an implied class of its name, as any folder does
 (`load "package"` holding `package/engine/` makes `Package.Engine`), so its classes are reached as `Engine` or
 `Package.Engine` wherever nothing nearer has that name ([packages.md](packages.md)). The standard library's folders
-make no root class: `String` is `String` everywhere. A file of the program stays in the program's root
-(`game/world.spite` is `Game.World`) and never reopens a loaded folder's `World`. A file or folder of the program named
-like a standard-library class reopens it (`game/string.spite` is `String`, [below](#reopening-a-class)), since every
-root reaches one shared library.
+make no root class: every class of the library is nested in `Spite` (`Spite.String`), which every name reaches last,
+so `String` is the library's wherever nothing nearer is called `String`
+([packages.md](packages.md#the-spite-class-holds-the-library)). A file of the program stays in the program's root
+(`game/world.spite` is `Game.World`) and never reopens a loaded folder's `World`, and the same holds for a file or
+folder named like a class of the standard library: `game/string.spite` is `Game.String`, a class of the program that
+hides the library's `String` inside `game/`. The library is reopened only from a `spite/` folder
+(`game/spite/string.spite` reopens `String`, [below](#reopening-a-class)), since every root reaches one shared library.
 
 ## What a file holds
 
@@ -427,7 +430,7 @@ defaults run, so it may name a function that reads an attribute the constructor 
 
 ```gdscript title=default_names_a_function/holder.spite
 var console = Console()
-var act: Spite.Function<Nothing> = rest
+var act: Function<Nothing> = rest
 var name: String
 
 func Holder(given: String) {
@@ -457,7 +460,7 @@ without a value is the same error, saying `the class is built by the constructor
 When the program's file reopens a class of the standard library, such as its own `class Volume`, and its
 constructor leaves one of the library's attributes without a value, the error is placed at that constructor in the
 program's file and names the library's declaration as its second place: `the attribute 'name' has no default, so
-the constructor gives it its value, but the attribute is declared at spite_standard_library://common/volume.spite:3
+the constructor gives it its value, but the attribute is declared at spite_standard_library://common/spite/volume.spite:3
 and the class is built by this constructor, where the constructor never gives it one`.
 `JsonReader` and `BinaryReader` make the object with its constructor without parameters before they fill it, and
 refuse a class whose constructor takes arguments, so they never leave such an attribute without a value either.
@@ -738,9 +741,9 @@ func SingletonBasics() {
 ```
 
 Call sites never change: `var console = Console()` reads the same whether or not the class is a singleton, and
-the class file is where that is said. `.is_singleton` is answered by `Spite.Class` for every class, from the
+the class file is where that is said. `.is_singleton` is answered by `Class` for every class, from the
 line. Writing a `func is_singleton()` in a class of your own is an error that tells you to write `singleton` as
-the file's first line, and declaring it in a reopening of `Spite.Class` (`spite/class.spite`) is an error too,
+the file's first line, and declaring it in a reopening of `Class` (`spite/class.spite`) is an error too,
 since a reopening cannot replace a reflection function ([packages.md](packages.md#the-spite-class-is-reserved)).
 A later file may reopen a class and add the `singleton` line, and the class is then a singleton everywhere.
 
@@ -986,7 +989,7 @@ tea, coffee
 ```
 
 Inside a function of a number class, `this` is the number itself ([values_and_types.md](values_and_types.md#numbers-are-classes)).
-Likewise `class`, written bare inside any function, is the instance's own `Spite.Class`
+Likewise `class`, written bare inside any function, is the instance's own `Class`
 ([reflection.md](reflection.md)).
 
 ## Printing a class
@@ -1039,7 +1042,12 @@ later root holds it under a folder named like the root it reopens, `mods/package
 `Package.Monster`):
 its functions and attributes replace the earlier ones of the same name and add the rest. That is how a program
 adds settings to `Environment`, a member template to `List`, a function to `Integer`, and how a mod changes a game
-([packages.md](packages.md#monkey-patching-mods)). The program's entry class is the one class nothing may
+([packages.md](packages.md#monkey-patching-mods)). A class of the standard library is reopened from the program's
+`spite/` folder alone: `spite/integer.spite` adds to `Integer`, while `integer.spite` at the program's root is the
+program's own `Game.Integer`. A call the library's class lacks, when the program has a root file named like it,
+says where that file belongs: `an Integer has no attribute or function 'doubled': 'integer.spite' is the program's
+own class 'Game.Integer', since a file named like a class of the standard library makes a class of its own; to add
+'doubled' to Integer, move that file to 'spite/integer.spite'`. The program's entry class is the one class nothing may
 reopen, and it cannot declare a `generic` line, since it is the class that runs.
 
 A reopening sees every function of the class, wherever it is declared, so a local, a parameter or an attribute it
@@ -1063,7 +1071,7 @@ class has a constructor: one its first file writes, or `Hero()`, which the compi
 writes none. So a reopening that adds `func Hero(starting_level: Integer)` to a class written without one changes that
 constructor (`'Hero' takes nothing where the class first declares it, since its first file writes no constructor and
 the compiler makes 'Hero()', and this reopening makes it take (starting_level: Integer): ...`, naming the first file
-when it is the library's, `since its first file, spite_standard_library://common/plane.spite, writes no
+when it is the library's, `since its first file, spite_standard_library://common/spite/plane.spite, writes no
 constructor`), and a reopening that writes `func Hero()` replaces it. A
 conversion the class did not have, such as `func Hero(from: String): Hero?`, is new, and a reopening may add it.
 These checks run on every reopening, whether or not anything uses the class: the reopening itself is
@@ -1071,7 +1079,7 @@ the mistake, so the error is at the reopening's line. Like the other rules that 
 build, they are told once the program is built, after any mistake of a type or a name, except on the program's
 reopenings of a library class: those are told before anything is built, since the library's own code built on the
 changed declaration would fail in the library's file, and the words name the library's declaration as the second
-place (`'name' is a String where the class first declares it, at spite_standard_library://common/volume.spite:3, and
+place (`'name' is a String where the class first declares it, at spite_standard_library://common/spite/volume.spite:3, and
 this reopening makes it an Integer: ...`). A reopening may also add the `singleton` line.
 
 Reopening a class of the standard library adds what it lacks; it does not copy what it has. A function that
@@ -1082,8 +1090,8 @@ or that takes no other value of its class, stays legal.
 ## There is no `static`
 
 Other languages need `static` for a function that belongs to the class and not to an instance. In Spite a class is
-itself an instance of `Spite.Class` ([reflection.md](reflection.md)), so a function that works on the class is an
-ordinary member of that class object: `Spite.Class` declares it, and the class file overrides it. There is nothing
+itself an instance of `Class` ([reflection.md](reflection.md)), so a function that works on the class is an
+ordinary member of that class object: `Class` declares it, and the class file overrides it. There is nothing
 for a keyword to say, so there is no keyword.
 
 ## A class name means one class
@@ -1093,15 +1101,15 @@ A class may not hide another class. If `physics/plugin.spite` (`Physics.Plugin`)
 and a reader would have to work out which one each line reaches. So that is an error naming both, asking for a
 clearer name: `the class 'Physics.Plugin' hides the class 'Plugin' (its file): inside 'Physics' the name 'Plugin' would mean
 this class, so give one of them a clearer name`. It holds against the classes of a package the program loads, between
-two packages, and against the standard library (`game/tcp/connection.spite` would hide the library's `Tcp.Connection`). Two classes of one name in folders side by side, `Physics.Plugin` and `Audio.Plugin`, hide
-nothing, a folder's class with no file of its own hides nothing, and neither does an `enum`, a `union` or a `type` declared inside a class, which is named through that
+two packages. A class of the standard library is the one exception: a class of the program named like it wins
+where both are reachable (`game/tcp/connection.spite` is `Game.Tcp.Connection` inside `game/`, and the library's is
+`Spite.Tcp.Connection` there), since `Spite` is the namespace every name reaches last
+([packages.md](packages.md#the-spite-class-holds-the-library)). Two classes of one name in folders side by side,
+`Physics.Plugin` and `Audio.Plugin`, hide nothing, a folder's class with no file of its own hides nothing, and neither does an `enum`, a `union` or a `type` declared inside a class, which is named through that
 class.
 
-A class of your own named like a library class is an error naming the library's class, since a `Vector3` or a `Color`
-of your own is most likely one the library already has. To add what the library's class lacks, reopen it. A
-library class that is always written with its path, `Spite.Function` or `Spite.Call`, cannot be mistaken for
-yours, so a `Function` or a `Call` of your own is fine: the name is refused only where a reader could not tell at
-first glance which class it means.
+A class of your own may be named like a library class: `geometry/vector3.spite` is `Geometry.Vector3`, and the
+library's `Vector3` is written `Spite.Vector3` wherever yours is nearer.
 
 Names that all start with the same word say the same thing: `HighBlock`, `HighFunction`, `HighValue` are a
 folder written into each name. Make it a folder instead, `high/block.spite` and the rest, and the classes are
@@ -1110,25 +1118,33 @@ reader already knows which folder they are in. Three or more such names in one f
 folder to move them into, listing the first three and `(and 9 more)` for the rest. The shared word must be a whole
 word of each name: `Higher` and `Highway` beside `HighBlock` and `HighValue` are not four matches, and two matches
 are allowed. A class named for the word alone, `High`, counts as one of them. Only the program's own classes count: a
-folder that reopens a library folder (`spite/function.spite`, adding to `Spite.Function`) does not count the
+folder that reopens a library folder (`spite/function.spite`, adding to `Function`) does not count the
 library's `FunctionDeclaration`, and a class reopened there counts once. A folder's own file
 (`backend/backend.spite`, the class `Backend`, beside `BackendBlock` and `BackendValue`) does not count: its name
 is the folder itself, not a word repeated in it. And name the folder for what it holds: `High` alone does not
 say high what.
 
 ```gdscript title=own_vector/geometry/vector3.spite
-var height = 0.0
+var height = 2.5
 ```
-```gdscript title=own_vector/own_vector.spite entry error
+```gdscript title=own_vector/geometry/meter.spite
 var console = Console()
 
-func OwnVector() {
-    var point = Geometry.Vector3()
-    console.print(point.height)
+func Meter() {
+    var mine = Vector3()
+    var theirs = Spite.Vector3(1.0, 2.0, 3.0)
+    console.print(mine.height)
+    console.print(theirs.z)
 }
 ```
-```diagnostic
-the class 'OwnVector.Geometry.Vector3' is named like the standard library's class 'Vector3': use 'Vector3', reopening it to add what it lacks, or give this class a clearer name
+```gdscript title=own_vector/own_vector.spite entry
+func OwnVector() {
+    var point = Geometry.Meter()
+}
+```
+```output
+2.5
+3.0
 ```
 
 ---
