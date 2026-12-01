@@ -916,7 +916,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   hands its function what the parameter is typed: `troll.attributes.each(f)` gives a `Spite.Attribute<Integer>` parameter
   each bound attribute holding an `Integer` (a union or a `type` names several; none fitting is an error), and a
   `Spite.AttributeDeclaration` one every declaration, as `Monster.attributes.each(f)` does. A bare `Spite.Attribute` is
-  refused: no function takes an attribute of any value.
+  refused: no function takes an attribute of any value. The walker can be another object's function,
+  `troll.attributes.each(printer.show)` (compiled per attribute in `Printer`, run on `printer`), and a union value walks
+  the attributes of the member it holds (one copy per member, under a class test).
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
   `.arguments.count()`, `.reads` and `.writes` (the `Spite.AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.source_file`
