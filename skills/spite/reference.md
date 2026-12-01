@@ -577,7 +577,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   unknown name too) is reported at the member's line, and every union is checked, even in a generic class nothing makes.
 - A `type` declares a shape (`label: String` and `render: Spite.Function<Integer, String>`, one per line, with `Spite.Function<Nothing>` for no answer and never a call form `render(Integer): String`, which the compiler rewrites; a function of the class or an attribute holding such a function meets it, and `item.render(12)` calls either; a required function
   naming the *types* it takes and never the names) and accepts any class, or
-  object literal `{ label: "x" }`, with those attributes and functions, typed as the `type` says. One rule decides
+  object literal `{ label: "x" }`, with those attributes and functions, typed as the `type` says (where the place wants
+  a class instead, `var point: Point = { x: 1, y: 2 }` makes a `Point` and sets each field, through its setter if
+  any; its constructor must take no arguments). One rule decides
   every fit (a value given, a member's type, a `generic` constraint, `satisfies_type`): if the
   contract matches it fits, numbers included (`Integer` fits `type Textual { to_string: Spite.Function<String> }`),
   an enum fits a `type` asking only `to_string`, a union fits when each class does. To admit only some classes write
