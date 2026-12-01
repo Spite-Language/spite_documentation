@@ -828,7 +828,11 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `.value`, `.owner` only in a walk). Members are ordinary lists, so "for every attribute" is a walk:
   `Monster.attributes.each(describe)` with `func describe(attribute: Spite.AttributeDeclaration)`, unrolled while compiling into
   one call per attribute, each copy typed by its attribute (a function of another object handed a constant,
-  `helper.describe(attribute)`, is compiled once for it too, however deep the calls go). A member by name is `[]` and answers a `T?`
+  `helper.describe(attribute)`, is compiled once for it too, however deep the calls go). In the copy for a class
+  written at the call (`closest(this, Camera)` with `wanted: Spite.Class`), `value.class == wanted` proves `value` a
+  `Camera`, and when every non-`null` `return` is a local or parameter so proven (no write between), the call answers
+  `Camera?` for a declared `Piece?` (`Camera` for `Piece`); otherwise, and for a class known only while running, the
+  declared answer ([reflection.md](../../reflection.md#a-class-compared-is-proven)). A member by name is `[]` and answers a `T?`
   (`Runner.functions["run_each"]`); a selection is a member template (`Runner.functions.filter_name_ends_with("_each")`).
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the

@@ -1394,6 +1394,58 @@ as `if part.satisfies_type(Sized)` does. The answer may call another such functi
 (`return is_sized(asked) and not asked.name.starts_with("Test")`). A function whose body does more than one
 `return`, or whose answer reads what only the running program has, is an ordinary call, compiled and run.
 
+### A class compared is proven
+
+Comparing a value's class with a class proves the value is that class, like any other proof: inside
+`if thing.class == Camera { }` (and past `crash thing.class == Camera`) `thing` is a `Camera`. The proof is followed
+through a call too. A function handed a class written at the call is compiled once for it, so where every value it
+returns other than `null` is a local or parameter proven that class by `value.class == wanted`, what the call answers
+is that class: a `Camera?` where the function answers a `T?`, a `Camera` where it answers a `T`. Nothing is checked at
+the call, and nothing is written for the function: the comparison is the proof.
+
+```gdscript title=closest_camera/closest_camera.spite entry
+type Piece {
+    parent: Piece?
+}
+
+var console = Console()
+
+func ClosestCamera() {
+    var camera = Camera()
+    var gun = Gun()
+    gun.parent = camera
+    var found: Camera? = closest(gun, Camera)
+    crash found
+    console.print("zoom", found.zoom)
+}
+
+func closest(piece: Piece, wanted: Spite.Class): Piece? {
+    var above = piece.parent
+    while above {
+        if above.class == wanted {
+            return above
+        }
+        above = above.parent
+    }
+    return null
+}
+```
+```gdscript title=closest_camera/camera.spite
+var parent: ClosestCamera.Piece? = null
+var zoom = 2
+```
+```gdscript title=closest_camera/gun.spite
+var parent: ClosestCamera.Piece? = null
+```
+```output
+zoom 2
+```
+
+What the call answers stays the declared class when one returned value is not proven (`return piece.parent` beside
+`return above`), or when the class is known only while running (`closest(gun, parent.class)`): there the answer is a
+`Piece?`, and `var found: Camera? = ...` is `a ClosestCamera.Piece? cannot be used where a ClosestCamera.Camera? is
+needed`. A write to the value between the comparison and its `return` (`above = above.parent`) takes the proof back.
+
 ### A test the compiler cannot decide
 
 A test on the walked class that is not decided while compiling (it reads what only the running program has, or calls
