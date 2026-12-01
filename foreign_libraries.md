@@ -172,7 +172,8 @@ Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key i
 
 ## Opening a library
 
-- **The arguments are literals**, because the compiler reads them while compiling. The file is named exactly as
+- **The arguments are literals**, because the compiler reads them while compiling; the header may also read a
+  [`Build` setting](#a-header-path-may-read-a-build-setting). The file is named exactly as
   it is on disk, extension included: a name without one is an error.
 - **One instance per file and header.** `DynamicLibrary` follows the rule every singleton does
   ([classes_and_files.md](classes_and_files.md#one-instance-per-argument-values)): a singleton constructed
@@ -189,6 +190,26 @@ Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key i
   a symbol name is found when the class holding the library is first made, not on a rarely taken path.
 - **A foreign call goes through the attribute or variable holding the library**, so the compiler knows which
   table binds it.
+
+### A header path may read a `Build` setting
+
+A header usually lives where an SDK was installed, which differs from one machine to the next. So the header's text
+may read a field of [`Build`](programs.md#compile-time-settings-build), through an attribute of the same class that
+holds `Build()`, and nothing else:
+
+```gdscript
+var build = Build()
+var library = DynamicLibrary(
+    "vulkan-1.dll",
+    "{build.vulkan_sdk}/Include/vulkan/vulkan_core.h",
+    {"device_wait_idle": DynamicLibrary.FunctionDeclaration("vkDeviceWaitIdle", [DynamicLibrary.Argument("device", Long)], Integer)},
+)
+```
+
+with `var vulkan_sdk = ""` in the program's `build.spite`. The compiler reads the field while it compiles
+(`--vulkan_sdk=C:/VulkanSDK/1.4.357.0`, the `VULKAN_SDK` variable or a `.env` line, else its default), so the header
+is a path it knows like any literal one. A field given no value leaves the path without its folder, and that is the
+same as naming a header that is not there.
 
 That is the whole run-time cost: opening each library once, on first use, one lookup per called symbol, and per call
 one call through the address looked up when the library opened, with arguments passed as they are ([what crosses](#what-crosses)). There is no marshalling
@@ -211,14 +232,14 @@ layer, and a symbol no surviving code calls costs nothing.
 What a call answers is what its [declaration](#declaring-a-foreign-function) answers: `: Long` for a 64-bit integer
 or a pointer, `: Double` for a `double`, `: String` for a `const char*` copied into a `String`, and any narrower type
 for C's `int`, which the ordinary right-to-left cast takes from there. An address is a
-`Long`: a number of 64 bits that C gives and takes back; Spite has no pointer type and no way to read or write the
-memory an address names. What C should fill in is handed over as a `List` of numbers, a `Buffer`, a `String` or a
+`Long`: a number of 64 bits that C gives and takes back; Spite has no pointer type, and the memory an
+address names is read and written only through [`ForeignBytes`](#memory-c-hands-out-foreignbytes). What C should fill in is handed over as a `List` of numbers, a `Buffer`, a `String` or a
 number-only `type`, whose own memory C writes and whose values come back; an address C returns is kept as a
 `Long` and handed back to C.
 
 With a header as the second argument, a snake_case read is a constant: `user32.mouseeventf_leftdown` is
 `MOUSEEVENTF_LEFTDOWN`, an `Integer`. Without a header a library has functions and nothing else, and reading a
-constant is an error that says to name the header as `DynamicLibrary`'s second argument. A constant has to come from a header that is a file the compiler can read, named
+constant is an error that says to name the header as `DynamicLibrary`'s second argument. A C struct or type is never read on its library: `windows.PointPair`, a name in PascalCase, is an error that says to declare it as a Spite `type` with the struct's fields and pass that, as below. A constant has to come from a header that is a file the compiler can read, named
 by its path from the folder it runs in; a name like `"stdlib.h"` is enough to call functions through the system's
 prototypes, but reading a constant from it is an error that says so. A function that wants a struct's size, as
 `SendInput` does, is given `PointPair.size`: the bytes of the struct the call passes, a `Long` the compiler knows
@@ -235,6 +256,24 @@ matched to yours: the fields of a `type` are laid out in the order you declare t
 right. The reflection members every value has (`.class`, `.attributes`, `.functions`) and
 `DynamicLibrary`'s own members (`file_name`, `handle`) are never read as foreign symbols, so a `List<DynamicLibrary>`
 can still `find_by_file_name` and `sort_by_file_name`.
+
+### A header constant is worked out while compiling
+
+A snake_case read on a library with a readable header names a constant of the header, in any case:
+`user32.mouseeventf_leftdown` is `MOUSEEVENTF_LEFTDOWN`, and `vulkan.vk_format_r8g8b8a8_unorm` is the enumerator
+`VK_FORMAT_R8G8B8A8_UNORM` of Vulkan's `enum VkFormat`. A constant is a `#define` without parameters or an
+enumerator of a C `enum`; an enumerator written without `=` is the one before it plus one, and the first is `0`. The
+compiler works its value out while it compiles, the way C would, so the read is a literal in the program:
+
+- numbers in decimal, hexadecimal (`0x10`) and octal, with their `U`, `L` and `LL` suffixes;
+- the other constants and enumerators the definition names, and the macros with parameters it calls
+  (`VK_API_VERSION_1_3` is `VK_MAKE_API_VERSION(0, 1, 3, 0)`, which is `4206592`);
+- casts to a C whole-number type, its `typedef`s included (`(uint32_t)`), and `~`, `-`, `+`, `!`, `*`, `/`, `%`,
+  `<<`, `>>`, `&`, `^` and `|`, each at the width and sign C gives it.
+
+The read is an `Integer`, or a `Long` when the value is wider; an unsigned 64-bit value with its top bit set
+(`~0ULL`) is the `Long` with the same bits. A definition that is not such a number (text, a decimal number, a
+comparison, `sizeof`) is an error that quotes what the header writes.
 
 ### Argument widths
 
@@ -263,6 +302,35 @@ stack slot, and a C function reads the low bits of the width it declared, so a l
 parameter as a clean zero and a `-1` reaches an `int64_t` one as -1. What a missing header cannot fix: a `Double`
 where C wants a `float` (write a `Float`), and on macOS for ARM, integer arguments after the eighth, which Apple
 passes on the stack at their own width; name the header there.
+
+## Memory C hands out: `ForeignBytes`
+
+Some C functions hand out memory of their own: a Vulkan buffer mapped with `vkMapMemory`, a block a library
+allocated, a table it fills. Its address arrives as a `Long`, and `ForeignBytes(address, count)` reads and writes the
+`count` bytes there in place, with the reads and writes a [`Buffer`](standard_library.md#bytes-are-a-buffer) has: `count()`,
+`get_at`/`set_at` (and `bytes[index]`), `read_tiny_at` and `write_tiny_at`, and for `short`, `unsigned_short`,
+`integer`, `unsigned_integer`, `long`, `unsigned_long`, `float` and `double` a `read_<number>_little_endian_at`,
+`read_<number>_big_endian_at`, `write_<number>_little_endian_at` and `write_<number>_big_endian_at`, then
+`read_buffer_at(at, wanted)` and `write_buffer_at(at, buffer, start, wanted)`. Each is checked against `count` as a
+`Buffer`'s is: a read outside answers `null`, and a write outside halts the program. Nothing is copied: a write is
+one store at the address, which C sees at once.
+
+```gdscript
+func fill(mapped: Long, vertices: List<Float>) {
+    var memory = ForeignBytes(mapped, vertices.count() * 4)
+    var index = 0
+    while index < vertices.count() {
+        var vertex = vertices[index]
+        crash vertex
+        memory.write_float_little_endian_at(index * 4, vertex)
+        index = index + 1
+    }
+}
+```
+
+`ForeignBytes` never owns its memory: it frees nothing, and the memory is C's to give back through the library's own
+function. The count is the program's promise: a `ForeignBytes` over memory C has freed, or wider than what C handed
+out, reads and writes what is there, as C would.
 
 ## Calling back into Spite
 
@@ -384,8 +452,7 @@ arrives at `handle_message`. There is one `ForeignCallback` per such function at
 first is alive stops the program, since both would be the same C function.
 
 **A table of functions is filled by C.** A COM-style interface such as XAudio2's `IXAudio2VoiceCallback` is an
-object whose first word points at a table of functions. Spite cannot write memory at an address, so the table is
-built on the C side: the library exports a function that takes the `.address` of each `ForeignCallback` in the
+object whose first word points at a table of functions. The table is built on the C side: the library exports a function that takes the `.address` of each `ForeignCallback` in the
 interface's order (a declared `set_voice_started`, called with `started.address`) and keeps them in
 its own table. The functions are
 `'no_context'` functions of one singleton, which tells the voices apart by the object C passes back as a `Long`.
