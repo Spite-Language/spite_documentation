@@ -465,9 +465,10 @@ func Ranged() {
 ### Whether a function writes a parameter
 
 - **Proves**: `function_writes_parameter(...)` and `.is_mutated` fold.
-- **Rule**: a write is an attribute or item set, a call that writes, passing the parameter to a written parameter,
-  or storing it where a later write could reach it. Reassigning, copying plain values out and writing a singleton
-  are not writes. Handing it to a function value a call takes (`row.flags.each(show)`) writes it only when the
+- **Rule**: a write is an attribute or item set, a call that writes, or passing the parameter to a written parameter.
+  Storing it is not a write (`kept.append(row.counter)` does not write `row`), but a later write in the same
+  function through what holds it is (`kept[0].count = 1`), however many calls away. Reassigning, copying plain values
+  out and writing a singleton are not writes. Handing it to a function value a call takes (`row.flags.each(show)`) writes it only when the
   function handed in writes that parameter, so `each` with a function that only reads is not a write. Where the
   compiler cannot tell, the answer is true.
 - **Buys**: generic code skips a copy a callee never writes.
