@@ -1130,7 +1130,7 @@ var height = 2.5
 ```gdscript title=own_vector/geometry/meter.spite
 var console = Console()
 
-func Meter() {
+func measure() {
     var mine = Vector3()
     var theirs = Spite.Vector3(1.0, 2.0, 3.0)
     console.print(mine.height)
@@ -1139,7 +1139,8 @@ func Meter() {
 ```
 ```gdscript title=own_vector/own_vector.spite entry
 func OwnVector() {
-    var point = Geometry.Meter()
+    var meter = Geometry.Meter()
+    meter.measure()
 }
 ```
 ```output
