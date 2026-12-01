@@ -172,7 +172,8 @@ Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key i
 
 ## Opening a library
 
-- **The arguments are literals**, because the compiler reads them while compiling. The file is named exactly as
+- **The arguments are literals**, because the compiler reads them while compiling; the header may also read a
+  [`Build` setting](#a-header-path-may-read-a-build-setting). The file is named exactly as
   it is on disk, extension included: a name without one is an error.
 - **One instance per file and header.** `DynamicLibrary` follows the rule every singleton does
   ([classes_and_files.md](classes_and_files.md#one-instance-per-argument-values)): a singleton constructed
@@ -189,6 +190,26 @@ Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key i
   a symbol name is found when the class holding the library is first made, not on a rarely taken path.
 - **A foreign call goes through the attribute or variable holding the library**, so the compiler knows which
   table binds it.
+
+### A header path may read a `Build` setting
+
+A header usually lives where an SDK was installed, which differs from one machine to the next. So the header's text
+may read a field of [`Build`](programs.md#compile-time-settings-build), through an attribute of the same class that
+holds `Build()`, and nothing else:
+
+```gdscript
+var build = Build()
+var library = DynamicLibrary(
+    "vulkan-1.dll",
+    "{build.vulkan_sdk}/Include/vulkan/vulkan_core.h",
+    {"device_wait_idle": DynamicLibrary.FunctionDeclaration("vkDeviceWaitIdle", [DynamicLibrary.Argument("device", Long)], Integer)},
+)
+```
+
+with `var vulkan_sdk = ""` in the program's `build.spite`. The compiler reads the field while it compiles
+(`--vulkan_sdk=C:/VulkanSDK/1.4.357.0`, the `VULKAN_SDK` variable or a `.env` line, else its default), so the header
+is a path it knows like any literal one. A field given no value leaves the path without its folder, and that is the
+same as naming a header that is not there.
 
 That is the whole run-time cost: opening each library once, on first use, one lookup per called symbol, and per call
 one call through the address looked up when the library opened, with arguments passed as they are ([what crosses](#what-crosses)). There is no marshalling
