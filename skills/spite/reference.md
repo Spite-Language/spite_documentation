@@ -1065,9 +1065,11 @@ of the standard library or of a repository pinned to a commit is never rewritten
   binding nothing reads, even in a loaded package, and a binding inside a function (`'Build' is a singleton, bound
   here as a local`), except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
   binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
-  shares a singleton one of them writes. Singletons whose attributes make each other, even through an ordinary object
-  (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are an error naming the circle
-  (`singletons initialise each other in a circle`): bind one of them in the class that uses both instead. Ordinary
+  shares a singleton one of them writes. Singletons whose attributes bind each other, even through an ordinary object
+  (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are allowed while no default or
+  constructor on the circle reads the attribute that closes it (directly or through a function of its class); one that
+  reads is an error naming the circle (`singletons initialise each other in a circle`): read it later, or bind one of
+  them in the class that uses both. Ordinary
   objects whose defaults, or constructor lines before any `if`/`while`/`switch`/`return`/`fallback`/`crash`, make
   each other in a circle are an error too (`'Flow' makes 'Grid', which makes 'Flow': objects that make each other in a
   circle never finish being made, ...`): leave one `null` until it is set, make it under a condition, or hand it in
