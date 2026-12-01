@@ -665,8 +665,8 @@ the code, the way a class name is written for a `Spite.Class`:
 `greater_than` (`==`, `<` and `>`), each taking the class and answering a `Boolean`. It is broad, so a program's own
 number class fits it the way any class fits a `type`: a fixed-point or big-number class of a custom math library
 with those eight functions satisfies `Number`, and one missing `remainder` does not. A program names it here and
-cannot declare it, nor hold a value typed `Number`. `$value_type.is_number` is narrower: it asks whether a type is
-one of the library's number classes, the ones stored as machine numbers.
+cannot declare it, nor hold a value typed `Number`. It is the one number question: what a class can do, never how it
+is stored, so `$value_type.is_number` is an error naming `$value_type.satisfies_type(Number)`.
 
 The rule is the one the compiler checks every fit with ([values_and_types.md](values_and_types.md#what-fits-a-type)),
 numbers included: `Integer.satisfies_type(Textual)` is `true`, as `var shown: Textual = 5` compiles, and an enum
@@ -780,7 +780,8 @@ compares the class with the members that fit while running and narrows the value
 ### Whether two classes are copies of one generic class
 
 A generic class is no class until it is given its classes, so `glowing.class == Custom` is the error that `Custom`
-takes its classes: a comparison names one copy, `Custom<Glow>`. To match any copy, ask
+takes its classes, whose words name both ways on: write the copy with its diamond, `Custom<Glow>`, or check a `type`
+every copy fulfils. A comparison names one copy. To match any copy, ask
 `shares_same_generic_template`, which answers `true` when both classes are copies of the same generic class, whatever
 each was given, and `false` when either is not a copy of a generic class. The other class is written with its classes
 like any class, or read from another value. Asking whether the class fits a `type` the copies fulfil

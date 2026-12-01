@@ -185,6 +185,24 @@ and that form, which bounds a whole number, leaves a decimal unproven.
 telling you to write `var converted: Integer? = value` on the line above; in arithmetic the wider operand goes first
 ([below](#wider-arithmetic-goes-wider-operand-first)).
 
+### The casts between numbers
+
+Each of the ten number classes declares a cast from each of the other nine, in `common/` of the standard library:
+`func Tiny(from: Integer): Tiny?`, `func Integer(from: Tiny): Integer?`, `func Float(from: Double): Float?` and the
+rest. A number meeting another number class goes through that class's cast, as any value meeting any class does
+([below](#numbers-are-classes)), so a class that declared none would refuse it with the words every class uses. The
+compiler makes each cast the one machine conversion it stands for, never a call, so the casts have no body. What
+each answers:
+
+| Cast | Answer |
+|---|---|
+| a whole number into one that holds every value it can be (`Tiny` into `Integer`, `Byte` into `UnsignedShort`) | the same number; it has no `null` path, so it is one line |
+| a whole number into one that may not hold it (`Integer` into `Tiny`, `Tiny` into `Byte`) | the same number, or `null` outside the narrower range: `300` and `-129` into a `Tiny`, `-1` into a `Byte` |
+| a whole number into a `Float` or a `Double` | the nearest the decimal holds: exact up to 2^24 for a `Float` and 2^53 for a `Double` |
+| a `Float` into a `Double` | the same number |
+| a decimal into a whole number | the fraction lost toward zero (`3.75` is `3`, `-3.75` is `-3`, `-128.5` into a `Tiny` is `-128`), or `null` for `nan`, an infinity, and a whole part outside the range |
+| a `Double` into a `Float` | the nearest `Float`; `nan` and the infinities stay what they are, and a finite `Double` beyond the largest `Float` is `null` |
+
 ### Wider arithmetic goes wider operand first
 
 Arithmetic is done in the left side's type, and the right side is cast to it: `count * total` with an `Integer`
@@ -331,7 +349,8 @@ read, a class test on a number answers from its type while compiling: `count.cla
 `count.class == Float` is `false`, and a `count: Integer?` is an `Integer` when it is not null. In an `if` such a test
 is a condition decided while compiling, which the compiler removes, keeping the code it runs. A cast from one
 number type to another is written by assignment, `var half: Float = count`, or by passing the value where the
-other type is expected; it compiles to the one machine conversion, and there is no call form.
+other type is expected; it goes through the wanted class's cast ([above](#the-casts-between-numbers)), compiles to
+the one machine conversion, and there is no call form.
 
 The same rule casts between any two classes. Where a value meets a place that wants another class (an argument, a
 `return`, an assignment, a `var` with a written type), the compiler calls the wanted class's conversion from it, a
@@ -480,8 +499,8 @@ the functions its codegen value must have, listing only the operators and functi
 answering one fits. Every number class, `Tiny` to `Double`, has these functions, so it fits such a type the way any class
 fits a type, by having its members ([what fits a type](#what-fits-a-type)), and so does a program's own number
 class that has them, and `Boolean` fits none of them. The class is compiled once per number class it
-is given, so the values stay plain machine numbers and nothing is boxed. `$value_type.is_number` asks, while
-compiling, whether a type is a number class, which is how a walk over types tells numbers apart
+is given, so the values stay plain machine numbers and nothing is boxed. `$value_type.satisfies_type(Number)` asks,
+while compiling, whether a type answers a number's operators, which is how a walk over types tells numbers apart
 ([metaprogramming.md](metaprogramming.md#asking-what-a-generic-was-given)):
 
 ```gdscript title=number_type_doc/statistics.spite
@@ -518,7 +537,7 @@ func mean(values: List<$number_type>): Double {
 generic $value_type
 
 func kind(): String {
-    if $value_type.is_number {
+    if $value_type.satisfies_type(Number) {
         return "a number"
     }
     return "not a number"

@@ -944,8 +944,9 @@ A walk's `attribute.class` of an attribute that may be `null` is that `T?`, so i
 would fit it: `attribute.class.satisfies_type(Number)` is `false` for an `Integer?`. Bound to a union, the codegen value
 asks the union's question: `$value_type.satisfies_type(Named)` is true when every class the union may hold fits
 ([reflection.md](reflection.md#whether-a-union-satisfies-a-type)).
-`$value_type.is_number` asks whether it is one of the library's number classes, `Tiny` to `Double`;
-`$value_type.satisfies_type(Number)` also takes a program's own number class. Such a test always folds, in a `--development` build too,
+`$value_type.satisfies_type(Number)` asks whether it answers a number's operators, every number class `Tiny` to
+`Double` and a program's own; how a class is stored is never asked, so `$value_type.is_number` is an error that names
+`satisfies_type(Number)`. Such a test always folds, in a `--development` build too,
 because the branch it rules out would not compile.
 
 What the branch ruled out is not compiled at all, and neither is what only it reaches. Below, `Field<Integer>`
