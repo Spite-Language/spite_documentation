@@ -206,12 +206,12 @@ var side = 3
 var corners = 4
 ```
 ```gdscript title=walk_over_a_union_value/walk_over_a_union_value.spite entry
-var console = Console()
-
 union Shape {
     Circle
     Square
 }
+
+var console = Console()
 
 func WalkOverAUnionValue() {
     var square = Square()
