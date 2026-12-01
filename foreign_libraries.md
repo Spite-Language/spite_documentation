@@ -218,7 +218,7 @@ number-only `type`, whose own memory C writes and whose values come back; an add
 
 With a header as the second argument, a snake_case read is a constant: `user32.mouseeventf_leftdown` is
 `MOUSEEVENTF_LEFTDOWN`, an `Integer`. Without a header a library has functions and nothing else, and reading a
-constant is an error that says to name the header as `DynamicLibrary`'s second argument. A constant has to come from a header that is a file the compiler can read, named
+constant is an error that says to name the header as `DynamicLibrary`'s second argument. A C struct or type is never read on its library: `windows.PointPair`, a name in PascalCase, is an error that says to declare it as a Spite `type` with the struct's fields and pass that, as below. A constant has to come from a header that is a file the compiler can read, named
 by its path from the folder it runs in; a name like `"stdlib.h"` is enough to call functions through the system's
 prototypes, but reading a constant from it is an error that says so. A function that wants a struct's size, as
 `SendInput` does, is given `PointPair.size`: the bytes of the struct the call passes, a `Long` the compiler knows
