@@ -159,7 +159,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (`Binding<part>()`, `value.class == part` narrows). That proof is followed through the call: `closest(this, Camera)`,
   whose every non-`null` `return` is a local proven by `above.class == wanted`, answers a `Camera?` where it declares a
   `Piece?` (a `Camera` for a `Piece`), with no check at the call; one unproven `return`, or a class known only while
-  running, keeps the declared answer. A build reads only the files something names, packages' included, so a file
+  running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Debuggable>):
+  Console.Debuggable?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
+  `[4, 5]`), so write the function once for the widest type, never as a generic. A build reads only the files something names, packages' included, so a file
   nothing names is not checked by `--build` (`--check` reads and checks every file of the program and its packages), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Spite.Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class

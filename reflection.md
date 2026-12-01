@@ -1446,6 +1446,44 @@ What the call answers stays the declared class when one returned value is not pr
 `Piece?`, and `var found: Camera? = ...` is `a ClosestCamera.Piece? cannot be used where a ClosestCamera.Camera? is
 needed`. A write to the value between the comparison and its `return` (`above = above.parent`) takes the proof back.
 
+### An answer keeps what was proven
+
+The same holds for every copy a call makes. A function taking a union or a `type`, or a list of one, is copied for
+the types a call hands it ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)),
+and in the copy for a `List<Crate>` an item of the list is a `Crate`. So where every value the copy returns other than
+`null` is such a parameter or an item read from one with `[]` (and every one is the same class), the call answers that
+class, nullable as the function declares, and the caller does not narrow it again. A generic function is never
+needed for this: the function is written once, for the widest type it takes.
+
+```gdscript title=first_crate/first_crate.spite entry
+var console = Console()
+
+func FirstCrate() {
+    var crates = List<Crate>()
+    var first = Crate()
+    first.name = "first"
+    crates.append(first)
+    var picked: Crate? = first_item(crates)
+    crash picked
+    console.print(picked.name)
+    var numbers = [4, 5]
+    var number: Integer? = first_item(numbers)
+    crash number
+    console.print(number + 1)
+}
+
+func first_item(items: List<Console.Debuggable>): Console.Debuggable? {
+    return items[0]
+}
+```
+```gdscript title=first_crate/crate.spite
+var name = ""
+```
+```output
+first
+5
+```
+
 ### A test the compiler cannot decide
 
 A test on the walked class that is not decided while compiling (it reads what only the running program has, or calls

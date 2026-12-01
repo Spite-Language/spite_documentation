@@ -832,7 +832,10 @@ of the standard library or of a repository pinned to a commit is never rewritten
   written at the call (`closest(this, Camera)` with `wanted: Spite.Class`), `value.class == wanted` proves `value` a
   `Camera`, and when every non-`null` `return` is a local or parameter so proven (no write between), the call answers
   `Camera?` for a declared `Piece?` (`Camera` for `Piece`); otherwise, and for a class known only while running, the
-  declared answer ([reflection.md](../../reflection.md#a-class-compared-is-proven)). A member by name is `[]` and answers a `T?`
+  declared answer ([reflection.md](../../reflection.md#a-class-compared-is-proven)). A copy made per argument type keeps
+  what it proved the same way: in the copy for a `List<Crate>`, a returned `items[0]` or a returned retyped parameter
+  makes the call answer `Crate?` for a declared `Console.Debuggable?`, when every non-`null` return agrees
+  ([reflection.md](../../reflection.md#an-answer-keeps-what-was-proven)). A member by name is `[]` and answers a `T?`
   (`Runner.functions["run_each"]`); a selection is a member template (`Runner.functions.filter_name_ends_with("_each")`).
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the
