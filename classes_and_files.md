@@ -1144,7 +1144,7 @@ func OwnVector() {
 ```
 ```output
 2.5
-3.0
+3
 ```
 
 ---
