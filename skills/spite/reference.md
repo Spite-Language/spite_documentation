@@ -1152,8 +1152,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `if`). A child the file shows is a `List` or a `Boolean` is an error, and so is a tag
   setting `children=` and holding children; a list it cannot see does not fit a class or `type` element, the
   ordinary type error.
-- Text between tags is the `content` attribute, spaces collapsed: `<Label>{count} items</Label>` is
-  `label.content = "{count} items"`. No `{` or `<` in text.
+- A tag whose body is text and no tag gets one `String` child, spaces collapsed and trimmed: `<Label>{count} items</Label>`
+  is `label.children = ["{count} items"]`, so its `children` must take a `String` (`List<String>`), else an error naming
+  the tag. Text beside nested tags is still the `content` attribute. No `{` or `<` in text.
 - A lowercase tag `<health_bar filled={health} missing={missing} />` calls `health_bar(health, missing)` of the
   same file, attributes matched to parameters by name, so the parameters are the tag's props (`func weapon(grade:
   Integer)` is `<weapon grade={1} />`) and each value converts to its parameter's type as in the call written by hand

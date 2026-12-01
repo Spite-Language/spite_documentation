@@ -401,10 +401,19 @@ type 'Component': it has no function 'describe'`.
 
 ## Text between tags
 
-Text between tags, `<Text>Face</Text>`, is the `content` attribute: `text_4.content = "Face"`. Its spaces and line
-breaks are each one space, and a hole joins it: `<Text>{count} items</Text>` assigns `"{count} items"`. A class with no
-`content` attribute or setter makes it the ordinary assignment error. A `{` or `<` cannot be written in text; put
-such text in an attribute, `content="a < b"`.
+A body of text and no tag, `<Text>Face</Text>`, is one `String` child: the text is one text literal with its
+`{holes}` in it, and the tag's children are that one text, `text_4.children = ["Face"]`. Its spaces and line breaks
+are each one space and it is trimmed at both ends, so `<Label>{count} items</Label>` assigns `["{count} items"]`, and
+each hole follows the rules of any hole: it shows through its `to_string`, and a value with none is refused at its
+line. A body of `{expressions}` alone, with no text beside them, keeps the rule above: each is one child. The
+tag's `children` must take a `String`; one that does not is refused at the tag:
+
+```diagnostic
+'<View>' holds only text, which is one String child, and its 'children' holds 'Component', which a String does not fit: give 'View' children that take a String, or put the text in an attribute, as in 'content="..."'
+```
+
+Text beside nested tags is the `content` attribute, as before: the run of text between two tags is assigned to
+`content`. A `{` or `<` cannot be written in text; put such text in an attribute, `content="a < b"`.
 
 ## A lowercase tag calls a function
 
