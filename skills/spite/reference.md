@@ -660,6 +660,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `speeds.map_described()`, or walk a member that answers nothing.
 - `crash` and `fallback` take a condition and never a message: the report names the file and line and shows
   the values there. Never add a clause only to get text printed (`crash found or name == ""`).
+  A crash report's trail lists the fallbacks taken (`spite.fallback`) and, after a fixed-point loop a production
+  build runs as a worklist, a `spite.skipped` line for a round that left out passes whose inputs had not changed.
 - `Monster?` is a value that may be `null`. It must be narrowed before use: `if target { }` (with `else`),
   `fallback target`, `crash target`, `while target { }`, or `switch target { Monster: ... Null: ... }`. One
   `fallback a.b.c` narrows the whole path. `null` is the one instance of the library's `Null` singleton (a `T?` is a
@@ -1274,7 +1276,9 @@ with no limit on how many from one call site are unfinished at once (the room gr
 of them before the program ends. Write the IO plainly in the system's own class.
 `update.arguments[1].is_mutated` (with `var update = $system_type.functions["last_each"]` narrowed by `crash update`)
 is decided while compiling the same way: `true` when the function, or anything it calls, changes what its argument
-number 1 (from 0) is given or anything reached through it; an engine writes `crash not update.arguments[1].is_mutated`
+number 1 (from 0) is given or anything reached through it (handing it to `each(f)` or another function value
+counts only when `f` writes that parameter; storing it, as in `kept.append(row.counter)`, is not a change, but a
+write through what holds it later in the same function is); an engine writes `crash not update.arguments[1].is_mutated`
 to make a system that breaks its rule a compile error
 ([metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#asking-a-question-while-compiling)).
 `JsonWriter<T>()` made once, then `write(value): String`, writes JSON, and `JsonReader<T>()`, then
