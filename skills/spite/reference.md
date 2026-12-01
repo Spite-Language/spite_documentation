@@ -368,7 +368,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
 - `List<T>`: `[1, 2, 3]`, `append`, `prepend`, `insert`, `remove_at`, `remove(value)` (the first element `==` `value`; nothing happens when none is), `remove_last`, `remove_first`, `first`,
   `last` (both a `T?`, `null` on an empty list, like `[]`: `var first = names.first()` then `crash first`), `count`, `contains` (compares with `==`, so on a list of a class it asks the class's `equals`, the given one
   comparing attributes; to search by one member use `any(f)` or `find_by_<member>`; a list of texts or whole numbers only
-  appended to, searched and read gets a hash index from the compiler (a small one costs what a plain search costs), so `if not seen.contains(name) {
+  appended to, searched, compared with `==` and read gets a hash index from the compiler (a small one costs what a plain search costs), so `if not seen.contains(name) {
   seen.append(name) }` is how to write a set, never a `Dictionary` kept beside it), `index_of` (an `Integer?`, compared
   like `contains`), `is_empty`, `clear`, `reverse`,
   `join` (text, numbers, `Boolean` and enum values all join), never `add` or `pop`. `list[index]` is a `T?` (out of range gives nothing), and `crash names[index]` narrows it like a path,
