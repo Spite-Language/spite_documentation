@@ -624,8 +624,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   declared type, so it uses only what the `type` or union offers. A value known only while running (an item of a
   `List<Named>`) reaches the function as written, and writing a member through it needs every class that fits to
   hold the member's own type: `'CatKeeper' does not fit type 'Keeper': this program assigns 'pet' through the type,
-  which can store a Zoo.Named there, but attribute 'pet' is a Cat`. Library functions, a generic class's functions,
-  constructors and variadic parameters are compiled once, and a parameter the body assigns or copies into an untyped
+  which can store a Zoo.Named there, but attribute 'pet' is a Cat`. Library functions and a generic class's functions are copied
+  the same way; constructors, conversions, presets and variadic parameters are compiled once, and a parameter the body assigns or copies into an untyped
   local (`var current = node`) keeps its declared type in every copy. A copy calling a function already copied on
   the way to it with bigger types (a recursion that wraps its argument in a list) calls it as written, so copies end.
 - No value or constraint is typed `Number`. Write number code as a generic class that declares the `type` its codegen

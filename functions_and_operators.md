@@ -438,8 +438,9 @@ as the `type` itself and reaches the function as written. Writing a member throu
 that fits the `type` to hold the member's own type in that attribute: "'CatKeeper' does not fit type 'Keeper': this
 program assigns 'pet' through the type, which can store a Zoo.Named there, but attribute 'pet' is a Cat".
 
-The compiler copies the functions of the program's own classes; a function of the standard library, a generic
-class's function, a constructor and a parameter given a variadic list are compiled once, as written. A parameter the
+The compiler copies the functions of the program's own classes, of the standard library and of a generic class (in
+each copy per `$T`, per argument type); a constructor, a conversion, a preset and a parameter given a variadic list
+are still compiled once, as written. A parameter the
 body assigns, or copies into a local with no written type (`var current = node`), keeps its declared type in every
 copy, since the local may later hold any value of that type. A copy that calls a function already copied on the
 way to it with bigger types (a recursion that wraps its argument, `wrapped([value])`) calls that function as
