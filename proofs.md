@@ -697,7 +697,8 @@ none has a fallback beyond the error it gives.
   ([Style](style.md#nothing-unused)).
 - **A constructed object must be kept and used**: a construction written as a statement of its own is refused
   ([Classes and files](classes_and_files.md#a-constructed-object-is-kept-and-used)).
-- **Singletons that make each other in a circle** are an error; a circle closed only at run time halts naming it
+- **Singletons that make each other in a circle** are an error when one of them reads the other while it is made;
+  a circle closed only at run time halts naming it
   ([Singleton rules](classes_and_files.md#singletons)).
 - **Build settings are constants**: a flag's value has its field's type, an unknown flag is refused, and an `if`
   around a `load` is decided from `Build` fields and literals

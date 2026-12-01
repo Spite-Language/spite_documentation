@@ -159,6 +159,75 @@ into a kept list (`walked.append(...)`) is an item the compiler wrote no copy fo
 A `type` has no attributes to walk: with `$row_type` bound to a `type`, `$row_type.attributes` is an error, because
 a `type` only lists what a value must have. Walk a class, or read each member the type requires by its name.
 
+### A walker of another object
+
+The walker can be another object's function, written `object.function`: `hero.attributes.each(printer.show_text)`
+is compiled per attribute exactly like `each(show_text)` in `Printer` itself, and each copy runs on `printer`. So one
+helper class can hold a walker every class that needs it calls, instead of a copy of it in each. The object is a
+local, a parameter or an attribute, named directly.
+
+```gdscript title=walker_of_another_object/printer.spite
+var console = Console()
+
+func show_text(attribute: Spite.Attribute<String>) {
+    console.print(attribute.name, attribute.value)
+}
+```
+```gdscript title=walker_of_another_object/hero.spite
+var name = "ada"
+var title = "captain"
+var level = 3
+```
+```gdscript title=walker_of_another_object/walker_of_another_object.spite entry
+var printer = Printer()
+
+func WalkerOfAnotherObject() {
+    var hero = Hero()
+    hero.attributes.each(printer.show_text)
+}
+```
+```output
+name ada
+title captain
+```
+
+### A walk over a union value
+
+A value of a union walks the attributes of the member it holds: `shape.attributes.each(show_number)`, with `shape`
+a `Shape` that is a `Circle` or a `Square`, is compiled once per member, each copy over that member's attributes,
+and the one for the class the value holds when the program runs is the one that runs. A member none of whose
+attributes the walker takes adds nothing.
+
+```gdscript title=walk_over_a_union_value/circle.spite
+var radius = 2
+```
+```gdscript title=walk_over_a_union_value/square.spite
+var side = 3
+var corners = 4
+```
+```gdscript title=walk_over_a_union_value/walk_over_a_union_value.spite entry
+union Shape {
+    Circle
+    Square
+}
+
+var console = Console()
+
+func WalkOverAUnionValue() {
+    var square = Square()
+    var shape: Shape = square
+    shape.attributes.each(show_number)
+}
+
+func show_number(attribute: Spite.Attribute<Integer>) {
+    console.print(attribute.name, attribute.value)
+}
+```
+```output
+side 3
+corners 4
+```
+
 ### Asking a question while compiling
 
 Every question a reflection object answers is a get-only attribute, so asking one is reading it, and on a constant

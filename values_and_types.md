@@ -1264,6 +1264,36 @@ An attribute of a `type` may itself be a union, met by that union or one of its 
 function value is met by a function value with the same parameter types and answer. Anything else does not
 fit and the error names the attribute.
 
+### An object literal takes the class its place wants
+
+Where the place an object literal goes wants a class, the literal is an object of that class: `var point: Point =
+{ x: 1, y: 2 }` makes a `Point` with its constructor, which takes no arguments, then sets each field as
+`point.x = 1` would, through its setter when the class has one. The same holds for an argument and an answer. A
+field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`, and so is a class
+whose constructor takes arguments.
+
+```gdscript title=object_literal_takes_the_class/point.spite
+var x = 0
+var y = 0
+```
+```gdscript title=object_literal_takes_the_class/object_literal_takes_the_class.spite entry
+var console = Console()
+
+func ObjectLiteralTakesTheClass() {
+    var point: Point = {x: 1, y: 2}
+    var moved = shifted({x: 5, y: 6})
+    console.print(point.x, point.y, moved.x, moved.y)
+}
+
+func shifted(point: Point): Point {
+    point.x = point.x + 1
+    return point
+}
+```
+```output
+1 2 6 6
+```
+
 ### What fits a type
 
 One rule decides whether a class fits a `type`, wherever the compiler asks: a value given where the `type` is

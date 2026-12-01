@@ -577,7 +577,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   unknown name too) is reported at the member's line, and every union is checked, even in a generic class nothing makes.
 - A `type` declares a shape (`label: String` and `render: Spite.Function<Integer, String>`, one per line, with `Spite.Function<Nothing>` for no answer and never a call form `render(Integer): String`, which the compiler rewrites; a function of the class or an attribute holding such a function meets it, and `item.render(12)` calls either; a required function
   naming the *types* it takes and never the names) and accepts any class, or
-  object literal `{ label: "x" }`, with those attributes and functions, typed as the `type` says. One rule decides
+  object literal `{ label: "x" }`, with those attributes and functions, typed as the `type` says (where the place wants
+  a class instead, `var point: Point = { x: 1, y: 2 }` makes a `Point` and sets each field, through its setter if
+  any; its constructor must take no arguments). One rule decides
   every fit (a value given, a member's type, a `generic` constraint, `satisfies_type`): if the
   contract matches it fits, numbers included (`Integer` fits `type Textual { to_string: Spite.Function<String> }`),
   an enum fits a `type` asking only `to_string`, a union fits when each class does. To admit only some classes write
@@ -624,8 +626,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   declared type, so it uses only what the `type` or union offers. A value known only while running (an item of a
   `List<Named>`) reaches the function as written, and writing a member through it needs every class that fits to
   hold the member's own type: `'CatKeeper' does not fit type 'Keeper': this program assigns 'pet' through the type,
-  which can store a Zoo.Named there, but attribute 'pet' is a Cat`. Library functions, a generic class's functions,
-  constructors and variadic parameters are compiled once, and a parameter the body assigns or copies into an untyped
+  which can store a Zoo.Named there, but attribute 'pet' is a Cat`. Library functions and a generic class's functions are copied
+  the same way; constructors, conversions, presets and variadic parameters are compiled once, and a parameter the body assigns or copies into an untyped
   local (`var current = node`) keeps its declared type in every copy. A copy calling a function already copied on
   the way to it with bigger types (a recursion that wraps its argument in a list) calls it as written, so copies end.
 - No value or constraint is typed `Number`. Write number code as a generic class that declares the `type` its codegen
@@ -917,7 +919,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   hands its function what the parameter is typed: `troll.attributes.each(f)` gives a `Spite.Attribute<Integer>` parameter
   each bound attribute holding an `Integer` (a union or a `type` names several; none fitting is an error), and a
   `Spite.AttributeDeclaration` one every declaration, as `Monster.attributes.each(f)` does. A bare `Spite.Attribute` is
-  refused: no function takes an attribute of any value.
+  refused: no function takes an attribute of any value. The walker can be another object's function,
+  `troll.attributes.each(printer.show)` (compiled per attribute in `Printer`, run on `printer`), and a union value walks
+  the attributes of the member it holds (one copy per member, under a class test).
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
   `.arguments.count()`, `.reads` and `.writes` (the `Spite.AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.source_file`
@@ -1066,9 +1070,11 @@ of the standard library or of a repository pinned to a commit is never rewritten
   binding nothing reads, even in a loaded package, and a binding inside a function (`'Build' is a singleton, bound
   here as a local`), except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
   binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
-  shares a singleton one of them writes. Singletons whose attributes make each other, even through an ordinary object
-  (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are an error naming the circle
-  (`singletons initialise each other in a circle`): bind one of them in the class that uses both instead. Ordinary
+  shares a singleton one of them writes. Singletons whose attributes bind each other, even through an ordinary object
+  (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are allowed while no default or
+  constructor on the circle reads the attribute that closes it (directly or through a function of its class); one that
+  reads is an error naming the circle (`singletons initialise each other in a circle`): read it later, or bind one of
+  them in the class that uses both. Ordinary
   objects whose defaults, or constructor lines before any `if`/`while`/`switch`/`return`/`fallback`/`crash`, make
   each other in a circle are an error too (`'Flow' makes 'Grid', which makes 'Flow': objects that make each other in a
   circle never finish being made, ...`): leave one `null` until it is set, make it under a condition, or hand it in
@@ -1151,8 +1157,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `if`). A child the file shows is a `List` or a `Boolean` is an error, and so is a tag
   setting `children=` and holding children; a list it cannot see does not fit a class or `type` element, the
   ordinary type error.
-- Text between tags is the `content` attribute, spaces collapsed: `<Label>{count} items</Label>` is
-  `label.content = "{count} items"`. No `{` or `<` in text.
+- A tag whose body is text and no tag gets one `String` child, spaces collapsed and trimmed: `<Label>{count} items</Label>`
+  is `label.children = ["{count} items"]`, so its `children` must take a `String` (`List<String>`), else an error naming
+  the tag. Text beside nested tags is still the `content` attribute. No `{` or `<` in text.
 - A lowercase tag `<health_bar filled={health} missing={missing} />` calls `health_bar(health, missing)` of the
   same file, attributes matched to parameters by name, so the parameters are the tag's props (`func weapon(grade:
   Integer)` is `<weapon grade={1} />`) and each value converts to its parameter's type as in the call written by hand

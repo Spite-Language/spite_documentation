@@ -872,14 +872,19 @@ func SingletonInlineError() {
 'Build' is a singleton: bind it once beside the attributes, 'var build = Build()', and use 'build.target_operating_system'
 ```
 
-Singletons never wait for each other in a circle. When the attributes of singletons make one another, directly,
-through a generic singleton or through an ordinary object whose attributes bind one, the compiler cannot finish
-making any of them, and it says so at the attribute that begins the circle: `singleton 'World' binds 'Column<Entity>',
-which binds 'World': singletons initialise each other in a circle, so one of them has to reach the other some other
-way`. ("makes" replaces "binds" where the link is an ordinary object.) A circle only a constructor body closes is
-not followed at compile time; it halts the program when it runs, naming the singletons, as `spite: singleton
-'Registry' binds 'Catalog', which binds 'Registry': singletons initialise each other in a circle`; one singleton reaching itself reads `singleton 'Solo' binds
-'Solo'`. The fix is to bind one of them in the class that uses both, or to reach it some other way. A program that starts threads still
+Singletons may bind each other in a circle, `var grid = Grid()` in the singleton `Flow` and `var flow = Flow()` in the
+singleton `Grid`, as long as none of them reads the other while it is being made. Whichever is asked for first is
+made first; when its defaults reach the other, that one is made and binds the first as it is so far, and the first
+then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one. What
+counts as reading is any use of the attribute that closes the circle in a default or a constructor, directly or
+through a function of the class they call; a circle where one of them reads is refused at the attribute that begins
+it, since that read would see an object only half made: `singleton 'World' binds 'Column<Entity>', which binds
+'World': singletons initialise each other in a circle, so one of them has to reach the other some other way`.
+("makes" replaces "binds" where the link is an ordinary object.) Read the other later, in a function called once
+both are made. A circle only a constructor body closes is not followed at compile time; it halts the program when
+it runs, naming the singletons, as `spite: singleton 'Registry' binds 'Catalog', which binds 'Registry': singletons
+initialise each other in a circle`; one singleton reaching itself that way reads `singleton 'Solo' binds 'Solo'`. The
+fix is to bind one of them in the class that uses both, or to reach it some other way. A program that starts threads still
 makes a singleton once, whichever thread asks first.
 
 ## Classes are references
