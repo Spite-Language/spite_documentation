@@ -229,7 +229,7 @@ guard. `JsonWriter` does not write `null` in its place or a made-up number: it c
 attribute it was in, `Class.attribute`, with `[index]` or `["key"]` after it for a list element or a dictionary entry:
 
 ```text
-spite: the program stopped at spite_standard_library://common/json_writer.spite:115 in JsonWriter_of_Double.written_decimal, site fce94c28 (shown=inf, path=Order.prices["cup"])
+spite: the program stopped at spite_standard_library://common/spite/json_writer.spite:115 in JsonWriter_of_Double.written_decimal, site fce94c28 (shown=inf, path=Order.prices["cup"])
 ```
 
 Negative infinity is `-inf` and not-a-number `nan`, in a `Float` as in a `Double`. A program that wants `null` there
@@ -489,7 +489,7 @@ then, so each value costs what the literal case costs; the copy belongs to that 
 it came from afterwards changes nothing:
 
 ```gdscript
-var keys = Dictionary<Spite.AttributeDeclaration, String>()
+var keys = Dictionary<AttributeDeclaration, String>()
 var declarations = MeshRecord.attributes.values()
 var index = 0
 while index < declarations.count() {
@@ -591,7 +591,7 @@ All four are ordinary Spite, and reading them is the best way to learn the two m
   takes the declaration, since it writes every attribute whatever it holds:
 
 ```gdscript
-func write_attribute(attribute: Spite.AttributeDeclaration, shown: $value_type) {
+func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
     var name = attribute.name
     fallback not name.starts_with("_")
     fallback not attribute.class.is_singleton

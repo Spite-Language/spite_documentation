@@ -391,7 +391,7 @@ an attribute with no default, or what the standard library answers: those are na
 library answers is the type its signature gives, the same on every target, so a program that compiles on one
 target compiles on all. The same holds for a value that was never a `T?`: `crash` on any local that cannot be null,
 a copy of an attribute included, is "this value cannot be null here". A proven `Boolean?` is a condition, and a
-proven `Spite.Class` or function value is called, with nothing written.
+proven `Class` or function value is called, with nothing written.
 
 In a `--hot-reload` or `--repl` build only locals are proven, never attributes: a running object may still hold a
 null an older version of the program stored there, so `target` above is narrowed as usual in those builds. They are
@@ -1055,7 +1055,7 @@ A function that answers a value says something the caller must hear, so calling 
 the answer goes nowhere, is a compile error. The library answers what the outside world did (a write that did
 not land is `false`, a file that is not there is `null`) and leaves the decision to the program, which uses the
 answer: keeps it, passes it, returns it, compares it, or at least writes `fallback` to carry on without it or
-`crash` when its absence is a bug. One call may stand alone: `call.call()` of a `Spite.Call` known only at run
+`crash` when its absence is a bug. One call may stand alone: `call.call()` of a `Call` known only at run
 time, whose answer is `null` for a function that answers nothing
 ([reflection.md](reflection.md#a-call-built-before-it-runs)).
 
@@ -1223,7 +1223,7 @@ The `<path>` of a crash line, of a `spite.fallback` and `spite.frame` line, of a
 never says where the program sat on the disk when it was built. A file of the program is named from the program's
 folder, `crash_report/crash_report.spite`, a file of a package it `load`s from that package's folder,
 `json_tools/reader.spite`, and a file of the standard library by its place in the library,
-`spite_standard_library://common/list.spite` ([compiler.md](compiler.md#a-library-file-is-named-the-same-on-every-machine)).
+`spite_standard_library://common/spite/list.spite` ([compiler.md](compiler.md#a-library-file-is-named-the-same-on-every-machine)).
 So the same source builds to the same executable in any folder, and its reports name the same files on every machine.
 Errors while compiling still name the file where it is, so an editor can open it.
 

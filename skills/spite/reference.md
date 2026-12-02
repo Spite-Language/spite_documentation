@@ -30,7 +30,7 @@ spite --build                           build .spite/build/program.exe without r
 spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands), each with its line and why, linked relative to the report (absolute when on another drive)
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
 spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (a program class where its file sits, a class loaded from outside under its root's folder, the library's classes at the top)
-spite --player-count=2                  a field the program's build.spite declares (kebab-case)
+spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
 ```
 
 **Iterate on the running program, not by rebuilding**. Start it once with
@@ -49,7 +49,7 @@ refused, the program keeping all of its old code: end it and start it again. A `
 after reloads: what new code brings in is freed at exit. Use `--check` only for the errors
 or for a program that cannot stay running, and run the tests before calling the work done. Measure speed only on a
 production build (no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`): `--optimized` only sets
-`Build.optimized` and does not make the program faster. A field of the program's `build.spite` that no flag sets is
+`Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system` only
 sets `Build.target_operating_system`: the executable is always Windows x64. Every answer is one JSON line. The
 REPL is in [repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
@@ -61,13 +61,19 @@ which loads `common` itself, from the library built into the compiler's executab
 A flag naming no folder or a folder without `common` and the system's folder is an error. A `load` of the library in use
 (`load "../spite_standard_library/windows"`, from older programs) is removed with a `fixed:` line, and a `load` of
 another library is an error naming `--standard-library-path=` instead. Errors and crash reports name a library file
-`spite_standard_library://common/list.spite`, the same on every machine. `load` is for the program's own packages, and `game/`'s every sub folder is a
+`spite_standard_library://common/spite/list.spite`, the same on every machine. `load` is for the program's own packages, and `game/`'s every sub folder is a
 class whose own file is the one named like it (`game/engine/renderer/shader.spite` is `Engine.Renderer.Shader`, and
 `game/engine/physics/physics.spite` is the class `Engine.Physics` itself; a folder with no such file is an empty
 class, `Engine.Renderer()` makes an empty object). The entry class is the program's root: `game/game.spite` is
 `Game`, and the program's classes are nested in it (`Game.Engine.Renderer`, its `name_with_outer_classes`), written
-without the prefix since a bare name looks from the inside out; a root-level file or folder named like a library class
-or folder (`game/string.spite`, `game/spite/class.spite`) reopens the library's class. Every loaded folder is a root class
+without the prefix since a bare name looks from the inside out. Every class of the standard library is nested in `Spite`
+(`Spite.String`, `Spite.Class`, its `name_with_outer_classes` too), and `Spite` is reached last, so it is written
+`String` and `Class` where nothing nearer has the name (`Spite.Class` is rewritten to `Class` there, with a `fixed:`
+line) and `Spite.Color` where the program's own `Color` is nearer: the nearest class wins. A file or folder named like a
+library class is the program's own (`game/string.spite` is `Game.String`, `game/color/` is `Game.Color`); the
+library's class is reopened only from a `spite/` folder (`game/spite/string.spite`, `game/spite/class.spite`,
+`spite/build.spite`, `spite/environment.spite`), and a call the library's class lacks while a root file is named like
+it says to move that file to `spite/`. Every loaded folder is a root class
 named after it: `kal/kal.spite` is `Kal` and `kal/physics.spite` `Kal.Physics`, and a loaded `package/` without
 `package.spite` gets an implied plain class `Package`, so `package/engine/renderer.spite` is `Package.Engine.Renderer`,
 written `Engine.Renderer` where nothing nearer has `Engine`; a repository's source folder named like it (`framework/framework/ui/text_field.spite`, loaded as `framework`) is written and named `Framework.Ui.TextField`, in `name_with_outer_classes`, test names and errors too; the standard library's folders make no root class. Nesting is naming only: a nested class holds
@@ -75,31 +81,30 @@ no object of its outer class, reads none of its attributes, and privacy is uncha
 around it lends its names bare: in `framework/button.spite`, `Component` is `Framework.Component` and `Shade` the enum
 `framework/framework.spite` declares. A bare name looks in the class's own `enum`/`union`/`type`, then each outer
 class nearest first (its nested classes and declarations), then the whole program, then the library's root class
-`Spite`, which declares `Nothing` (no name of yours hides it) and holds the reflection classes (`Spite.Class`). A
+`Spite`, which declares `Nothing` (no name of yours hides it) and holds every class of the library (`Class`, `String`). A
 class holds one member per name: an `enum`, `union` or `type` named like a class nested in it is an error (`'Framework.Component'
 is both the enum 'Component' this class declares and the class of 'framework/component.spite': ... rename one of
 them`); case keeps attributes and functions apart from classes and types. `Framework.Framework.Component` is
 rewritten to `Framework.Component` with a `fixed:` line. A file and a folder of one
 name side by side (`engine/renderer.spite` beside `engine/renderer/`) is an error, since a dotted name means one
 thing. A class that hides another class visible from a class around it (`Physics.Plugin` beside a root
-`Plugin`) is an error naming both, and so is a class named like a standard-library class (`Geometry.Vector3` for `Vector3`; a nested library
-class such as `Spite.Function` is always written with its outer class, so a `Function` of your own is fine): use the
-library's class, reopening it to add what it lacks. Three or more classes in one folder whose names start with the
+`Plugin`) is an error naming both; a class named like a standard-library class is not (`Geometry.Vector3` beside the
+library's `Vector3` is fine, and hides it inside `Geometry`). Three or more classes in one folder whose names start with the
 same whole word (`HighBlock`, `HighFunction`, `HighValue`) are an error: move them into the folder `high/` and name
 them `Block`, `Function`, `Value` (only the program's own classes count, so `spite/function.spite` reopening
-`Spite.Function` is fine). `load "folder"` inside a function loads another package (it takes literal text: a
+`Function` is fine). `load "folder"` inside a function loads another package (it takes literal text: a
 folder path relative to the file, never absolute, or `repository@commit/folder` for a pinned repository; only its last
 folder, the root and its class, must be snake_case); a file at the same dotted path
 reopens the class: same-named functions, attributes and enums replace (an enum declared again is its whole new
-list of values), the rest are added; a replacing attribute keeps its type and a replacing function or constructor its exact signature, parameters (count, order, names, types) and answer, an error at the reopening's line even when nothing uses the class, naming a library class's declaration (`'_place_of' answers a Path where the class first declares it, at spite_standard_library://common/volume.spite:20, and this reopening makes it answer an Integer: a reopening replaces a function's body, never what it answers, so give the new function a name of its own`; a changed parameter is `'hit' takes (damage: Integer) where the class first declares it, and this reopening makes it take (damage: String): a reopening replaces a function's body, never what it takes, so give the new function a name of its own`, and for a constructor `... a reopening replaces a constructor's body, never what it takes, so build the class from another value with a conversion of its own, named 'Hero' with one parameter named 'from'`); a class that writes no constructor has the one the compiler makes, `Hero()`, so a reopening's `func Hero(starting_level: Integer)` changes it (`'Hero' takes nothing where the class first declares it, since its first file writes no constructor and the compiler makes 'Hero()', and this reopening makes it take (starting_level: Integer): ...`) and a written `func Hero()` replaces it; a conversion the class lacks (`func Hero(from: String): Hero?`) is new and may be added; a reopening may not name a local, parameter or attribute like any function of the class. A reopening of a reflection class (`Spite.Class`, `Spite.Function`, the other `Spite` classes describing the program) adds functions but cannot declare one the class has, by its library name or the name read (`get_is_singleton`, `is_singleton`, `name`): `'is_singleton' is a reflection function of Spite.Class, and reflection functions cannot be replaced`. A file of the program is a class of the program's root (`game/world.spite` is `Game.World`),
+list of values), the rest are added; a replacing attribute keeps its type and a replacing function or constructor its exact signature, parameters (count, order, names, types) and answer, an error at the reopening's line even when nothing uses the class, naming a library class's declaration (`'_place_of' answers a Path where the class first declares it, at spite_standard_library://common/spite/volume.spite:20, and this reopening makes it answer an Integer: a reopening replaces a function's body, never what it answers, so give the new function a name of its own`; a changed parameter is `'hit' takes (damage: Integer) where the class first declares it, and this reopening makes it take (damage: String): a reopening replaces a function's body, never what it takes, so give the new function a name of its own`, and for a constructor `... a reopening replaces a constructor's body, never what it takes, so build the class from another value with a conversion of its own, named 'Hero' with one parameter named 'from'`); a class that writes no constructor has the one the compiler makes, `Hero()`, so a reopening's `func Hero(starting_level: Integer)` changes it (`'Hero' takes nothing where the class first declares it, since its first file writes no constructor and the compiler makes 'Hero()', and this reopening makes it take (starting_level: Integer): ...`) and a written `func Hero()` replaces it; a conversion the class lacks (`func Hero(from: String): Hero?`) is new and may be added; a reopening may not name a local, parameter or attribute like any function of the class. A reopening of a reflection class (`Class`, `Function`, the other `Spite` classes describing the program) adds functions but cannot declare one the class has, by its library name or the name read (`get_is_singleton`, `is_singleton`, `name`): `'is_singleton' is a reflection function of Spite.Class, and reflection functions cannot be replaced`. A file of the program is a class of the program's root (`game/world.spite` is `Game.World`),
 never a reopening of a loaded folder's class, and a file directly in a loaded root is
 that root's own class (`mods/monster.spite` is `Mods.Monster`); a loaded folder reopens another root's class through
 a folder named like that root, `mods/game/monster.spite` for `Game.Monster` and `mods/package/monster.spite` for
 `Package.Monster`: put a replacement in a folder loaded after the one it replaces. Two `load`s of folders one inside the other are an error
 (load only the outer one). A `load` under an `if` must be decidable from `Build` fields and literals, and a `load`
 inside a `while` or `switch` is an error. A folder some file names in a `load` is a package of its own, never also a
-class of the folder around it. `Build` follows the same order: a loaded package may reopen it in its own `build.spite` and declare
-fields (read and set by flag like the program's), and where it and the program's `build.spite` declare one field the
+class of the folder around it. `Build` follows the same order: a loaded package may reopen it in its own `spite/build.spite` and declare
+fields (read and set by flag like the program's), and where it and the program's `spite/build.spite` declare one field the
 package's declaration stays, a flag setting it either way, so a package names its fields after itself
 (`assets_cooked`, never `production`). A repository pinned with
 `load "../engine@6c7dca9/core"` is the root class `Core`, and two commits of one repository are that one root: what
@@ -212,13 +217,13 @@ func is_alive(): Boolean {
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
   'amount' is never read: remove it, or name it '_amount' if the signature needs it`); a `_name` that is read is
   renamed `name` in the file, with a `fixed:` line. A walked class used only as a type argument (`Box<part>()`) is read. The parameters of an operator function, of a one-parameter
-  `set_<attribute>` and of a template over members need no `_`. An unread parameter of a function that replaces another by reopening is renamed `_name` for you (`fixed:`), since a replacing function keeps its parameters; the `_` does not count when the two are compared. A function nobody calls is never reported as unused, yet every build (`--check` too) compiles and checks it, outside a generic class, so a mistake in it is still an error. A file nothing names is not checked or formatted by `--build` or a run, in the program or a loaded package (a mistake in it waits until something names it), yet the `load`s it writes still apply, so the skip never changes what builds; `--check` reads, checks and formats every file of the program's folder and its packages, and a `--repl` session reads them all, and a reflection walk reads only the classes its next step keeps (`Part.nested_classes["Wheel"]`, `Spite.Class.instances["Wheel"]`, `[n]`, `first()` and `is_empty()` read no further than their answer; `count()`, `last()`, `map_names()`, `filter` and `each` read them all). A use inside a branch a codegen test rules out (`if $slot_type == Entity { ... }`) still counts, so
+  `set_<attribute>` and of a template over members need no `_`. An unread parameter of a function that replaces another by reopening is renamed `_name` for you (`fixed:`), since a replacing function keeps its parameters; the `_` does not count when the two are compared. A function nobody calls is never reported as unused, yet every build (`--check` too) compiles and checks it, outside a generic class, so a mistake in it is still an error. A file nothing names is not checked or formatted by `--build` or a run, in the program or a loaded package (a mistake in it waits until something names it), yet the `load`s it writes still apply, so the skip never changes what builds; `--check` reads, checks and formats every file of the program's folder and its packages, and a `--repl` session reads them all, and a reflection walk reads only the classes its next step keeps (`Part.nested_classes["Wheel"]`, `Class.instances["Wheel"]`, `[n]`, `first()` and `is_empty()` read no further than their answer; `count()`, `last()`, `map_names()`, `filter` and `each` read them all). A use inside a branch a codegen test rules out (`if $slot_type == Entity { ... }`) still counts, so
   a parameter only that branch reads is not unused in the other instantiations.
 - An attribute nothing reads is an error too (`the attribute 'world' is never read: remove it`). A private `_name` attribute is checked too.
   Assigning it is not reading it, and a read counts only for its own class: `tag.label` reads `Tag.label`, not
   the entry's `label`, in a function nobody calls too, and the standard library's `x.item_count` reads no program class's `item_count`. In a generic class's function nobody calls, `first.label` reads `label` only of the classes that template can reach: the classes its copies are made for (`Shelf<Box>`), the classes its file names, and the classes those hold or answer. A public attribute of a folder the program `load`s is not checked, since
   code the program does not load may read it, except a singleton binding (`var world = World()`), which is an
-  error unread anywhere: a class that needs the singleton binds it itself. A template over a `Spite.Attribute` counts only when it reads the value
+  error unread anywhere: a class that needs the singleton binds it itself. A template over a `Attribute` counts only when it reads the value
   (`x.attributes[attribute].value`). An attribute kept as a marker that a walk inspects through `attribute.name` or
   `attribute.class` is unused, so say what the marker means some other way. A function nobody calls still
   reads what it names, except one of the standard library's: `other.red` in an uncalled `Color.equals` reads no `red` of yours.
@@ -268,7 +273,7 @@ line is a change it made: two fixes in one statement are both made. It fixes:
 - a class of the file's own folder written through it, anywhere a name is written (a construction, a type, a
   generic argument, a member read, a tag): inside `sidebar/`, `Sidebar.Picker()` becomes `Picker()`,
   `Sidebar.Picker.Mode` becomes `Picker.Mode` and `<Sidebar.ClassPicker />` becomes `<ClassPicker />`; the path stays
-  when the class declares that plain name itself, for a standard-library class (`Spite.Function`) and for a class of
+  when the class declares that plain name itself, for a standard-library class (`Function`) and for a class of
   a folder around it (`Game.Picker` inside `game/sidebar/`);
 - a local or parameter name with one right spelling (camelCase, a doubled `_`, an abbreviation with one expansion, a
   read `_name`), and a keyword one letter off at the start of a line (`retrun`);
@@ -449,7 +454,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   Spite.Argument, rows: List<Integer>): argument.class` is `crash rows[argument.index]`, `var
   stored_row = rows[argument.index]`, `crash Column<argument.class>().values[stored_row]` and `return
   Column<argument.class>().values[stored_row]` (an `if` on `argument.class == Entity` may choose another
-  line, such as `return Entity(entity)`). The template's `Spite.Argument` parameter must be a word of its name (`made_argument(argument: ...)`), or
+  line, such as `return Entity(entity)`). The template's `Argument` parameter must be a word of its name (`made_argument(argument: ...)`), or
   it has no plural.
 - `null` is only for `T?`: `var target: Monster = null` is an error; write `var target: Monster? = null`
   for none yet, or `var target = Monster()` for a default. In a generic class write `var system = $system_type()`,
@@ -525,7 +530,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   element is a read-only attribute of its class (`get_double()`), collected in the plural with `map_doubles()`, and a value
   that needs more than the element is collected by a `while`. `map_` on a `Boolean` member (`map_is_alive()`)
   is an error naming `filter_`, `count_`, `any_` and `all_`. `Monster.is_alive` is no function value (a class is
-  its `Spite.Class` object, which has no `is_alive`): pass an instance's, `monster.is_alive`.
+  its `Class` object, which has no `is_alive`): pass an instance's, `monster.is_alive`.
   Two function values compare with `==` as the same function bound to equal owners (the owner's `==`, a number or a
   text by its value): `ada.heard == also_ada.heard` when `ada == also_ada`, never for two different functions; so
   `handlers.index_of(bob.heard)`, `contains` and `handlers.remove(bob.heard)` find and unsubscribe a handler in a
@@ -545,8 +550,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   in order, an ordinary list: `Course.values.each(list_course)` calls `list_course(course: Course)` once per value,
   unrolled while compiling (`$value_type.values` in a generic). Text becomes a value only as a `Course?`:
   `var course: Menu.Course? = name`; a conversion is never called by name.
-  An enum named as a value, or `value.class` on one of its values, is its `Spite.Enum` (`.owner`, and `.values`, its
-  `Spite.EnumValue` declarations by name, each with `.name` and `.number`).
+  An enum named as a value, or `value.class` on one of its values, is its `Enum` (`.owner`, and `.values`, its
+  `EnumValue` declarations by name, each with `.name` and `.number`).
   An enum, a union and a type are always declared inside a class: a file holding only one of its own name is an error. A value may be given a number with `=` on its line
   (`'admin' = 99`; the next unnumbered value counts on, the first from 0; two values with one number are an
   error), only where a C library, a file format or the network fixes the numbers.
@@ -575,7 +580,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   as a member, bare or `Shelf.Stored`, is refused at its line (`'Inner' cannot be a member of union 'Outer': a union
   lists classes directly, and 'Inner' is a union; list the classes of 'Inner' in 'Outer' themselves`). Every member mistake (an
   unknown name too) is reported at the member's line, and every union is checked, even in a generic class nothing makes.
-- A `type` declares a shape (`label: String` and `render: Spite.Function<Integer, String>`, one per line, with `Spite.Function<Nothing>` for no answer and never a call form `render(Integer): String`, which the compiler rewrites; a function of the class or an attribute holding such a function meets it, and `item.render(12)` calls either; a required function
+- A `type` declares a shape (`label: String` and `render: Spite.Function<Integer, String>`, one per line, with `Function<Nothing>` for no answer and never a call form `render(Integer): String`, which the compiler rewrites; a function of the class or an attribute holding such a function meets it, and `item.render(12)` calls either; a required function
   naming the *types* it takes and never the names) and accepts any class, or
   object literal `{ label: "x" }`, with those attributes and functions, typed as the `type` says (where the place wants
   a class instead, `var point: Point = { x: 1, y: 2 }` makes a `Point` and sets each field, through its setter if
@@ -609,8 +614,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `'union Hollow' lists no members, so no value of it can exist: list the classes it holds; only the language's own
   'Nothing' is declared empty`.
 - The library's reflection names what it holds too (no union only the compiler fills): `attribute.value` of a
-  `Spite.Attribute<Value>` is a `Value`, and what would answer a value of no nameable type is refused (an instance's
-  attributes listed as a value, arguments of a `Spite.Call` of a run-time declaration; `part()` of a run-time class
+  `Attribute<Value>` is a `Value`, and what would answer a value of no nameable type is refused (an instance's
+  attributes listed as a value, arguments of a `Call` of a run-time declaration; `part()` of a run-time class
   answers a `Console.Debuggable`). Printing or a
   hole on a value of a `type` goes through the compiler's `type Printable { to_string: Spite.Function<String> }`: a
   null one shows `null`, and a class without `to_string` is refused (`'Crate' does not fit type 'Printable': it has
@@ -813,7 +818,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   ([failure.md](https://github.com/Spite-Language/spite_documentation/blob/master/failure.md#a-fault-a-foreign-library-catches-itself)).
 - A test is a function named `test` or `test_...` that takes nothing and crashes when wrong, in a class of a
   folder of its own (the entry class's functions are not found). A test program loads the project and runs
-  `var tester = Test(Checks)` (a `Spite.Class`, the folder's; it runs the classes nested in it, then those nested in
+  `var tester = Test(Checks)` (a `Class`, the folder's; it runs the classes nested in it, then those nested in
   them, recursively) then `tester.run()`: each class is built with its constructor (the setup) and each test
   runs in a run of its own, printing `pass`/`fail` per test and a count, exiting 1 when any fails; `SPITE_TEST=<Class>.<test>`
   runs one ([testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)).
@@ -823,8 +828,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
 
 ## Metaprogramming
 
-- Every class is an instance of `Spite.Class`. A class's members are declarations (`Spite.FunctionDeclaration`,
-  `Spite.AttributeDeclaration`, no value); an instance's are bound (`Spite.Function`, and `Spite.Attribute<Value>` with a typed
+- Every class is an instance of `Class`. A class's members are declarations (`FunctionDeclaration`,
+  `AttributeDeclaration`, no value); an instance's are bound (`Function`, and `Attribute<Value>` with a typed
   `.value`, `.owner` only in a walk). Members are ordinary lists, so "for every attribute" is a walk:
   `Monster.attributes.each(describe)` with `func describe(attribute: Spite.AttributeDeclaration)`, unrolled while compiling into
   one call per attribute, each copy typed by its attribute (a function of another object handed a constant,
@@ -849,21 +854,21 @@ of the standard library or of a repository pinned to a commit is never rewritten
   test does.
   [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s or `String`'s `.attributes` is empty.
   The walked attribute is an object of its declared class, not text: its members fold, and used whole it is that
-  class's object (`Monster.attributes["health"]`, or the instance's `Spite.Attribute`), so a hole or a `String`
+  class's object (`Monster.attributes["health"]`, or the instance's `Attribute`), so a hole or a `String`
   parameter shows its name, a copy or a list keeps it, `.attributes`/`.functions` list its own, `"health" == attribute`
   compares its name, and `attribute[0]`, `+`, `<` or `attribute.upper_case()` is that class's
   error (`a Spite.AttributeDeclaration has no attribute or function 'upper_case'`), so write
   `attribute.name.upper_case()`. A template's attribute parameter and an attribute handed on to another function
   are the same object. Every template parameter is its declaration object when used whole: a function template's
   `phase` is `Mover.functions["update_each"]`, an attribute template's member that is a function
-  (`describe_urgent()` over `func urgent()`) is that `Spite.FunctionDeclaration`, and a member of a `type` or a
-  union is a `Spite.AttributeDeclaration` made for it (`.name`, `.index` among the type's members, `.class`);
+  (`describe_urgent()` over `func urgent()`) is that `FunctionDeclaration`, and a member of a `type` or a
+  union is a `AttributeDeclaration` made for it (`.name`, `.index` among the type's members, `.class`);
   `.name` is the text, and a function handed a walked attribute gets one copy per class (or type or union) and attribute;
   a function declaration or argument a template hands on gets a copy for that template's member, and an argument
   template one copy per function it fills, so two classes sharing a member name never share a copy. A template that would make a function
   the class already has is an error.
 - A **template** is a function with a parameter that is a word of its name, typed by what it ranges over:
-  `Spite.AttributeDeclaration`, `Spite.FunctionDeclaration` or `Spite.Argument` (the class is never written on the type:
+  `AttributeDeclaration`, `FunctionDeclaration` or `Argument` (the class is never written on the type:
   the body says it). `func show_attribute(attribute: Spite.AttributeDeclaration, label:
   Label)` answers `show_text(label)` and `show_copies(label)`, reading the member as
   `label.attributes[attribute].value` (`label[attribute]` is `label.get_at(attribute)`, as every `[ ]` is; a member that is a function taking nothing is called); the class walked is the class of
@@ -881,11 +886,11 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `system.update_each(made_arguments(start))`, once for each argument of `update_each`. A plain walker over arguments
   may leave the word out of its name (`describe_taken`), but then it is no template: the plural of
   `streamed_row(argument: Spite.Argument, ...)` is refused, naming `streamed_argument` to write. Another name with the hole
-  word is filled: in the copy for `update_all`, `system.phase_each(...)` calls `update_each`, refused when the class has none, and refused as naming two functions when the class also has a `phase_each` of its own (rename it or the parameter). `Spite.Attribute` and `Spite.Function` (bound to an object, with
+  word is filled: in the copy for `update_all`, `system.phase_each(...)` calls `update_each`, refused when the class has none, and refused as naming two functions when the class also has a `phase_each` of its own (rename it or the parameter). `Attribute` and `Function` (bound to an object, with
   `declaration`, `value`, `owner`) make no template. A folder or an enum is walked as plain code, unrolled while
   compiling: `Shop.nested_classes.each(make)` with `make(part: Spite.Class)`, `Phase.values.each(run)` with `run(phase: Phase)`.
-  So are `Spite.Class.instances.each(bind)` (one copy per class of the program, so a library finds an application's
-  components with `if part.has_function("render") { Binding<part>() }` and no registration line, wherever it is reached, a test's helper included; a run-time `Spite.Call` of such a walker halts;
+  So are `Class.instances.each(bind)` (one copy per class of the program, so a library finds an application's
+  components with `if part.has_function("render") { Binding<part>() }` and no registration line, wherever it is reached, a test's helper included; a run-time `Call` of such a walker halts;
   folders' classes are listed too, so `folder.nested_classes.each(bind)` inside a copy folds per nested class).
   A walk written with a folder class's dotted name, `System.nested_classes.each(walker)`, also walks every other
   folder class whose dotted name ends in `.System`.
@@ -893,7 +898,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `window.register_classes(Theme)` folds the walk inside. In a copy, `part` is a type, `part()` makes one, and
   `value.class == part` narrows `value` (`value.render()`). A walked declaration handed to another function,
   `describe(attribute, "x")`, makes that function's copy for it. A filter over such a list runs at run time.
-  A `Spite.Class` known only at run time, called with no arguments (`part()`, an attribute `kind()`, `thing.class()`,
+  A `Class` known only at run time, called with no arguments (`part()`, an attribute `kind()`, `thing.class()`,
   `argument.class()`), makes an object of it, a `Console.Debuggable` (the type every class fits); a walk over classes
   makes the walked class itself.
 - A call built before it runs: `var call = Spite.Call(MoveSystem.functions["run_each"], system)` (a declaration named
@@ -911,25 +916,25 @@ of the standard library or of a repository pinned to a commit is never rewritten
   Spite.AttributeDeclaration>`, an object's answer `Spite.Attribute<Value>` (`.value`, `.declaration`) by a name written in the code, a declaration
   or a walk, and a literal key naming no such attribute is a compile error, on a class and an instance alike; an
   object's attributes listed as a value (`var attributes = held.attributes`, `.keys()`, a run-time name) are refused.
-  `troll.attributes[health]` with a declaration (`var health = Monster.attributes["health"]`, never reassigned) always answers troll's `Spite.Attribute<Integer>`: read `.value` for the field, which has the field's own type (`troll.attributes[health].value` is an `Integer`, a plain read of `troll.health`), as does `.value` off a literal name the class declares and off a `Spite.Attribute` kept in a `var` given once from either (`var bound = troll.attributes[health]`, the field as it was when kept). Another class's
+  `troll.attributes[health]` with a declaration (`var health = Monster.attributes["health"]`, never reassigned) always answers troll's `Attribute<Integer>`: read `.value` for the field, which has the field's own type (`troll.attributes[health].value` is an `Integer`, a plain read of `troll.health`), as does `.value` off a literal name the class declares and off a `Attribute` kept in a `var` given once from either (`var bound = troll.attributes[health]`, the field as it was when kept). Another class's
   declaration is a compile error naming both classes, and one the compiler cannot tie to a class is refused, as is a
   run-time name: walk the attributes instead. Inside its own class an instance is indexed bare,
   `attributes[health]` (never `this.attributes[...]`), under the same checks. A walk or a template means the same:
-  `x.attributes[attribute]` is x's `Spite.Attribute`, and `x.attributes[attribute].value` reads and writes the
+  `x.attributes[attribute]` is x's `Attribute`, and `x.attributes[attribute].value` reads and writes the
   field (`copy.attributes[attribute].value = price.attributes[attribute].value`), compiled as a plain read or write of
   it; only the walked declaration does that, and any other key in the copy is indexed as anywhere else; `copy.attributes[attribute] = ...` is a compile error, since an instance's attributes are never replaced. A walk
-  hands its function what the parameter is typed: `troll.attributes.each(f)` gives a `Spite.Attribute<Integer>` parameter
+  hands its function what the parameter is typed: `troll.attributes.each(f)` gives a `Attribute<Integer>` parameter
   each bound attribute holding an `Integer` (a union or a `type` names several; none fitting is an error), and a
-  `Spite.AttributeDeclaration` one every declaration, as `Monster.attributes.each(f)` does. A bare `Spite.Attribute` is
+  `AttributeDeclaration` one every declaration, as `Monster.attributes.each(f)` does. A bare `Attribute` is
   refused: no function takes an attribute of any value. The walker can be another object's function,
   `troll.attributes.each(printer.show)` (compiled per attribute in `Printer`, run on `printer`), and a union value walks
   the attributes of the member it holds (one copy per member, under a class test).
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
-  `.arguments.count()`, `.reads` and `.writes` (the `Spite.AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.source_file`
+  `.arguments.count()`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.source_file`
   (the `File` a function or an attribute is written in); `Loader.is_stateful`,
-  `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Spite.Class` (`Integer?` too), a `Spite.Union` (a union, and `Nothing`, the
-  empty union, for a function that answers nothing, never `null`) or a `Spite.Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
+  `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
+  empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
   `Dictionary<String, Spite.Class>` of its `generic` lines by name without the `$`
   (`numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer`); there is no `.element_type` on a class. [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md)
 - In a generic class, `if $value_type == List { }` (also `Dictionary`, `Null` for any `T?`, `Enum` for any enum,
@@ -938,13 +943,13 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `attribute.class == Named`, are rewritten to it with a `fixed:` line, or refused where no rewrite fits); a class
   compared with a codegen value stays `==` (`value.class == $item_type`). A union answers too:
   `Pet.satisfies_type(Named)`, `Shop.unions["Pet"].satisfies_type(Named)` and `$value_type.satisfies_type(Named)`
-  bound to `Pet` are true when every class of the union fits, folded while compiling; a `Spite.Union` known only at
+  bound to `Pet` are true when every class of the union fits, folded while compiling; a `Union` known only at
   run time (a walk's parameter) is refused. A value held as such a union reads the type's members already
   (`pet.name`), and `pet.class.satisfies_type(Named)` folds to `true`. It is
   tested the same way (`else if $value_type.element_type == Float`) in any branch of a chain. Only
   what the taken branch reaches is compiled (helper functions, and the code after a chain whose branch returns),
   so keep one generic class with a helper per kind, not one class per kind.
-- Names, classes and counts over known classes fold (`Part.name`, `Part.nested_classes.count()`, `Part.Axle.attributes.count()`, `Part.nested_classes.map_names().contains("X")`, `Part.nested_classes.first()`, `Part.nested_classes[0]`, `Part.nested_classes["X"]`, `folder.name_with_outer_classes.starts_with("Y.")`, `Part.Axle.outer_class`, `Spite.Class.instances.each(check)`), so a `crash` on them is decided. An item that is not there (`Part.nested_classes["Nope"]`, `[n]` past the end) is read at run time. A class object is a fixed object of the executable, so reading one (`Monster`, `value.class`) allocates nothing, unless a `drop()` at exit can reach it or the build keeps everything. A class object an attribute holds folds the same when only its class's defaults give it (`var held: Spite.Class = Monster`, never assigned again: `keeper.held.name`). A name over a class's `.functions` or `.attributes` does not fold, unless it is in a `var` read only by an `if` and a `Spite.Call`: `Part.Axle.functions["spun"]` reads its class's table at run time (a `T?`, narrow it) and `Part.Axle.attributes["turns"]` too (already a `T`); only a missing name folds, a function to `null` (its `if` keeps one branch), an attribute to a compile error.
+- Names, classes and counts over known classes fold (`Part.name`, `Part.nested_classes.count()`, `Part.Axle.attributes.count()`, `Part.nested_classes.map_names().contains("X")`, `Part.nested_classes.first()`, `Part.nested_classes[0]`, `Part.nested_classes["X"]`, `folder.name_with_outer_classes.starts_with("Y.")`, `Part.Axle.outer_class`, `Class.instances.each(check)`), so a `crash` on them is decided. An item that is not there (`Part.nested_classes["Nope"]`, `[n]` past the end) is read at run time. A class object is a fixed object of the executable, so reading one (`Monster`, `value.class`) allocates nothing, unless a `drop()` at exit can reach it or the build keeps everything. A class object an attribute holds folds the same when only its class's defaults give it (`var held: Spite.Class = Monster`, never assigned again: `keeper.held.name`). A name over a class's `.functions` or `.attributes` does not fold, unless it is in a `var` read only by an `if` and a `Call`: `Part.Axle.functions["spun"]` reads its class's table at run time (a `T?`, narrow it) and `Part.Axle.attributes["turns"]` too (already a `T`); only a missing name folds, a function to `null` (its `if` keeps one branch), an attribute to a compile error.
 - `fallback`/`crash` on such a condition folds too. A `crash` that folds to false refuses the build
   (`'crash ...' always halts: its condition is decided while compiling and is false`, naming the instance, as
   `Slot<List<String>>`) when the function reaches it every time it runs and the program reaches the function; one
@@ -1017,7 +1022,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `Game.Job` outside, plain `Job` inside `game/`; `Game.Job` when only `game/player.spite` declares `Job` is an error
   naming `Game.Player.Job`. One value per `generic` line, at the top of the file
   after any `singleton` line: `generic $a, $b`, a `generics` list and a `generic` line inside a function are errors.
-- Settings: reopen `Environment` in the program's `environment.spite` with one `var` per setting and a literal
+- Settings: reopen `Environment` in the program's `spite/environment.spite` with one `var` per setting and a literal
   default (`var serve = false`), then bind `var environment = Environment()` and read `environment.serve`. The
   value comes from `--serve=true` (or bare `--serve` for a `Boolean`) on the executable's command line,
   kebab-case like the compiler's flags (`game.exe --player-name=x` sets `environment.player_name`; `spite` itself
@@ -1026,17 +1031,17 @@ of the standard library or of a repository pinned to a commit is never rewritten
   default. A value not of the setting's type stops the program with an error naming the setting and exit code 1.
   A setting named like a `Build` field is a compile error naming both. A program given any argument makes
   `Environment()` before its entry starts, so an undeclared flag is refused even where nothing else makes it.
-  In a `--hot-reload` build, a save of `environment.spite` that gives a setting a new default reads every setting
+  In a `--hot-reload` build, a save of `spite/environment.spite` that gives a setting a new default reads every setting
   again the same way (the command line it started with, the environment, a loaded `.env`, the new default).
-- Build settings: reopen `Build` in `build.spite` the same way. A `Build` field is decided when compiling (`spite --serve=true`, else the `SERVE` variable, else a `SERVE=` line of the `.env` file in the folder built, else its default) and is a constant in the program, so `if build.serve { }`
+- Build settings: reopen `Build` in `spite/build.spite` the same way. A `Build` field is decided when compiling (`spite --serve=true`, else the `SERVE` variable, else a `SERVE=` line of the `.env` file in the folder built, else its default) and is a constant in the program, so `if build.serve { }`
   keeps only one branch; in a `--hot-reload` build the program's own reads of a field are made while it runs, and
   the standard library's stay constants. The compiler's own options (`optimized`, `debug_memory`, `check`, `build`, ...) and
-  `build.target_operating_system` are `Build` fields too; `target_operating_system`, `operating_system` and `program` cannot be declared in a program's or a package's `build.spite` (the target is the flag's, the others the compiler's). A package's own `build.spite` adds fields the same way. A flag is kebab-case (`--debug-memory`) and sets the
+  `build.target_operating_system` are `Build` fields too; `target_operating_system`, `operating_system` and `program` cannot be declared in a program's or a package's `spite/build.spite` (the target is the flag's, the others the compiler's). A package's own `spite/build.spite` adds fields the same way. A flag is kebab-case (`--debug-memory`) and sets the
   snake_case field; an unknown flag is an error. A `Build` default may be arithmetic on literals or another field
   (`var attempts: Integer = retries`); the compiler's own options take only a literal. There is no `format` option: every compile formats.
-- Reflection: `value.class` (a `Spite.Class`: `.name` (always the short name, however the class was reached; `.name_with_outer_classes` is the dotted one, on `Spite.Enum`, `Spite.Union` and `Spite.Type` too), `.outer_class` (a `Spite.Class?`, the folder's class it sits in, `null` at a program's root; narrow it before
+- Reflection: `value.class` (a `Class`: `.name` (always the short name, however the class was reached; `.name_with_outer_classes` is the dotted one, on `Enum`, `Union` and `Type` too), `.outer_class` (a `Class?`, the folder's class it sits in, `null` at a program's root; narrow it before
   reading its members: `fallback value.class.outer_class.outer_class` narrows the path itself and its prefixes for the rest of
-  the block), `.nested_classes` (a `List<Spite.Class>`: the folder's files' classes, its own file left out, then its
+  the block), `.nested_classes` (a `List<Class>`: the folder's files' classes, its own file left out, then its
   sub-folders' classes; empty for a file's class), `.source_directories`, `.functions` (empty for the entry class, which is never made twice), and `.enums`, `.unions` (each with `.members`) and `.types`, all keyed by name),
   `value.attributes`
   (`.name`, `.class`, `.value`: the value itself, a value the compiler fills with the classes that reach it, whose text is `.value.to_string()`; narrowed by `if found.value.class == Integer`, it is that number, and its `to_string()` answers the number's own; `attribute.value = given`,
@@ -1054,14 +1059,14 @@ of the standard library or of a repository pinned to a commit is never rewritten
   that is neither nullable nor a number; a program built with a prompt or hot reload); a value written into an attribute read only at run time joins the classes the compiler fills there, so printing it needs `to_string` only of the classes written there; private attributes are neither listed nor written), `value.functions` (`.name`, `.declaration` with its `.arguments` and `.returns`, `call_function()` for
   functions that take nothing, a returned value dropped; on one that takes arguments it halts), a function named without calling it (`shouter.shout`, a
   `Spite.Function<String, String>` bound to `shouter`, called as `change(text)`; a nullable one held in an attribute is narrowed through its path like any value: `fallback button.on_press` then `button.on_press()`), and
-  `Spite.Class.instances` (every class of the program and the packages it loads, from beside its folder too, not the standard library's; a generic class as each copy its code writes with named classes, `Custom<Glow>` reached or not and `Custom<$T>` inside another copy, with `.name` `Custom<Glow>` (its key: `instances["Custom<Glow>"]`; the generic `Custom` is no key, `instances["Custom"]` is `null`, and `var held: Spite.Class = Custom` is refused as taking its classes), `.name_with_outer_classes` with the outer classes too and `.generics` its classes, and made at run time like any class (`found()`); not an inferred copy nor one a walk makes), keyed by name (`Nothing.members` is empty). `class`, bare inside a class's function, is the class
+  `Class.instances` (every class of the program and the packages it loads, from beside its folder too, not the standard library's; a generic class as each copy its code writes with named classes, `Custom<Glow>` reached or not and `Custom<$T>` inside another copy, with `.name` `Custom<Glow>` (its key: `instances["Custom<Glow>"]`; the generic `Custom` is no key, `instances["Custom"]` is `null`, and `var held: Spite.Class = Custom` is refused as taking its classes), `.name_with_outer_classes` with the outer classes too and `.generics` its classes, and made at run time like any class (`found()`); not an inferred copy nor one a walk makes), keyed by name (`Nothing.members` is empty). `class`, bare inside a class's function, is the class
   of the instance it answers on, and a class name reads its own class object: `Monster.name` is `"Monster"`.
-  A bound `Spite.Function` answers only `.name`, `.owner`, `.declaration` and `call_function()`: ask `.arguments`,
-  `.returns`, `.reads` and the rest of `function.declaration` (`a Spite.Function has no 'returns' of its own`). A function value is a `Spite.Function` and fits any `type` whose members it has (`Shown`): read only at
-  run time (a `Spite.Function<Nothing>?` attribute through `fresh.attributes`) it answers the same declaration, name and
+  A bound `Function` answers only `.name`, `.owner`, `.declaration` and `call_function()`: ask `.arguments`,
+  `.returns`, `.reads` and the rest of `function.declaration` (`a Spite.Function has no 'returns' of its own`). A function value is a `Function` and fits any `type` whose members it has (`Shown`): read only at
+  run time (a `Function<Nothing>?` attribute through `fresh.attributes`) it answers the same declaration, name and
   owner as where it was named: `.name` is always its declaration's name. A walk
-  over `Monster.attributes` hands `Spite.AttributeDeclaration`s and a walk over `troll.attributes` hands
-  `Spite.Attribute`s; a parameter of the other kind is an error. A declaration answers `.owner_class`, the class that
+  over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
+  `Attribute`s; a parameter of the other kind is an error. A declaration answers `.owner_class`, the class that
   declares the attribute (`Shelf<Box>` for a generic copy), beside `.class`, the class it holds; a bound attribute
   answers it through `.declaration.owner_class`. An object literal's `.class` is `Object`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
@@ -1325,7 +1330,7 @@ IANA identifier. Text reads ISO 8601 through each type's conversion (`var read: 
 `Date?`, `Duration?`, ...) and `to_string()` writes it. `Date(2023, 2, 29)` halts, so read outside text
 with `var read: Date? = text`, which answers `null`, as a leap second and a bracketed zone that disagrees with the offset
 do ([time.md](https://github.com/Spite-Language/spite_documentation/blob/master/time.md)).
-`DynamicLibrary("ucrtbase.dll", "", {"length_of": DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)})` opens a native library (file, header `""` when none, and the functions it declares; one instance per file and header, a singleton like any other). The `DynamicLibrary` namespace mirrors `Spite`: a `DynamicLibrary.FunctionDeclaration(symbol, arguments, returns)` per Spite name, each `DynamicLibrary.Argument(name, class)`, and `DynamicLibrary.Call(declaration)` filled by name (each value taken when filled, as for a `Spite.Call`) and run: `var call = DynamicLibrary.Call(c_runtime.functions["length_of"])`, `call.arguments["text"] = text`, `var length = call.call()`. The compiler reads the declarations while compiling, so each call is one call through the address looked up when the library opened. An answer is C's: `Long` for a 64-bit integer or a pointer, `Double`/`Float`, `String` for a `const char*` copied, `Nothing` for `void` or one never read (a declared answer must be used); reading an answer the header declares `void` is a compile error. `c_runtime.strlen(...)` by its C name is a compile error whose words write the entry. A key is named by one rule: the symbol in snake_case without a Windows `W`/`A` suffix, the library's prefix or a leading `get`, abbreviations written out (`GetCurrentDirectoryW` is `current_directory`); the C symbol appears only in its declaration. The standard library's
+`DynamicLibrary("ucrtbase.dll", "", {"length_of": DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)})` opens a native library (file, header `""` when none, and the functions it declares; one instance per file and header, a singleton like any other). The `DynamicLibrary` namespace mirrors `Spite`: a `DynamicLibrary.FunctionDeclaration(symbol, arguments, returns)` per Spite name, each `DynamicLibrary.Argument(name, class)`, and `DynamicLibrary.Call(declaration)` filled by name (each value taken when filled, as for a `Call`) and run: `var call = DynamicLibrary.Call(c_runtime.functions["length_of"])`, `call.arguments["text"] = text`, `var length = call.call()`. The compiler reads the declarations while compiling, so each call is one call through the address looked up when the library opened. An answer is C's: `Long` for a 64-bit integer or a pointer, `Double`/`Float`, `String` for a `const char*` copied, `Nothing` for `void` or one never read (a declared answer must be used); reading an answer the header declares `void` is a compile error. `c_runtime.strlen(...)` by its C name is a compile error whose words write the entry. A key is named by one rule: the symbol in snake_case without a Windows `W`/`A` suffix, the library's prefix or a leading `get`, abbreviations written out (`GetCurrentDirectoryW` is `current_directory`); the C symbol appears only in its declaration. The standard library's
 `windows/`, `linux/` and `mac/` folders reopen the classes each system changes (docs/foreign_libraries.md).
 C calls back into Spite without any C written: a function value given as a foreign call's argument is a C function
 pointer for that call only (`call.arguments["compare"] = ascending` for a `qsort` declared with a `Spite.Function<Long, Long, Integer>` argument); a function C keeps or calls from its
@@ -1366,9 +1371,9 @@ for 16-bit floats. A number's raw bits are `Float.bits(): UnsignedInteger` and `
 other signedness is `bits_as_unsigned()` on a signed number and `bits_as_signed()` on an unsigned one (storing a
 signed number in an unsigned type is a narrowing: refused unless proven, `null` in a `T?` for a negative one); they cost nothing (a C union), so use them rather than writing a value
 into memory to read its bytes.
-Every class here, the numbers and `List` included, is a Spite file in `common/`, and a program's own file of the
-same name reopens it: `list.spite` adds a member template (`dictionary.spite` one over a dictionary's values,
-`member: Spite.AttributeDeclaration`, read on a `$value_type`), `integer.spite` a function on every `Integer`.
+Every class here, the numbers and `List` included, is a Spite file in `common/spite/`, and a program's file of the
+same name in its `spite/` folder reopens it: `spite/list.spite` adds a member template (`dictionary.spite` one over a dictionary's values,
+`member: AttributeDeclaration`, read on a `$value_type`), `spite/integer.spite` a function on every `Integer`.
 
 A statement is one line: anything after it on the same line (after a `return` value, a call, or the `}` that
 closes an `if`, `while` or `switch`) is a parse error (`'attribute' is left over after the end of the statement`),

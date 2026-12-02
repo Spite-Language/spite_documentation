@@ -36,7 +36,7 @@ func Battle() {
     show_health(troll)
 }
 
-func show_attribute(attribute: Spite.AttributeDeclaration, monster: Monster) {
+func show_attribute(attribute: AttributeDeclaration, monster: Monster) {
     console.print(attribute.name, "=", monster.attributes[attribute].value)
 }
 ```
@@ -49,7 +49,7 @@ health = 30
 Nobody wrote `filter_alive` or `sum_health`. `List` has templates, `filter_<member>()` and `sum_<member>()`, and the
 compiler writes the two this program calls for `Monster`, then fuses the chain into one loop with no list in between.
 `show_name` and `show_health` are the same idea turned on your own code: `show_attribute` takes a
-`Spite.AttributeDeclaration`, so naming an attribute in its place makes the compiler write a typed function for it,
+`AttributeDeclaration`, so naming an attribute in its place makes the compiler write a typed function for it,
 one for `name` and one for `health`. `monsters.last()` may find nothing, so it is a `Monster?`, and `crash troll`
 says an empty list here is a bug: after it, `troll` is a `Monster`. Nothing is looked up while the program runs, and
 whatever it does not call is not in the executable ([collections.md](collections.md),
@@ -109,7 +109,7 @@ with a link to the next.
    why a program cannot observe memory.
 11. [metaprogramming.md](metaprogramming.md): walks over a program's classes and functions, templates whose name
     carries the member, member templates, generics, codegen values and compile-time type tests, tree shaking.
-12. [reflection.md](reflection.md): every class an instance of `Spite.Class`, a class against an instance, the
+12. [reflection.md](reflection.md): every class an instance of `Class`, a class against an instance, the
     `Spite` classes and their members, what folds and what is known only at run time.
 13. [packages.md](packages.md): `load`, folders as classes, reopening classes (mods), the reserved `Spite` class.
 14. [concurrency.md](concurrency.md): what the compiler runs at once, and waiting without `async`/`await`.

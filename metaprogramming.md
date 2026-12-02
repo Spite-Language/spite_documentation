@@ -1,14 +1,14 @@
 # Metaprogramming
 
-There are no macros. **Every class is an instance of `Spite.Class`**, a folder's class included, and every
-function a `Spite.FunctionDeclaration`, so "do this for every attribute" is ordinary
+There are no macros. **Every class is an instance of `Class`**, a folder's class included, and every
+function a `FunctionDeclaration`, so "do this for every attribute" is ordinary
 code over ordinary objects: `Monster.attributes.each(show)`. The compiler knows those objects while compiling, so
 it runs that code there: a walk is unrolled into one call per attribute, each call compiled for its own attribute
 and typed by it, and nothing is looked up when the program runs.
 
 Two more tools complete it. A **template** is a function whose name says what it is given, like `show_health(troll)`
-or `filter_alive()`: a parameter named by a word of the function's own name, typed `Spite.AttributeDeclaration`,
-`Spite.FunctionDeclaration` or `Spite.Argument`, says what the function ranges over, and the compiler writes one copy
+or `filter_alive()`: a parameter named by a word of the function's own name, typed `AttributeDeclaration`,
+`FunctionDeclaration` or `Argument`, says what the function ranges over, and the compiler writes one copy
 for each name a program calls. A **generic** is a class that takes codegen values, `List<Integer>`. All three are
 ordinary functions and classes, so what they make is typed, visible in `--final-classes`, and removed when nothing
 calls it ([Tree shaking](#tree-shaking)).
@@ -43,11 +43,11 @@ func WalksAndTemplates() {
     console.print("alive", living_count, "with", total, "health")
 }
 
-func describe(attribute: Spite.AttributeDeclaration) {
+func describe(attribute: AttributeDeclaration) {
     console.print("Monster has", attribute.name, "of class", attribute.class)
 }
 
-func show_attribute(attribute: Spite.AttributeDeclaration, monster: Monster) {
+func show_attribute(attribute: AttributeDeclaration, monster: Monster) {
     console.print(monster.name, attribute.name, monster.attributes[attribute].value)
 }
 ```
@@ -75,14 +75,14 @@ declaration order, and every other list a reflection object has is an ordinary `
 | every attribute of a class | `Monster.attributes.each(show)` |
 | every class of a folder | `Shop.Tools.nested_classes.each(make)`, with `make(part: Spite.Class)` |
 | every value of an enum | `Phase.values.each(run)`, with `run(phase: Phase)` |
-| one function, if the class has it | `Runner.functions["run_each"]`, a `Spite.FunctionDeclaration?` narrowed by `if` or `fallback` |
-| the same function bound to an instance | `runner.functions["run_each"]`, a `Spite.Function?` |
+| one function, if the class has it | `Runner.functions["run_each"]`, a `FunctionDeclaration?` narrowed by `if` or `fallback` |
+| the same function bound to an instance | `runner.functions["run_each"]`, a `Function?` |
 | a call filled argument by argument | `Spite.Call(Runner.functions["run_each"], runner)`, then `call.arguments["name"] = value` (`null` for a nullable parameter) and `call.call()` |
 | the functions whose names end in `_each` | `Runner.functions.filter(walks_each)`, or `Runner.functions.filter_name_ends_with("_each")` to count or to ask |
 | a function's arguments | `function.arguments.each(describe_taken)` |
 | an enum's values, in order | `Phase.values` |
-| every folder named `part`, anywhere | `Spite.Class.instances.filter(holds_parts)`, then `folder.nested_classes` |
-| every class of the program | `Spite.Class.instances`, folders' classes included |
+| every folder named `part`, anywhere | `Class.instances.filter(holds_parts)`, then `folder.nested_classes` |
+| every class of the program | `Class.instances`, folders' classes included |
 
 A name is selected, never built from text: `[]` takes a name written in the code, and anything else is a filter
 over the names that exist. Each of these is a constant while compiling, so a walk is unrolled and the function it
@@ -116,21 +116,21 @@ func WalkedArguments() {
     console.print(count, "functions start with re")
 }
 
-func walks_each(function: Spite.FunctionDeclaration): Boolean {
+func walks_each(function: FunctionDeclaration): Boolean {
     return function.name.ends_with("_each")
 }
 
-func describe(function: Spite.FunctionDeclaration) {
+func describe(function: FunctionDeclaration) {
     console.print(function.name)
     function.arguments.each(describe_taken)
 }
 
-func describe_taken(argument: Spite.Argument) {
+func describe_taken(argument: Argument) {
     var fresh = made(argument)
     console.print(" ", argument.index, argument.name, "starts as '{fresh}'")
 }
 
-func made(argument: Spite.Argument): argument.class {
+func made(argument: Argument): argument.class {
     return argument.class()
 }
 ```
@@ -169,7 +169,7 @@ local, a parameter or an attribute, named directly.
 ```gdscript title=walker_of_another_object/printer.spite
 var console = Console()
 
-func show_text(attribute: Spite.Attribute<String>) {
+func show_text(attribute: Attribute<String>) {
     console.print(attribute.name, attribute.value)
 }
 ```
@@ -219,7 +219,7 @@ func WalkOverAUnionValue() {
     shape.attributes.each(show_number)
 }
 
-func show_number(attribute: Spite.Attribute<Integer>) {
+func show_number(attribute: Attribute<Integer>) {
     console.print(attribute.name, attribute.value)
 }
 ```
@@ -297,7 +297,7 @@ a walker branches on numbers with no test left at run time. It takes a `type`, a
 number class satisfy ([reflection.md](reflection.md#whether-a-class-satisfies-a-type)):
 
 ```gdscript
-func write_number(attribute: Spite.AttributeDeclaration) {
+func write_number(attribute: AttributeDeclaration) {
     if attribute.class.satisfies_type(Number) {
         columns.append(attribute.name)
     }
@@ -331,7 +331,7 @@ A program checks its own shape the same way: names, classes and counts over know
 program's folders that finds a broken one fails the build, and one that finds none costs nothing at run time:
 
 ```gdscript
-func check_a_folder(folder: Spite.Class) {
+func check_a_folder(folder: Class) {
     fallback folder.name_with_outer_classes.starts_with("Game.Rules.")
     var names = folder.nested_classes.map_names()
     var has_a_validator = names.contains("Validator")
@@ -339,7 +339,7 @@ func check_a_folder(folder: Spite.Class) {
 }
 ```
 
-with `Spite.Class.instances.each(check_a_folder)` where the program starts.
+with `Class.instances.each(check_a_folder)` where the program starts.
 
 In a generic class, `$T` is a constant too, so a question on it folds for each class the generic is given, and the
 branch it rules out may call what that class does not have:
@@ -397,15 +397,15 @@ type says what it ranges over:
 
 | Parameter type | The function ranges over | Inside, the parameter is |
 |---|---|---|
-| `Spite.AttributeDeclaration` | the attributes of a class (and its functions that take no arguments) | the constant declaration of that member |
-| `Spite.FunctionDeclaration` | the functions of a class whose names fit a pattern | the constant declaration of that function |
-| `Spite.Argument` | the arguments of a function | the constant argument |
+| `AttributeDeclaration` | the attributes of a class (and its functions that take no arguments) | the constant declaration of that member |
+| `FunctionDeclaration` | the functions of a class whose names fit a pattern | the constant declaration of that function |
+| `Argument` | the arguments of a function | the constant argument |
 
 There is no `Symbol<...>` to write: the name of the parameter is the signal, and the context says the rest.
 `show_attribute(attribute: Spite.AttributeDeclaration, monster: Monster)` answers `show_name` and `show_health`, one
 copy for each name a program calls. Inside, `attribute` is the constant declaration of that member (the instance
 comes as its own argument), so `attribute.class` is its type, and `monster.attributes[attribute].value` is that member
-of the `Monster` passed in, read or written, while `monster.attributes[attribute]` alone is the `Spite.Attribute`, as
+of the `Monster` passed in, read or written, while `monster.attributes[attribute]` alone is the `Attribute`, as
 anywhere else ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)). There is no shorter form:
 `monster[attribute]` is `monster.get_at(attribute)`, as every `[ ]` is, and a class without `get_at` refuses it. The member may also be a function that takes no arguments: the read is then a call to it.
 
@@ -428,7 +428,7 @@ The rest of the rules for which class a body means are few:
 - A class reads its own members as `attributes[attribute].value`; `this.attributes[attribute]` is refused, as `this.name` is
   anywhere in a class.
 - Writing the class on the parameter, `attribute: Spite.AttributeDeclaration<Monster>`, is an error saying to read the
-  declaration on a value of `Monster` instead; `Spite.Attribute<Integer>` names the value an attribute holds, not its
+  declaration on a value of `Monster` instead; `Attribute<Integer>` names the value an attribute holds, not its
   class.
 - A walk or a template sees private attributes (`_count`), and reads and writes them through the walked attribute;
   naming `_count` outside its class is still the private-name error.
@@ -457,11 +457,11 @@ func NameTemplates() {
     show_copies(label)
 }
 
-func show_attribute(attribute: Spite.AttributeDeclaration, label: Label) {
+func show_attribute(attribute: AttributeDeclaration, label: Label) {
     console.print(attribute.name, "is", label.attributes[attribute].value)
 }
 
-func double_attribute(attribute: Spite.AttributeDeclaration, label: Label) {
+func double_attribute(attribute: AttributeDeclaration, label: Label) {
     label.attributes[attribute].value = label.attributes[attribute].value * 2
 }
 ```
@@ -479,11 +479,11 @@ template, for that one name and direction:
 var age = 0
 var name = ""
 
-func set_attribute(attribute: Spite.AttributeDeclaration, value: attribute.class) {
+func set_attribute(attribute: AttributeDeclaration, value: attribute.class) {
     attributes[attribute].value = value
 }
 
-func get_attribute(attribute: Spite.AttributeDeclaration): attribute.class {
+func get_attribute(attribute: AttributeDeclaration): attribute.class {
     return attributes[attribute].value
 }
 
@@ -512,21 +512,21 @@ the constructor included, for every attribute without an exact function
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)); a template
 that only stores or only answers `attributes[attribute].value`, like these, costs nothing there.
 
-A parameter of the bound types, `Spite.Attribute<Value>` (an attribute bound to one object holding a `Value`: its
-`declaration` and its `value`) or `Spite.Function`, makes no template. It is an ordinary parameter, and the function is an
+A parameter of the bound types, `Attribute<Value>` (an attribute bound to one object holding a `Value`: its
+`declaration` and its `value`) or `Function`, makes no template. It is an ordinary parameter, and the function is an
 ordinary function that a walk over an instance's members calls, or a caller hands a value to. A template is written
 over the declaration, with the object as a parameter of its own.
 
 Inside a copy compiled for one attribute of a walk, the parameter is that attribute's reflection object: what is
 read from it, such as `attribute.name`, is known while compiling, and used whole, `kept.append(attribute)` in a
-walker, it is the object `Monster.attributes["health"]` (or the instance's `Spite.Attribute`), made where it is
+walker, it is the object `Monster.attributes["health"]` (or the instance's `Attribute`), made where it is
 used. A template's parameter is its member's declaration the same way: `Monster.attributes["health"]`, or
 `Monster.functions["alive"]` for a member that is a function, or, for a member of a `type` or a union, a
-`Spite.AttributeDeclaration` made for it.
+`AttributeDeclaration` made for it.
 
 ### Templates over functions
 
-The same idea ranges over the functions of a class. A parameter typed `Spite.FunctionDeclaration` and named by a
+The same idea ranges over the functions of a class. A parameter typed `FunctionDeclaration` and named by a
 word of its function's name makes the function a template over the functions of a class whose names have that word as
 a hole. The pattern is the template's own name from that word on, so `run_phase_each` walks the `<phase>_each`
 functions, and the class is the one the body calls a function on with the word in its name:
@@ -560,7 +560,7 @@ func run_one(amount: Integer) {
     run_render_each(amount)
 }
 
-func run_phase_each(phase: Spite.FunctionDeclaration, amount: Integer) {
+func run_phase_each(phase: FunctionDeclaration, amount: Integer) {
     console.print("running", phase.name, "for", phase.hole, "at place", phase.index)
     system.phase_each(amount)
 }
@@ -607,7 +607,7 @@ template's parameter 'phase'`.
 
 ### Templates over arguments
 
-A parameter typed `Spite.Argument` ranges over the arguments of a function. A template over arguments is called as the
+A parameter typed `Argument` ranges over the arguments of a function. A template over arguments is called as the
 **plural** of its name, and it is spread into the call of the function it fills:
 
 ```gdscript title=argument_templates/mover.spite
@@ -627,7 +627,7 @@ func run(start: Integer) {
     system.update_each(made_arguments(start))
 }
 
-func made_argument(argument: Spite.Argument, start: Integer): argument.class {
+func made_argument(argument: Argument, start: Integer): argument.class {
     console.print("making", argument.index, argument.name, "as", argument.class)
     if argument.class == Integer {
         return start
@@ -651,7 +651,7 @@ update 7 '' 0
 `made_arguments(start)` is `made_argument` once for each argument of `update_each`, in order, and its answers are the
 call's arguments; each answer is typed by its own argument (`argument.class`), so the call is the plain call
 `system.update_each(start, "", 0.0)`. The function is the one the plural is spread into or, inside a template over
-`Spite.FunctionDeclaration`, the function that template stands for. Written anywhere else the plural is an error that
+`FunctionDeclaration`, the function that template stands for. Written anywhere else the plural is an error that
 says to spread it into a call. A walker over arguments, called by `each`, may take a name without the word
 (`describe_taken(argument: Spite.Argument)`) or with it (`show_argument`). Without the word it is no template, so
 its plural is refused with the name to write: calling `streamed_rows(found, entity)` when only
@@ -666,9 +666,9 @@ while compiling. `Shop.Tools.nested_classes.each(make)` makes one copy of `make`
 `part` is the class itself: a type (`Column<part>()`), a constant for `part.name` (the short name; `part.name_with_outer_classes` is the dotted one), and the class object where a value
 is wanted. `Phase.values.each(run)` calls `run` once for each value. A walker takes one parameter, and state it needs
 goes in attributes. It may be a function of another object, `Shop.Tools.nested_classes.each(registry.add)`: the copies are
-then made in that object's class and called on it. A folder's class is a `Spite.Class` like any other, so
-`class.outer_class.nested_classes` and `Spite.Class.instances` are the lists to walk
-([reflection.md](reflection.md#known-while-compiling)). `Spite.Class.instances.each(bind)` walks every class of the
+then made in that object's class and called on it. A folder's class is a `Class` like any other, so
+`class.outer_class.nested_classes` and `Class.instances` are the lists to walk
+([reflection.md](reflection.md#known-while-compiling)). `Class.instances.each(bind)` walks every class of the
 program the same way, one copy per class, folders' classes included, and inside a copy `folder.nested_classes.each(bind)`
 is again a copy per nested class. A class written as an argument is a constant too: `window.register_classes(Theme)`
 with `func register_classes(folder: Spite.Class) { folder.nested_classes.each(register) }` makes a copy of
@@ -686,12 +686,12 @@ empty list calls nothing.
 ### Member templates
 
 The standard library's list functions `filter_<member>()`, `sum_<member>()`, `count_<member>()` and the rest are
-templates over the element's members ([collections.md](collections.md)), written in Spite in `common/list.spite`
+templates over the element's members ([collections.md](collections.md)), written in Spite in `common/spite/list.spite`
 with a parameter `member: Spite.AttributeDeclaration`, so `item.attributes[member].value` reads a member of an element (the body
 reads it on a `$element_type`, which is how it says the template ranges over that class's attributes). A generic class writes its own the same way:
 
 ```gdscript
-func average_member(member: Spite.AttributeDeclaration): Float? {
+func average_member(member: AttributeDeclaration): Float? {
     if item_count == 0 {
         return null
     }
@@ -757,7 +757,7 @@ could keep the 'Wheel' members of 'Part' or ask each member its 'wheels': ...`, 
 
 A template is not a loop in disguise. "Every attribute" is a walk, `Label.attributes.each(describe)`, and "this
 attribute" is a template, `show_copies(label)`; there is no third form. The two meet in the same function: a
-function taking a `Spite.AttributeDeclaration` is a template when its parameter is a word of its name and is called by
+function taking a `AttributeDeclaration` is a template when its parameter is a word of its name and is called by
 the member's name, and an ordinary function when a walk calls it. Either way it is compiled once per member it is used
 for, a member of each class, type or union apart, and inside, the parameter is that member's declaration object. The
 same holds for a function declaration or an argument a template hands on (`report(phase)` inside `run_phase_each`):
@@ -808,7 +808,7 @@ Hero and 7
 One line declares one value, and the lines sit at the top of the file, so skimming it shows what a class
 accepts. Every hole is filled at every call: there are no defaults, and the wrong number of values is an error
 that lists the class's values in order (the second program below). A generic class needs no constructor
-(`common/list.spite` is `generic $element_type` and its functions), and when the constructor's arguments say
+(`common/spite/list.spite` is `generic $element_type` and its functions), and when the constructor's arguments say
 every value, the `<...>` may be left out: `Pair("Hero", 7)` is a `Pair<String, Integer>`. `Pair` declares `var left: $left_type` with no default, since its constructor gives it its value
 ([classes_and_files.md](classes_and_files.md#an-attribute-the-constructor-fills-has-no-default)), whatever type is
 given for `$left_type`; `var left: $left_type = $left_type()` is a default only when every type given is made with
@@ -818,7 +818,7 @@ The `generic` lines come first in the file, after a `singleton` line if there is
 value per line: `generic $left_type, $right_type` is an error asking for two lines, and so is a `generics` list, a
 `generic` line inside a function, and `func Pair<$left_type>(...)`. The values may be left out when every one of
 them can be read from the constructor's arguments: a parameter typed `$name`, `$name?` (a `T` or a `T?` argument both
-give `T`), `List<$name>`, `Dictionary<$key_type, $value_type>`, or a `Spite.Function<...>` that mentions it. A `null`
+give `T`), `List<$name>`, `Dictionary<$key_type, $value_type>`, or a `Function<...>` that mentions it. A `null`
 argument says nothing, and when a value is still unknown the error asks for all of them between `<` and `>`.
 
 Calls are positional, so reordering the `generic` lines changes what every call means. When the types given have
@@ -907,7 +907,7 @@ generic's body, the first time some function happens to call what the class lack
 generic $item_type: Printable
 
 type Printable {
-    to_string: Spite.Function<String>
+    to_string: Function<String>
 }
 
 var items = List<$item_type>()
@@ -964,7 +964,7 @@ func GenericConstraintError() {
 generic $singer_type: Singer
 
 type Singer {
-    sing: Spite.Function<String>
+    sing: Function<String>
 }
 
 var singers = List<$singer_type>()

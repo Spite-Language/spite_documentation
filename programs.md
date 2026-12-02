@@ -60,10 +60,10 @@ separator: the built program refuses it, since every value on its command line i
 ## Run-time settings: `Environment`
 
 A program's settings are the fields of `Environment`, a singleton in the standard library. The program reopens
-it with a file of its own named `environment.spite`, holding one `var` per setting with a literal default, and
+it with a file of its own named `spite/environment.spite`, holding one `var` per setting with a literal default, and
 reads it with `Environment()` anywhere:
 
-```gdscript title=program_settings/environment.spite
+```gdscript title=program_settings/spite/environment.spite
 var endpoint = "local"
 var worker_count = 1
 var verbose = false
@@ -138,12 +138,12 @@ field, once, when `Environment()` is first made. A program given any argument ma
 entry starts, so one that never makes it still refuses a flag it does not declare, and a program given none pays
 nothing.
 
-A setting may be named like one of the compiler's own options: `var check = "none"` in `environment.spite` is read from
+A setting may be named like one of the compiler's own options: `var check = "none"` in `spite/environment.spite` is read from
 `--check=yes` on the built program's command line, and the compiler's `--check` is a different flag, given to `spite`.
-A setting named like a field the program's `build.spite` declares is the error below, since a program's `Build` and
+A setting named like a field the program's `spite/build.spite` declares is the error below, since a program's `Build` and
 `Environment` names share one set.
 
-```gdscript title=setting_type_error/environment.spite
+```gdscript title=setting_type_error/spite/environment.spite
 var workers: Integer = 1
 ```
 ```gdscript title=setting_type_error/setting_type_error.spite entry error
@@ -163,12 +163,12 @@ so it is declared with only a literal default, and the literal is its type
 `Environment` is read when the program **runs**. `Build` is its twin for when the program is **compiled**: a
 singleton in the standard library whose fields are decided by the compiler and written
 into the program as constants. Every compiler option is one of them ([compiler.md](compiler.md#build-options)),
-and a program adds its own by reopening `Build` in a file named `build.spite`:
+and a program adds its own by reopening `Build` in a file named `spite/build.spite`:
 
-```gdscript title=build_settings/build.spite
+```gdscript title=build_settings/spite/build.spite
 var serve = false
 ```
-```gdscript title=build_settings/environment.spite
+```gdscript title=build_settings/spite/environment.spite
 var name = "client"
 ```
 ```gdscript title=build_settings/build_settings.spite entry build=serve:true vars=name:tester
@@ -217,27 +217,27 @@ func UnknownFlagError() {
 - A field's default may be a literal, arithmetic on literals (`var seconds: Integer = 2 * 60`, `var offset = -3`), or
   another field of the same type (`var attempts: Integer = retries`, which takes that field's value, a flag's included): all of these
   are folded into constants. A default that reads anything else is worked out once, when `Build` is first made.
-- A program's own `build.spite` may give a compiler option a different default: `var optimized = true` builds it
+- A program's own `spite/build.spite` may give a compiler option a different default: `var optimized = true` builds it
   optimized unless `--optimized=false` is given. The compiler reads its options before anything runs, so an option
   is declared with only a literal (`true` or `false`, a whole number, or a text without holes), and anything else is
   an error at the declaration that says so. The compiler reads the whole program before it decides
   anything, so what it produces is a default like the rest: `var build = true` only builds it, and
   `var final_classes = "..."` writes its final classes on every build ([compiler.md](compiler.md#choose-the-outputs)).
   Formatting is not an option: every compile formats first, and `format` is not a field a program may declare.
-  `target_operating_system` is the one field only a flag sets: declaring it in `build.spite` is a compile error naming
+  `target_operating_system` is the one field only a flag sets: declaring it in `spite/build.spite` is a compile error naming
   the flag, even when it names the system being compiled for. `operating_system` and `program` are supplied by the
-  compiler, and declaring either in `build.spite` is a compile error too (`'Build.operating_system' cannot be
+  compiler, and declaring either in `spite/build.spite` is a compile error too (`'Build.operating_system' cannot be
   declared by a program: it is the system doing the compiling, which the compiler supplies`). The fields that say what one compile writes (`check`,
   `build`, `executable_path`, `final_classes`, `optimization_report`, `high_ir`, `low_ir`) keep their declared value
   inside the program: a flag sets what the compile does, not what `build.low_ir` reads, which is `false` unless
-  `build.spite` says otherwise. `check` and `build` both on, from the flags or from `build.spite`, is an error.
-- A loaded package may reopen `Build` in a `build.spite` of its own and declare fields, which the program and the
+  `spite/build.spite` says otherwise. `check` and `build` both on, from the flags or from `spite/build.spite`, is an error.
+- A loaded package may reopen `Build` in a `spite/build.spite` of its own and declare fields, which the program and the
   package read alike and a flag sets like the program's own ([packages.md](packages.md#a-package-declares-its-own-build-fields)).
-  `build.spite` files are reopenings like any other and follow load order: where the program's `build.spite` and a
+  `spite/build.spite` files are reopenings like any other and follow load order: where the program's `spite/build.spite` and a
   package loaded after it declare one field, the package's declaration stays, and a flag sets it either way. So a
   package names its fields after itself, never `production` or `debug`:
 
-```gdscript title=build_over_package/engine/build.spite
+```gdscript title=build_over_package/engine/spite/build.spite
 var engine_plugins_folder = "plugins"
 var engine_name = "forge"
 ```
@@ -259,7 +259,7 @@ engine ember
 `Build` costs nothing when the program runs: every field is a constant written into the program, and nothing is
 read or decided at run time. The one exception is a `--hot-reload` build, where a field the program or a package
 declares is read from the `Build` singleton while the program runs and both branches of a condition on it are
-compiled, so a reload that changes `build.spite` takes effect; the standard library's reads of its own fields stay
+compiled, so a reload that changes `spite/build.spite` takes effect; the standard library's reads of its own fields stay
 constants. `--final-classes` prints `Build` with its declared defaults, not the values the compile folded, so that
 running the printed program takes its flags again.
 
@@ -286,7 +286,7 @@ known system true
 compiled for this machine true
 ```
 
-Neither `operating_system` nor `program` can be given as a flag or declared in `build.spite`: the compiler supplies both. Which operating
+Neither `operating_system` nor `program` can be given as a flag or declared in `spite/build.spite`: the compiler supplies both. Which operating
 system a program targets is `Build.target_operating_system`, and the compiler reads that system's folder of the
 standard library, which is the next section.
 

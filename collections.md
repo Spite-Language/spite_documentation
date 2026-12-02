@@ -1,7 +1,7 @@
 # Lists, dictionaries and member templates
 
 `List<T>` and `Dictionary<Key, Value>` are not built into the compiler. They are ordinary generic classes written in Spite
-(`common/list.spite` and `common/dictionary.spite`) over `Buffer`, the room everything else is built on. The compiler keeps only the syntax: `[1, 2, 3]`, `list[index]`, and `List<T>()`. Read
+(`common/spite/list.spite` and `common/spite/dictionary.spite`) over `Buffer`, the room everything else is built on. The compiler keeps only the syntax: `[1, 2, 3]`, `list[index]`, and `List<T>()`. Read
 those two files to see exactly what a list does; write your own container the same way
 ([memory.md](memory.md#memory-belongs-to-the-compiler)).
 
@@ -264,7 +264,7 @@ changes the field. A reader subscribes one of its own functions:
 var _degrees = 20
 var _degrees_observer = Observer<Integer>()
 
-func watch_degrees(reader: Spite.Function<Integer, Nothing>) {
+func watch_degrees(reader: Function<Integer, Nothing>) {
     _degrees_observer.subscribe(reader)
 }
 
@@ -1041,14 +1041,14 @@ A chain that passes a function of a list or of a library class (`names.filter(is
 
 ## How the member templates are written
 
-The templates are ordinary Spite in the standard library's `common/list.spite`, over the list's own buffer on the heap. Each one is a
+The templates are ordinary Spite in the standard library's `common/spite/list.spite`, over the list's own buffer on the heap. Each one is a
 template ([metaprogramming.md](metaprogramming.md#member-templates)) whose parameter is
 `member: Spite.AttributeDeclaration`: it names a member of the *element*, because the body reads it on an item, and
 `item.attributes[member].value` reads it: the field itself, or a call to the zero-argument function. `filter_member` answers `filter_in_stock`,
 `filter_is_popular` and every other `filter_<member>` call:
 
 ```gdscript
-func filter_member(member: Spite.AttributeDeclaration): List<$element_type> {
+func filter_member(member: AttributeDeclaration): List<$element_type> {
     var filtered = List<$element_type>()
     var index = 0
     while index < _length {
@@ -1076,7 +1076,7 @@ calls, as the program's own code would. A private member (`_name`) of the elemen
 ([classes_and_files.md](classes_and_files.md#private-names)), so a list whose element class has `_join()` has no `each__join`
 in any build.
 
-A `Dictionary`'s templates are written the same way, in `common/dictionary.spite`: their parameter is
+A `Dictionary`'s templates are written the same way, in `common/spite/dictionary.spite`: their parameter is
 `member: Spite.AttributeDeclaration`, read on a `$value_type`, and each walks a copy of the values, `var listed = values()`,
 so `inventory.sum_price()` is `inventory.values().sum_price()` and a member that changes the dictionary while the
 template runs changes nothing the walk sees. There is no `remove_where_` among them, since removing from that copy
@@ -1085,11 +1085,11 @@ would remove nothing.
 ## Write your own member template
 
 A program reopens `List` by putting a `list.spite` in its own folder, and a function there with a
-`Spite.AttributeDeclaration` parameter named after a word of its name, read on an item (`item.attributes[member].value`), becomes one
+`AttributeDeclaration` parameter named after a word of its name, read on an item (`item.attributes[member].value`), becomes one
 more template, exactly like the library's:
 
-```gdscript title=list_average/list.spite
-func average_member(member: Spite.AttributeDeclaration): Float? {
+```gdscript title=list_average/spite/list.spite
+func average_member(member: AttributeDeclaration): Float? {
     var item_count = count()
     fallback item_count != 0
     var total = 0.0
@@ -1131,8 +1131,8 @@ What makes `average_member` a template over the element is its body: it reads `m
 is a `$element_type`. A parameter read on the list's own attributes (`attributes[member].value`) would range over `List`'s own
 members, which are its buffer, and answer nothing. A body that reads the parameter on nothing says so:
 
-```gdscript title=unused_member_template/list.spite
-func total_member(member: Spite.AttributeDeclaration): Integer {
+```gdscript title=unused_member_template/spite/list.spite
+func total_member(member: AttributeDeclaration): Integer {
     return 0
 }
 ```

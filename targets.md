@@ -70,7 +70,7 @@ func format_name(first_name: String, last_name: String): String { }
   token that provides it. The same shape extends to any capability (`DatabaseContext`, `FileSystemContext`)
   without another language feature.
 - **The test is identity, not a name.** `function.arguments[0].class == ServerContext` compares two
-  `Spite.Class` values, so a renamed or misspelled class is a compile error rather than a predicate that quietly
+  `Class` values, so a renamed or misspelled class is a compile error rather than a predicate that quietly
   turns false and drops an endpoint. Matching on `.name.starts_with("Server")` would work and is what a language
   without real reflection has to do; Spite has the class object, so it uses it.
 - **A union gives exhaustiveness.** With a `union Context` of `ServerContext` and `ClientContext`, a `switch` over it
@@ -94,7 +94,7 @@ func format_name(first_name: String, last_name: String): String { }
 ## Targets
 
 A class says where it can run by overriding an ordinary member of
-`Spite.Class`, `func targets(): List<Symbol>`, a list of symbols (`'native'`, `'web'`). The default is every target; `DynamicLibrary` answers `['native']`
+`Class`, `func targets(): List<Symbol>`, a list of symbols (`'native'`, `'web'`). The default is every target; `DynamicLibrary` answers `['native']`
 and `Html` answers `['web']`. Using a class against the wrong target is a compile error naming the class, the
 target and the flag. So `File`, `Directory` and `Process` on the web need no special rule: they
 declare their targets like everything else. The check runs after compile time folding and tree shaking, so a
