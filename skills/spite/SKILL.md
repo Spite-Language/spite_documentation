@@ -167,7 +167,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `window.register_classes(Theme)` each make a copy of the walker per class, where the class is a type
   (`Binding<part>()`, `value.class == part` narrows). That proof is followed through the call: `closest(this, Camera)`,
   whose every non-`null` `return` is a local proven by `above.class == wanted`, answers a `Camera?` where it declares a
-  `Piece?` (a `Camera` for a `Piece`), with no check at the call; one unproven `return`, or a class known only while
+  `Piece?` (a `Camera` for a `Piece`), with no check at the call (a `type` the same way: `wanted: Spite.Type` and
+  `above.class.satisfies_type(wanted)` make `closest(this, Zoomed)` a `Zoomed?`); one unproven `return`, or a class known only while
   running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Debuggable>):
   Console.Debuggable?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
   `[4, 5]`), so write the function once for the widest type, never as a generic. A build reads only the files something names, packages' included, so a file
@@ -254,7 +255,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `map(function)`. A class that declares `var node = Node()` places its tags through `node` instead
   (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`, `find(Kind)` and the other lookups
   answer the objects as the class asked for; where every tag placing the class has `Kind` above it, `closest(Kind)` is
-  proven present. See the markup section of [reference.md](reference.md).
+  proven present. In such a tree a wrapper that declares `set_children` gets its written children unmade, as a
+  `Function<List<Node.Placed>>` (`var _passed: Function<List<Node.Placed>>? = null`, `set_children(passed: ...)`
+  storing it), and its `{_passed}` brace makes them right there, so their `parent` is the brace's tag and
+  `closest(Camera)` is proven through it; props keep the writer's scope. See the markup section of
+  [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/Spite-Language/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
   blank lines: name the part and call it.

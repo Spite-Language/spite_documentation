@@ -532,6 +532,93 @@ func TreeByNode() {
 where `_held_by` is the link to the object, which only the compiler writes. A file that declares `node` is read
 like one that holds tags: fixes found after building are told as errors in it, not written.
 
+### Children made where the brace is
+
+A class that declares `set_children` places what is written inside its tag itself, and in a tree those children
+are made where it places them, not where they are written. The tag hands `set_children` a
+`Function<List<Node.Placed>>` that makes them, and a brace holding such a function, `{_passed}`, calls it and places
+each object it answers right there, as a `{list}` would be placed. So a child is made, joins the tree and gets its own
+children at the brace, and its `parent` is the object of the tag holding the brace:
+
+```gdscript title=passed_where_placed/passed_where_placed.spite entry
+var node = Node()
+var glow = 1
+
+func PassedWherePlaced() {
+    <Orbit>
+        <Bloom intensity={glow} />
+    </Orbit>
+    report()
+    glow = 3
+    report()
+}
+
+func report() {
+    var blooms = node.find(Bloom)
+    var bloom = blooms[0]
+    crash bloom
+    bloom.show()
+}
+```
+```gdscript title=passed_where_placed/orbit.spite
+var node = Node()
+var _passed: Function<List<Node.Placed>>? = null
+
+func Orbit() {
+    <Camera>
+        {_passed}
+    </Camera>
+}
+
+func set_children(passed: Function<List<Node.Placed>>) {
+    _passed = passed
+}
+```
+```gdscript title=passed_where_placed/camera.spite
+var node = Node()
+var zoom = 2
+```
+```gdscript title=passed_where_placed/bloom.spite
+var node = Node()
+var intensity = 0
+var console = Console()
+
+func show() {
+    var camera = node.closest(Camera)
+    console.print("intensity", intensity, "zoom", camera.zoom)
+}
+```
+```output
+intensity 1 zoom 2
+intensity 3 zoom 2
+```
+
+- **What the tag hands.** `<Orbit>` is built as `orbit_5.children = _children_of_orbit_5`, where
+  `_children_of_orbit_5()` is a function of the component that writes the tag: it makes the children as they are
+  written, gathers the top-level ones in a `List<Spite.Node.Placed>` and answers it. Props keep the writer's scope:
+  `intensity={glow}` reads the writer's `glow`, and runs again on the object made last when `glow` is written,
+  wherever it was made. A local of the constructor the children read is given again inside the function, as a live
+  piece gives it; one given inside a block (a loop's counter, a local declared in an `if`) cannot be, and is refused
+  at the tag: `the children of '<Orbit>' are made where its brace places them, and they read 'index', a local given
+  inside a block, which cannot be given again there: keep it in an attribute of 'Game'`.
+- **What the brace does.** A brace whose value is a function value (an attribute, parameter or local declared
+  `Function<...>`) calls it and places each object it answers in its place, under the brace's tag, entry by entry.
+  When it is declared `?`, it does so only while it holds one.
+- **The brace decides how many.** A brace never reached makes nothing; one in a live `if` or `while` makes them each
+  time the block places its tags and drops them with it; two braces make two sets, as two tags written there would.
+  `_passed` is written after the wrapper's constructor ran, so the brace runs again then, as any brace reading an
+  attribute does.
+- **A block among them.** An `if`, `while`, `switch` or brace written among the passed children at their top level is
+  run by the function, and when what it reads is written the tag is handed the function again, so every brace makes
+  the whole set again.
+- **A class with no `set_children`** takes the children written inside its tag directly under itself, as above.
+- **Placement is proven through the brace.** `{_passed}` inside `<Camera>` places every child passed to an `Orbit`
+  under a `Camera`, so `node.closest(Camera)` in `Bloom` is a `Camera` ([below](#placement-is-proven-while-compiling)),
+  and an `Orbit` whose brace has no `Camera` above it is the usual error at the tag that places it. A brace inside
+  another wrapper's tag passes them on, and the proof follows them there. It stays a `Camera?` when the brace is
+  inside a live block, or when the children are made again because the tag stands in a live block or a block among
+  them reads what is written.
+
 ### A lookup read by a live piece runs again
 
 A live piece that reads a lookup, `node.find(Lamp)`, `node.children` or `node.closest(Camera)` alike, runs again
@@ -634,5 +721,6 @@ those found after building, which it tells as errors instead.
 '{is_open}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children={list}'
 a tag stands only after 'return' or 'var name =', which it is built before: build it into a local there and pass the local
 '<Note>' stands on its own line in 'show', and only a constructor that takes no arguments attaches a tag written there: write it in 'Inventory()', or after 'return' or 'var name ='
+the children of '<Orbit>' are made where its brace places them, and they read 'index', a local given inside a block, which cannot be given again there: keep it in an attribute of 'Game'
 '<View>' holds the statement 'if shown \{' among its children, and only a tag a constructor that takes no arguments assembles holds statements: build its children in a local list and hand it as 'children=\{list}'
 ```

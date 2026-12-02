@@ -843,7 +843,10 @@ of the standard library or of a repository pinned to a commit is never rewritten
   written at the call (`closest(this, Camera)` with `wanted: Spite.Class`), `value.class == wanted` proves `value` a
   `Camera`, and when every non-`null` `return` is a local or parameter so proven (no write between), the call answers
   `Camera?` for a declared `Piece?` (`Camera` for `Piece`); otherwise, and for a class known only while running, the
-  declared answer ([reflection.md](../../reflection.md#a-class-compared-is-proven)). A copy made per argument type keeps
+  declared answer ([reflection.md](../../reflection.md#a-class-compared-is-proven)). A `type` written at the call to a
+  function's one `Spite.Type` parameter makes a copy too, where `value.class.satisfies_type(wanted)` proves `value` of
+  that type, so `closest(this, Zoomed)` answers `Zoomed?` (the type asked for, not the declared one) when every
+  non-`null` return is so proven ([reflection.md](../../reflection.md#a-type-asked-is-proven)). A copy made per argument type keeps
   what it proved the same way: in the copy for a `List<Crate>`, a returned `items[0]` or a returned retyped parameter
   makes the call answer `Crate?` for a declared `Console.Debuggable?`, when every non-`null` return agrees
   ([reflection.md](../../reflection.md#an-answer-keeps-what-was-proven)). A member by name is `[]` and answers a `T?`
@@ -1175,6 +1178,18 @@ of the standard library or of a repository pinned to a commit is never rewritten
   it, and Gun.aim reads node.closest(Camera)`; it stays `Kind?` when the class or one above it is made by code,
   placed or removed by hand, placed by a live block, or the lookup is read while the object is made. A file declaring
   `node` gets no fix found after building (told as an error), like a file holding tags.
+- In such a tree a tag whose class declares `set_children` does not make its children: it hands `set_children` a
+  function of the writing component that makes them (`orbit_5.children = _children_of_orbit_5`, answering a
+  `List<Spite.Node.Placed>`). The wrapper keeps it (`var _passed: Function<List<Node.Placed>>? = null`,
+  `func set_children(passed: Function<List<Node.Placed>>) { _passed = passed }`) and a brace holding a function value,
+  `{_passed}`, calls it and places each object it answers there (only while it holds one, for a `?`), so the children
+  are made at the brace and their `parent` is the brace's tag. Props keep the writer's scope and re-run on the object
+  made last; a constructor local they read is given again in the function. A brace never reached makes nothing, one in
+  a live `if`/`while` makes and drops them with it, two braces make two sets; a live block or brace at the top of the
+  passed children hands the function again, so every brace makes the set again. A class with no `set_children` holds
+  its children itself. `{_passed}` inside `<Camera>` proves `closest(Camera)` for every child passed there (not from a
+  brace in a live block, nor when the tag hands them again).
+  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#children-made-where-the-brace-is)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-tree-the-language-keeps)
 - `name="text"` (a text literal, with its conversions), `name='value'` (an enum value), `name={expression}`, and a bare
   `name` for `true`. An unknown attribute, or a class whose constructor takes parameters, is the ordinary error. An

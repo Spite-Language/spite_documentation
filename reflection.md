@@ -1625,6 +1625,58 @@ var zoom = 1
 2 wide 2
 ```
 
+### A type asked is proven
+
+A `type` written at a call works the same way. A function with one parameter written `Spite.Type` is compiled once for
+each `type` a call names there, and in that copy `value.class.satisfies_type(wanted)` proves the value is of that type,
+as `value.class == wanted` does for a class. So where every value the copy returns other than `null` is proven that
+way, the call answers the type, nullable as the function declares: `closest(gun, Zoomed)` answers a `Zoomed?`.
+
+```gdscript title=closest_zoomed/closest_zoomed.spite entry
+type Piece {
+    parent: Piece?
+}
+
+type Zoomed {
+    zoom: Integer
+}
+
+var console = Console()
+
+func ClosestZoomed() {
+    var camera = Camera()
+    var gun = Gun()
+    gun.parent = camera
+    var found = closest(gun, Zoomed)
+    crash found
+    console.print("zoom", found.zoom)
+}
+
+func closest(piece: Piece, wanted: Spite.Type): Piece? {
+    var above = piece.parent
+    while above {
+        if above.class.satisfies_type(wanted) {
+            return above
+        }
+        above = above.parent
+    }
+    return null
+}
+```
+```gdscript title=closest_zoomed/camera.spite
+var parent: ClosestZoomed.Piece? = null
+var zoom = 2
+```
+```gdscript title=closest_zoomed/gun.spite
+var parent: ClosestZoomed.Piece? = null
+```
+```output
+zoom 2
+```
+
+The answer is the type asked for, not the declared one, so the caller reads it as a `Zoomed`. As for a class, one
+`return` not proven that way keeps the declared answer.
+
 ### A test the compiler cannot decide
 
 A test on the walked class that is not decided while compiling (it reads what only the running program has, or calls
