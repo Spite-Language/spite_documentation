@@ -167,7 +167,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `window.register_classes(Theme)` each make a copy of the walker per class, where the class is a type
   (`Binding<part>()`, `value.class == part` narrows). That proof is followed through the call: `closest(this, Camera)`,
   whose every non-`null` `return` is a local proven by `above.class == wanted`, answers a `Camera?` where it declares a
-  `Piece?` (a `Camera` for a `Piece`), with no check at the call (a `type` the same way: `wanted: Spite.Type` and
+  `Piece?` (a `Camera` for a `Piece`), with no check at the call (a `type` the same way: `wanted: Type` and
   `above.class.satisfies_type(wanted)` make `closest(this, Zoomed)` a `Zoomed?`); one unproven `return`, or a class known only while
   running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Debuggable>):
   Console.Debuggable?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for

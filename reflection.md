@@ -1627,7 +1627,7 @@ var zoom = 1
 
 ### A type asked is proven
 
-A `type` written at a call works the same way. A function with one parameter written `Spite.Type` is compiled once for
+A `type` written at a call works the same way. A function with one parameter of type `Type` (`Spite.Type`) is compiled once for
 each `type` a call names there, and in that copy `value.class.satisfies_type(wanted)` proves the value is of that type,
 as `value.class == wanted` does for a class. So where every value the copy returns other than `null` is proven that
 way, the call answers the type, nullable as the function declares: `closest(gun, Zoomed)` answers a `Zoomed?`.
@@ -1652,7 +1652,7 @@ func ClosestZoomed() {
     console.print("zoom", found.zoom)
 }
 
-func closest(piece: Piece, wanted: Spite.Type): Piece? {
+func closest(piece: Piece, wanted: Type): Piece? {
     var above = piece.parent
     while above {
         if above.class.satisfies_type(wanted) {
