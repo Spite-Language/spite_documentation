@@ -50,6 +50,7 @@ REPL can look at any of it.
 | `Buffer` | bytes, and the numbers and text laid out in them, in either byte order, read at a position | [below](#bytes-are-a-buffer) |
 | `BinaryWriter<T>`, `BinaryReader<T>` | any value to compact bytes (a `Buffer`) and back, for Spite programs talking to each other and for files | [json.md](json.md#write-and-read-bytes) |
 | `Vector2`, `Vector3`, `Vector4`, `Matrix3`, `Matrix4`, `Quaternion`, `AxisAlignedBox`, `Plane`, `Frustum`, `Ray`, `Color`, `CubicBezier`, `Easing`, `Noise` | game maths: points, directions, transforms, rotations, culling and picking, colours in the web's formats, curves, easings and noise | [game_maths.md](game_maths.md) |
+| `Random`, `Random.Bag<T>` | a seeded generator for games (xoshiro256\*\*, the same sequence for a seed on every machine): numbers in a range, chances, positions, shuffled orders, directions and rotations, and a bag that draws each item once; not for secrets | [game_maths.md](game_maths.md#random-numbers) |
 | `IpAddress` | an IPv4 or IPv6 address, read from text, resolved from a host name, written back as text | [below](#ipaddress) |
 | `Tcp.Server`, `Tcp.Client`, `Tcp.Connection` | TCP over IPv4 and IPv6: listen, accept, connect, lines and bytes | [below](#tcp) |
 | `Udp.Server`, `Udp.Client`, `Udp.Datagram` | UDP datagrams over IPv4 and IPv6 | [below](#udp) |
@@ -1452,7 +1453,7 @@ carries none of them.
 | | `decompress(bytes): Buffer?` | the bytes back, with no length given in advance; `null` for a truncated or malformed stream, a checksum or size that does not match, or bytes after the end |
 | `Sha256` | `hash(bytes): Buffer` | the 32-byte SHA-256 digest (FIPS 180-4) |
 | | `hmac(key, message): Buffer` | HMAC-SHA256 (RFC 2104), a key longer than 64 bytes hashed first |
-| `SecureRandom` | `random_buffer(count): Buffer?` | bytes from the operating system's secure source: `BCryptGenRandom` on Windows, `getrandom` on Linux, `getentropy` on macOS; `null` when the source gives none, and a negative `count` crashes |
+| `SecureRandom` | `random_buffer(count): Buffer?` | bytes from the operating system's secure source: `BCryptGenRandom` on Windows, `getrandom` on Linux, `getentropy` on macOS; `null` when the source gives none, and a negative `count` crashes. Keys, tokens and salts come from here; a game's dice come from [`Random`](game_maths.md#random-numbers), whose sequence a seed repeats |
 | `Argon2` | `hash(password): String?` | `null` when no random bytes came for the salt; otherwise a new Argon2id (RFC 9106) hash as a PHC string, `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<tag>`: 64 MiB, 3 passes, 1 lane, a 16-byte random salt and a 32-byte tag |
 | | `verify(password, stored): Boolean?` | whether the password is the one `stored` was made from, for `argon2id`, `argon2i` and `argon2d` PHC strings of version 19 with any cost; `null` when `stored` is not such a string, so a damaged record is not taken for a wrong password; the tags are compared in constant time |
 | | `derive(password, salt, time_cost, memory_cost, lanes, tag_length): Buffer` | the raw Argon2id tag, `memory_cost` in KiB |

@@ -2,8 +2,8 @@
 
 The standard library has the maths a game engine is built on: `Vector2`, `Vector3` and `Vector4`, `Matrix3` and
 `Matrix4`, and `Quaternion`, with the boxes, planes, frustums and rays that culling and picking need,
-`Color` with the web's colour formats, and the curves, easings, noise and half-precision floats that animation and
-rendering need. They are plain classes in `common/` holding numbers and
+`Color` with the web's colour formats, the curves, easings, noise and half-precision floats that animation and
+rendering need, and `Random`, the seeded generator a game rolls with. They are plain classes in `common/` holding numbers and
 nothing else, so a binary writer writes each as just its numbers (a `BinaryWriter<Vector3<Float>>` makes 12 bytes, a
 `Matrix4<Float>` 64), the vectors, matrices and quaternions are fixed size, which a [list](collections.md#one-list) can lay out
 flat, and a program that uses none of them carries none of their code. They are built on the number classes' own
@@ -362,6 +362,97 @@ func HalfPrecisionBasics() {
 ```
 ```output
 11878 0.099975586 31744 1065353216
+```
+
+## Random numbers
+
+`Random(seed)` is a generator a game rolls dice with: the same seed gives the same sequence on every machine and every
+library version, so a level scatters its crates the same way on every run and a replay plays back. Its algorithm is
+xoshiro256\*\*, its four 64-bit words filled from the seed through SplitMix64, and it never changes under the name
+`Random`: a better one would come under a name of its own. `Random(null)`, or the preset `Random.Unpredictable()`,
+seeds it from `SecureRandom` instead, different on every call and every run. It is not for secrets (keys, tokens,
+passwords): its sequence can be worked out from a few of its numbers, so those come from
+[`SecureRandom`](standard_library.md#bytes-base64-compression-hashes-and-passwords).
+
+| Member | Answers |
+|---|---|
+| `seed` (`Long`) | the seed it started from; writing it restarts the sequence |
+| `state` (`Buffer`) | its whole state, 32 bytes, read to save a game or a replay and written to continue it |
+| `float()`, `float_between(low, high)` | a `Float` in `[0, 1)` or `[low, high)` |
+| `integer_between(low, high)` | an `Integer` from `low` to `high`, both included; it crashes when `low` is above `high` |
+| `chance(probability)` | `true` with that probability |
+| `normal(mean, deviation)` | a `Float` from a normal distribution |
+| `random_list_item(items)` | one item of any list, as a `Console.Debuggable?`, `null` when the list is empty; narrow it with its class, `crash crate.class == Crate` |
+| `weighted_index(weights)` | a position in a `List<Float>` of weights, each as likely as its weight |
+| `distinct_indices(count, total)` | `count` different positions below `total`, in random order, all of them when `count` is larger |
+| `order(count)` | every position below `count` in a random order (Fisher-Yates) |
+| `child()` | a new `Random` seeded from this one, so a system keeps its own sequence when another rolls one more number |
+| `direction_2d()`, `direction_3d()` | a `Vector2<Float>` or `Vector3<Float>` of length 1, evenly spread |
+| `point_in_circle(radius)`, `point_in_sphere(radius)` | a point evenly spread inside |
+| `rotation()` | a `Quaternion<Float>` evenly spread over every orientation |
+
+A list knows nothing of `Random`: the generator answers positions, and the list is read with its own `[]`, so the
+item keeps its type. A pick is `crates[dice.integer_between(0, last)]`, with `last` the list's count less one; on an
+empty list `last` is -1 and the roll crashes before `[]` runs. `random_list_item(crates)` picks from any list in one
+call and answers `null` for an empty one, but answers the item as a `Console.Debuggable?`, so the caller narrows it
+with its class (`crash crate.class == Crate`).
+
+```gdscript title=game_random_basics/game_random_basics.spite entry
+var console = Console()
+
+func GameRandomBasics() {
+    var dice = Random(42)
+    var side = dice.integer_between(1, 6)
+    var shade = dice.float_between(0.1, 0.95)
+    var hit = dice.chance(0.25)
+    console.print("{side} {shade} {hit}")
+    var crates = ["wood", "iron", "gold"]
+    var last = crates.count() - 1
+    var place = dice.integer_between(0, last)
+    var weights = [1.0, 0.0, 3.0]
+    var heavy = dice.weighted_index(weights)
+    var count = crates.count()
+    var two = dice.distinct_indices(2, count)
+    var shuffled = dice.order(count)
+    console.print("{crates[place]} {heavy} {two.to_debug()} {shuffled.to_debug()}")
+    var saved = dice.state
+    var next = dice.float()
+    dice.state = saved
+    var again = dice.float()
+    var target = dice.child()
+    var flash = Random.Unpredictable()
+    console.print("{next == again} {dice.seed} {target.seed != flash.seed}")
+}
+```
+```output
+1 0.42213318 false
+gold 2 [0, 1] [0, 1, 2]
+true 42 true
+```
+
+### A bag draws each item once
+
+`Random.Bag<$item_type>` is "random but fair", as a falling-block game's seven-piece bag, a playlist or loot without
+streaks: it draws every item once in a random order, then refills and shuffles again. Writing `items` refills it,
+`random` is the generator it shuffles with (an unpredictable one until one is given; the shuffle happens at the first
+`draw()`, so a generator given after `items` still decides it), `draw()` answers the next item (`null` when `items` is
+empty), and `left` is how many are left before the next refill. Across a refill the same position never comes out
+twice in a row when the bag holds more than one item.
+
+```gdscript title=game_random_bag/game_random_bag.spite entry
+var console = Console()
+
+func GameRandomBag() {
+    var pieces = Random.Bag<String>()
+    pieces.items = ["I", "O", "T", "S", "Z", "J", "L"]
+    pieces.random = Random(7)
+    var first = pieces.draw()
+    var second = pieces.draw()
+    console.print("{first} {second} {pieces.left}")
+}
+```
+```output
+I S 5
 ```
 
 ## What they cost

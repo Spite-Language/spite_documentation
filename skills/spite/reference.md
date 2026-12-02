@@ -313,7 +313,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
   wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
   'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`: `: X` is an error, `the conversion 'X' answers 'X', but a conversion always answers its class's '?'`; one with no `null` path needs no narrowing) and a
-  preset (`func Pi(): Float`, called `Float.Pi()`). Anything with a `to_string()` (numbers, `Boolean`, enums, a class that declares one) casts to text wherever a
+  preset (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other presets or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `SecureRandom` at each call). Anything with a `to_string()` (numbers, `Boolean`, enums, a class that declares one) casts to text wherever a
   `String` is wanted: `label.text = clicks`, `show(clicks)`, `return clicks`, `names[badge]` on a `Dictionary<String, V>` (a whole number given as its key is cast to its text: `scores[7]` is
   `scores["7"]`). So a
   text of one hole and nothing else, `"{clicks}"`, is an error naming the direct form; elsewhere write
@@ -1390,7 +1390,17 @@ constructor; text becomes one only through a conversion, `var read: Color? = tex
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with
 `to_linear()` and `to_standard_rgb()`. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
 with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` with
-`gradient_2d(x, y)` and `interleaved_gradient`, and `value.to_half_precision()` / `bits.half_precision_to_float()`
+`gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,
+the same sequence for a `Long` seed on every machine and library version; `Random(null)` or `Random.Unpredictable()`
+seeds from `SecureRandom`; not for secrets, which come from `SecureRandom`) with `seed` (writing it restarts), `state`
+(a 32-byte `Buffer` to save and restore), `float()`, `float_between(low, high)` (`[low, high)`),
+`integer_between(low, high)` (both ends, crashes when `low > high`), `chance(probability)`, `normal(mean,
+deviation)`, `weighted_index(weights)`, `distinct_indices(count, total)`, `order(count)`, `child()`, `direction_2d()`,
+`direction_3d()`, `point_in_circle(radius)`, `point_in_sphere(radius)` and `rotation()`; it answers positions and a list
+is read with its own `[]` (`crates[dice.integer_between(0, last)]`, no `pick` on `List`), or
+`random_list_item(items)` answers one item of any list as a `Console.Debuggable?` (`null` when empty), narrowed with
+`crash crate.class == Crate`; `Random.Bag<T>` with `items`,
+`random`, `draw(): T?` and `left` draws each item once per refill, `value.to_half_precision()` / `bits.half_precision_to_float()`
 for 16-bit floats. A number's raw bits are `Float.bits(): UnsignedInteger` and `Double.bits(): Long`, and back
 `UnsignedInteger.bits_as_float()` and `Long`'s or `UnsignedLong`'s `bits_as_double()`, and the same width with the
 other signedness is `bits_as_unsigned()` on a signed number and `bits_as_signed()` on an unsigned one (storing a
