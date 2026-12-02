@@ -439,8 +439,12 @@ that fits the `type` to hold the member's own type in that attribute: "'CatKeepe
 program assigns 'pet' through the type, which can store a Zoo.Named there, but attribute 'pet' is a Cat".
 
 The compiler copies the functions of the program's own classes, of the standard library and of a generic class (in
-each copy per `$T`, per argument type); a constructor, a conversion, a preset and a parameter given a variadic list
-are still compiled once, as written. A parameter the
+each copy per `$T`, per argument type), and constructors too: `Tag(cat)` with `func Tag(named: Named)` makes the
+object through a copy whose `named` is a `Cat`. A variadic parameter is copied when every value given to it is of
+one class: `shout("a", "b")` with `func shout(...values: List<Shown>)` calls a copy taking a `List<String>`, and
+`console.print(count)` one taking a `List<Integer>`; values of several classes go into the list as the `type` itself
+and reach the function as written. A conversion and a preset have nothing to copy: a conversion is met only by the
+exact class it names, and a preset takes no argument. A parameter the
 body assigns, or copies into a local with no written type (`var current = node`), keeps its declared type in every
 copy, since the local may later hold any value of that type. A copy that calls a function already copied on the
 way to it with bigger types (a recursion that wraps its argument, `wrapped([value])`) calls that function as

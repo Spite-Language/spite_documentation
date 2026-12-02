@@ -251,7 +251,7 @@ words by one rule:
   `kit`, `"kit__x"` is `kit_x` and `"tool-helper"` is `tool_helper`.
 - A capital after a small letter or a digit starts a word: `"version2Beta"` is `version2_beta`.
 - In a run of capitals, the last one starts a word when a small letter follows it, so an acronym is one word:
-  `"HTTPHelper"` is `http_helper`, `"userID"` is `user_id`, `"XMLHttpRequest"` is `xml_http_request`.
+  `"HTTPHelper"` is `http_helper`, `"XYPlot"` is `xy_plot`, `"userID"` is `user_id`, `"XMLHttpRequest"` is `xml_http_request`; a file and a written class name follow the same rule ([classes_and_files.md](classes_and_files.md#capitals-in-a-row-are-one-word)).
 - A digit belongs to the word it is in and never starts one: `"vector_2d"` is `Vector2d` in PascalCase and `"2kit"`
   stays `2kit`.
 

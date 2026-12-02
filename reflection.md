@@ -958,6 +958,8 @@ object, so nothing in it can be called by itself.
 | `.returned_literal` | the text literal it returns | `greeting.returned_literal` is `grr` |
 | `.reads` | a `List<Spite.AttributeDeclaration>`: every attribute its code reads, of its own class and of the others it reaches through calls ([below](#what-a-function-reads-and-writes)) | `update_each.reads.map_names()` |
 | `.writes` | a `List<Spite.AttributeDeclaration>`: every attribute its code writes, the same way | `update_each.writes.count()` |
+| `.calls` | a `List<Spite.FunctionDeclaration>`: the program's functions its own code calls directly ([below](#who-calls-whom)) | `update_each.calls.map_names()` |
+| `.called_by` | a `List<Spite.FunctionDeclaration>`: the program's functions whose own code calls it directly | `remember.called_by.count()` |
 | `.source_file` | the `File` it is written in: the reopening's file for a function a reopening declares | `alive.source_file.path` |
 | `.hole`, `.index` | in a template over functions: the text that stands in the function's name for the template's word, and its place | `phase.hole` is `update` |
 
@@ -1165,6 +1167,54 @@ each function reads and writes only when some code asks `.reads` or `.writes` of
 the program and the packages it loads answer; a function of the standard library, a function value taken through a
 `type` (which has no single function behind it) and any function in a `--hot-reload` build, where reloading would
 make the answer stale, do not, and asking them at run time halts.
+
+### Who calls whom
+
+`function.calls` answers the functions its own code calls, and `function.called_by` the functions whose own code
+calls it, each a `List<Spite.FunctionDeclaration>`: direct calls only, one entry per function however many times it
+is called, those of its own class first in declaration order, then those of every other class by name. A constructor
+written in the code counts (`Movement()` calls `Movement.Movement` when it declares one), and so does a function handed
+to a call (`items.each(describe)` calls `describe`). Only the program's and its packages' own functions are listed,
+never the standard library's or what the compiler writes; a function the compiler copies per argument type is
+listed once, as written. A declaration in either list is the function itself, so asking it `.calls` again halts:
+start again from its class's `.functions`.
+
+```gdscript title=who_calls_whom/movement.spite
+var position = 0
+var trail = List<Integer>()
+
+func update_each(steps: Integer) {
+    position = position + steps
+    remember()
+}
+
+func remember() {
+    trail.append(position)
+}
+```
+```gdscript title=who_calls_whom/who_calls_whom.spite entry
+var console = Console()
+
+func WhoCallsWhom() {
+    var update = Movement.functions["update_each"]
+    crash update
+    var called = update.calls.map_names()
+    var remember = Movement.functions["remember"]
+    crash remember
+    var callers = remember.called_by.map_names()
+    var called_text = called.join(", ")
+    var callers_text = callers.join(", ")
+    console.print("calls:", called_text)
+    console.print("called by:", callers_text)
+}
+```
+```output
+calls: remember
+called by: update_each
+```
+
+Like every reflection it is answered while compiling where it can be, and a program carries the relation only when
+some code reads `.calls` or `.called_by` while running; a program that never asks has none of it in its executable.
 
 ## Members are lists
 

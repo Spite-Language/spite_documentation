@@ -55,11 +55,15 @@ since `ToolHelper` names `tool_helper.spite` either way, and only the last folde
 only that last segment is rewritten. The renames are done together with every other fix of that compile, once
 every class is read, so a compile that stops earlier renames nothing.
 
-The name stays an error, `'HTTPHelper.spite' is not named in snake_case: ... so rename it 'http_helper.spite'`
+Capitals in a row are one word ([below](#capitals-in-a-row-are-one-word)), so `HTTPHelper.spite` is renamed
+`http_helper.spite`, and a `snake_case` name that spells such a word one letter at a time is renamed too:
+
+    x_y_plot.spite: fixed: 'x_y_plot.spite' names the class 'XYPlot', which is 'xy_plot' in snake_case, since capitals in a row are one word; renamed it 'xy_plot.spite'
+
+The name stays an error, `'2kit.spite' is not named in snake_case: ...`
 or `the folder 'BadFolder' is not named in snake_case: ...`, when the compiler cannot know the rename is right:
 
-- the spelling is unclear: two capitals in a row (`HTTPHelper` could be `http_helper` or `h_t_t_p_helper`), or the
-  right spelling is still not `snake_case` (`2kit`);
+- the right spelling is still not `snake_case` (`2kit`);
 - something already has the new name in that folder, compared without case, since a Windows disk does not tell
   `Bad_Folder` from `bad_folder`;
 - it is not the program's own: a folder outside the program's folder, the standard library, a pinned copy or
@@ -70,6 +74,27 @@ or `the folder 'BadFolder' is not named in snake_case: ...`, when the compiler c
   segment.
 
 The program's own folder, the one being compiled, is never renamed.
+
+## Capitals in a row are one word
+
+`XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`: capitals in a row are one word, and
+the capital in front of a lowercase letter starts the next. So the file of `XYPlot` is `xy_plot.spite`, and writing
+`XYPlot` or `XyPlot` names the class of `xy_plot.spite`, which the compiler calls `XyPlot`, its file's name in
+`pascal_case()`. The rule is the library's `snake_case()`, which anyone can call
+([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case()` is `"xy_plot"`.
+
+```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
+var console = Console()
+
+func CapitalsInARow() {
+    var name = "XYPlot"
+    var words = name.snake_case()
+    console.print(words)
+}
+```
+```output
+xy_plot
+```
 
 ## A folder is a class
 
