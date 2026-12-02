@@ -159,7 +159,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it. Find classes by walking,
   never by registering them: `Class.instances.each(bind)` (folders' classes included), `Theme.nested_classes.each(bind)` and
   `window.register_classes(Theme)` each make a copy of the walker per class, where the class is a type
-  (`Binding<part>()`, `value.class == part` narrows). A build reads only the files something names, packages' included, so a file
+  (`Binding<part>()`, `value.class == part` narrows). That proof is followed through the call: `closest(this, Camera)`,
+  whose every non-`null` `return` is a local proven by `above.class == wanted`, answers a `Camera?` where it declares a
+  `Piece?` (a `Camera` for a `Piece`), with no check at the call; one unproven `return`, or a class known only while
+  running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Debuggable>):
+  Console.Debuggable?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
+  `[4, 5]`), so write the function once for the widest type, never as a generic. A build reads only the files something names, packages' included, so a file
   nothing names is not checked by `--build` (`--check` reads and checks every file of the program and its packages), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
@@ -240,7 +245,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
   a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment and no
-  `map(function)`. See the markup section of [reference.md](reference.md).
+  `map(function)`. A class that declares `var node = Spite.Node()` places its tags through `node` instead
+  (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`, `find(Kind)` and the other lookups
+  answer the objects as the class asked for; where every tag placing the class has `Kind` above it, `closest(Kind)` is
+  proven present. See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/Spite-Language/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
   blank lines: name the part and call it.
