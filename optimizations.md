@@ -661,6 +661,13 @@ built. Reading `Monster.name` pays for the name, not for `Monster.functions`. A 
 none of these objects. A write that goes still does what its value does: a call, or an object whose making prints or
 changes something, still runs where the write was, and what it answered is let go.
 
+### A listed `equals` is compiled only when something calls it
+
+`.functions` lists the `equals` every class is given, and a lookup by name answers it, but its body (which compares
+every attribute, and so the attributes' own `equals`) is compiled only when the program calls it: a call, or an
+`==` that reaches it. A test runner that walks every test class's functions, or a class object that lists them,
+compiles none of them, and their comparisons do not count as reads of the reflection fields above.
+
 ### A read of what a class object holds is its answer
 
 `Monster.is_singleton`, `Part.Axle.outer_class`, or `described.name` on a `var described: Spite.Class = Monster`
