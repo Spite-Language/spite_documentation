@@ -841,9 +841,9 @@ that holds one. A value's own conversions are not reflection: `var number: Integ
 
 ```gdscript title=enum_declarations/enum_declarations.spite entry
 enum Part {
-    'wing'
+    'wing' = 0
     'tail' = 7
-    'beak'
+    'beak' = 8
 }
 
 var console = Console()
@@ -937,7 +937,44 @@ Mirrored 3 1
 | `.members` | a union's: a `Dictionary<String, Spite.Class>` of its member classes, keyed by their names with outer classes, in declaration order | `replication.members["Network.State"]` |
 | `satisfies_type(...)` | a union's: whether every class it may hold satisfies a type, decided while compiling ([above](#whether-a-union-satisfies-a-type)) | `Pet.satisfies_type(Named)` |
 
-A `Type` answers `.name`, `.name_with_outer_classes` and `.owner`.
+A `Type` answers `.name`, `.name_with_outer_classes`, `.owner` and `.attributes`
+([below](#a-type-is-a-value-of-spitetype)).
+
+### A type is a value of `Spite.Type`
+
+A `type` named where a `Type` is wanted is that type's `Type`, the way a class named where a `Class`
+is wanted is its class: `var kind: Type = Shown`. It is not a class: it is never made (`Shown()` is an error),
+and no value's `.class` equals it. It is held, passed and compared like any object, two being equal when they describe
+the same type. `.attributes` is a `Dictionary<String, AttributeDeclaration>` of the members the type requires,
+in the order it lists them, each with its `.name`, its `.index` and its `.class` (a member that is a function by what
+it answers); where the type is known while compiling, a walk over them is unrolled
+([metaprogramming.md](metaprogramming.md#walking-a-types-members)).
+
+```gdscript title=type_value/type_value.spite entry
+type Shown {
+    to_debug: Function<String>
+    count: Integer
+}
+
+var console = Console()
+
+func TypeValue() {
+    var kind: Type = Shown
+    var same: Type = Shown
+    console.print(kind.name, kind.owner, kind == same)
+    describe(kind)
+}
+
+func describe(kind: Type) {
+    var count = kind.attributes["count"]
+    crash count
+    console.print(count.name, count.index, count.class)
+}
+```
+```output
+Shown TypeValue true
+count 1 Integer
+```
 
 The language's own empty union is read by its name: `Nothing.members` is empty, its `.name_with_outer_classes` is its
 plain name (`Nothing`), and its `.owner` is the library's `Spite` class. There is no union of every class

@@ -995,12 +995,12 @@ class declares the enum again with the whole new list of values
 ### Numbering an enum's values
 
 Inside a program an enum's values are only names. When something outside it already has a number for each
-value (a C library, a binary file, a database, the network), give the value its number with `=` on its own line:
+value (a C library, a binary file, a database, the network), give every value its number with `=` on its own line:
 
 ```gdscript title=numbered_roles/numbered_roles.spite entry
 enum Role {
     'admin' = 99
-    'user'
+    'user' = 100
     'guest' = 7
 }
 
@@ -1008,26 +1008,49 @@ var console = Console()
 
 func NumberedRoles() {
     var role: Role = 'user'
-    console.print(role, role == 'user')
+    var number: Integer = role
+    console.print(role, role == 'user', number)
 }
 ```
 ```output
-user true
+user true 100
 ```
 
 The number is a whole number that fits an `Integer`, and it belongs to the declaration alone: written after a value
-anywhere else it is an error. `=` because giving a value is assignment, as everywhere else. A value without a number counts on from the one
-before, so `'user'` is 100, and an enum's first value without a number is 0. A number, written or counted on, that
-does not fit an `Integer` is an error. Inside the program the numbers change nothing: names, comparisons, `switch`,
-`Course.values` and reading from text work as for any enum, and `var number: Integer = role` gives the number
-(`99` for `'admin'`). A hot reload cannot change the number of a value the running program already has: that is an
-error naming the value and both numbers, and a restart renumbers it. Two values with one number are a
-compile error, since the number is the value's identity outside the program:
+anywhere else it is an error. `=` because giving a value is assignment, as everywhere else. An enum numbers all of its
+values or none: one that numbers some and not others is a compile error naming the values left without one, since a
+number counted on from another would be a guess about the world outside. An enum without numbers counts from 0, in
+order. A number that does not fit an `Integer` is an error. Inside the program the numbers change nothing: names,
+comparisons, `switch`, `Course.values` and reading from text work as for any enum, and `var number: Integer = role`
+gives the number (`99` for `'admin'`); a value crosses into C as its number
+([foreign_libraries.md](foreign_libraries.md#a-library-is-described-by-a-type)). A hot reload cannot change the
+number of a value the running program already has: that is an error naming the value and both numbers, and a restart
+renumbers it.
+
+```gdscript title=role_numbered_in_part/role_numbered_in_part.spite entry error
+enum Role {
+    'admin' = 7
+    'user'
+    'guest' = 8
+}
+
+var console = Console()
+
+func RoleNumberedInPart() {
+    var role: Role = 'guest'
+    console.print(role)
+}
+```
+```diagnostic
+enum 'Role' numbers some of its values and not 'user': number every value of an enum with '=', or none
+```
+
+Two values with one number are a compile error, since the number is the value's identity outside the program:
 
 ```gdscript title=role_number_twice/role_number_twice.spite entry error
 enum Role {
     'admin' = 7
-    'user'
+    'user' = 8
     'guest' = 8
 }
 

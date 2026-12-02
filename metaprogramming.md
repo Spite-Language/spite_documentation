@@ -156,8 +156,41 @@ the list or it is only known when the program runs. The list must be the class's
 into a kept list (`walked.append(...)`) is an item the compiler wrote no copy for, and the walk stops the program with
 `spite: 'walked.each' holds an item the compiler did not list for it`, naming the line.
 
-A `type` has no attributes to walk: with `$row_type` bound to a `type`, `$row_type.attributes` is an error, because
-a `type` only lists what a value must have. Walk a class, or read each member the type requires by its name.
+### Walking a type's members
+
+A `type` is a value of `Type` ([reflection.md](reflection.md#a-type-is-a-value-of-spitetype)), so its
+`.attributes` walks like a class's: one `Spite.AttributeDeclaration` per member the type requires, functions and
+attributes alike, in the order the type lists them. `Shown.attributes.each(show)` and `$row_type.attributes.each(show)`
+with `$row_type` bound to a `type` are unrolled while compiling, one copy of the walker per member, as a walk over a
+class is; a `Spite.Type` held in a variable walks its `.attributes` when the program runs.
+
+```gdscript title=walk_a_type/walk_a_type.spite entry
+type Shown {
+    to_debug: Spite.Function<String>
+    count: Integer
+}
+
+var console = Console()
+
+func WalkAType() {
+    Shown.attributes.each(show)
+    var kind: Spite.Type = Shown
+    var count = kind.attributes.count()
+    console.print(kind.name, count)
+}
+
+func show(declared: Spite.AttributeDeclaration) {
+    console.print(declared.name, declared.class)
+}
+```
+```output
+to_debug String
+count Integer
+Shown 2
+```
+
+A member that is a function is described by what it answers (`to_debug` by `String`), as a template over a type's
+members sees it.
 
 ### A walker of another object
 
