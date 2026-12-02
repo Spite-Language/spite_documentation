@@ -210,7 +210,7 @@ func is_alive(): Boolean {
   enums, unions and types; never a single letter except the axis names `x`, `y`, `z`, `w`; never an abbreviation
   (`message` not `msg`, `index` not `idx`, `value` not `val`). A local or parameter with one right spelling is renamed in the file (`fixed: 'msg' abbreviated, ...; renamed it 'message'`, `myValue` to `my_value`); the rest are errors: `the variable 'n' is a single letter`,
   `'temp_file' abbreviates 'temp', which could mean 'temporary' or 'temperature': write the word you mean`. The language's own
-  type names follow the rule: `Integer`, `Boolean`, never `Int`, `Bool`. File and folder names are snake_case too: one of the program's own with one right spelling is renamed on the disk with every `load` naming it (`fixed: the folder 'BadFolder' was not named in snake_case, ...; renamed it 'bad_folder'`, `ToolHelper.spite` to `tool_helper.spite`); one with two capitals in a row (`HTTPHelper`), a taken new name (compared without case), a library or pinned file, or a `load` that only runs through the folder stays the error.
+  type names follow the rule: `Integer`, `Boolean`, never `Int`, `Bool`. File and folder names are snake_case too: one of the program's own with one right spelling is renamed on the disk with every `load` naming it (`fixed: the folder 'BadFolder' was not named in snake_case, ...; renamed it 'bad_folder'`, `ToolHelper.spite` to `tool_helper.spite`); capitals in a row are one word, so `HTTPHelper.spite` becomes `http_helper.spite` and `x_y_plot.spite` (class `XYPlot`) becomes `xy_plot.spite`, and `XYPlot` written names the class of `xy_plot.spite` (`XyPlot`); a taken new name (compared without case), a library or pinned file, or a `load` that only runs through the folder stays the error.
 - A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's attribute under any name. An attribute private with no getter (`_connection`), a differently named question (`is_atomic`) and a call passing anything but its own parameters are allowed.
 - A local that is never read is an error (`'total' is never read: remove it`); one never assigned whose value is a
   literal or a name is removed by the compiler (`fixed: ... removed it`). Assigning is not reading, and no
@@ -591,8 +591,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   an enum fits a `type` asking only `to_string`, a union fits when each class does. To admit only some classes write
   a `union`, not a `type`. A `T?` fits a `type` that asks only for
   `to_string()` and `to_debug()` (null answers both with `null`), a `T?` of a `type` included:
-  `console.print(attribute.value)` and a hole on any `T?` (`"{name}"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none, while
-  `name.to_string()` written out is narrowed first; any other `type` needs it narrowed or proven present
+  `console.print(attribute.value)` and a hole on any `T?` (`"{name}"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none, and so does
+  `name.to_string()` or `text[0].to_debug()` written out (a `T?` is `T` or `Null`, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
   first (`this value may be null (it is a Rock?), but a Singer is needed: ...`). A `type` with `?` takes any `T?`
   whose `T` fits, kept as it is (`var held: Component? = maybe_label()`, a `List<Component?>` item, a `render():
   Component?` answering a `Label?`). Every value answers `to_debug()`,
@@ -632,8 +632,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   declared type, so it uses only what the `type` or union offers. A value known only while running (an item of a
   `List<Named>`) reaches the function as written, and writing a member through it needs every class that fits to
   hold the member's own type: `'CatKeeper' does not fit type 'Keeper': this program assigns 'pet' through the type,
-  which can store a Zoo.Named there, but attribute 'pet' is a Cat`. Library functions and a generic class's functions are copied
-  the same way; constructors, conversions, presets and variadic parameters are compiled once, and a parameter the body assigns or copies into an untyped
+  which can store a Zoo.Named there, but attribute 'pet' is a Cat`. Library functions, a generic class's functions and constructors are copied
+  the same way, and a variadic parameter when every value given is of one class (`shout("a", "b")` calls a copy taking a `List<String>`; mixed classes reach it as written); a conversion meets only the exact class it names and a preset takes no argument, so neither has a copy; a parameter the body assigns or copies into an untyped
   local (`var current = node`) keeps its declared type in every copy. A copy calling a function already copied on
   the way to it with bigger types (a recursion that wraps its argument in a list) calls it as written, so copies end.
 - No value or constraint is typed `Number`. Write number code as a generic class that declares the `type` its codegen
@@ -939,7 +939,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   the attributes of the member it holds (one copy per member, under a class test).
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
-  `.arguments.count()`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.source_file`
+  `.arguments.count()`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.source_file`
   (the `File` a function or an attribute is written in); `Loader.is_stateful`,
   `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a

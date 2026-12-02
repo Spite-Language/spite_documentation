@@ -323,6 +323,10 @@ var written = update.writes.map_names()
 var read_count = update.reads.count()
 ```
 
+Who calls whom is two lists of declarations too, direct calls only: `update.calls` the functions its code calls,
+`remember.called_by` those whose code calls it ([reflection.md](reflection.md#who-calls-whom)), answered while
+compiling and kept in the executable only when read while running.
+
 Whether a class can stand in for a type is a question that takes an argument, the type's name:
 `attribute.class.satisfies_type(Number)` in a walk is `true` in the copies for numbers and `false` in the others, so
 a walker branches on numbers with no test left at run time. It takes a `type`, a union, a class or

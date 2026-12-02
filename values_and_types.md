@@ -723,8 +723,8 @@ A class without one is refused where it reaches the hole: `'Crate' does not fit 
 
 A hole needs no narrowing: any `T?` in a hole, a `String?`, a number, an enum, a class, a `union` or a `type`, shows
 `null` when it holds none and its value otherwise. Every one goes the same way, through `Printable`, where the null
-takes the stand-in whose `to_string()` answers `null`. Only the hole is spared: `name.to_string()` written out is
-still refused until `name` is narrowed, as any call on a `T?` is.
+takes the stand-in whose `to_string()` answers `null`. `name.to_string()` written out works the same way, since
+`Null` has `to_string()` too ([below](#a-function-every-member-has-is-called-on-the-union)).
 
 ```gdscript title=nullable_holes/nullable_holes.spite entry
 var console = Console()
@@ -792,6 +792,29 @@ case of a `switch` that a `T?` needs (`Null: return "none"`) and what `$value_ty
 a type. `value.class == Null` compiles and answers whether the value is null, but the narrowing form says it better
 and narrows: as the condition of an `if` or a `while` it is rewritten, with a `fixed:` line, to `if not value` (and
 `value.class != Null` to `if value`).
+
+### A function every member has is called on the union
+
+A `T?` is the union of `T` and `Null`, and a union whose every member has a function is called through it directly
+([unions](#unions)). `Null` has `to_string()` and `to_debug()`, so on a `T?` whose class has them too they need no
+narrowing: `text[0].to_string()` is the character, or `null` past the end, and `name.to_debug()` on a `String?` is
+`"Ada"` or `null`. Any other function or attribute of `T` is not one `Null` has, so it still waits for the value to
+be narrowed: `text[0].unicode` is refused, `'text[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a
+Rune?), so 'unicode' cannot be read from it yet`.
+
+```gdscript title=nullable_to_string/nullable_to_string.spite entry
+var console = Console()
+
+func NullableToString() {
+    var text = "spite"
+    var first = text[0].to_string()
+    var beyond = text[9].to_string()
+    console.print("{first} {beyond}")
+}
+```
+```output
+s null
+```
 
 ### Every place names what it holds
 
