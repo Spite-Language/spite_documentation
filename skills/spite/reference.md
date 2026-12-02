@@ -69,7 +69,7 @@ class, `Engine.Renderer()` makes an empty object). The entry class is the progra
 without the prefix since a bare name looks from the inside out. Every class of the standard library is nested in `Spite`
 (`Spite.String`, `Spite.Class`, its `name_with_outer_classes` too), and `Spite` is reached last, so it is written
 `String` and `Class` where nothing nearer has the name (`Spite.Class` is rewritten to `Class` there, with a `fixed:`
-line) and `Spite.Color` where the program's own `Color` is nearer: the nearest class wins. A file or folder named like a
+line, in the program's own files) and `Spite.Color` where the program's own `Color` is nearer: the nearest class wins. A file or folder named like a
 library class is the program's own (`game/string.spite` is `Game.String`, `game/color/` is `Game.Color`); the
 library's class is reopened only from a `spite/` folder (`game/spite/string.spite`, `game/spite/class.spite`,
 `spite/build.spite`, `spite/environment.spite`), and a call the library's class lacks while a root file is named like
@@ -289,7 +289,12 @@ line is a change it made: two fixes in one statement are both made. It fixes:
   when a call or a loop's next pass takes that narrowing back, the compile fails on it and leaves those lines as
   written.
 
-A mistake whose fix is a choice stays an error. A loaded package's files are fixed like the program's own; a file
+A mistake whose fix is a choice stays an error. A loaded package's files are fixed like the program's own, except a
+fix that rests on what this program reaches, which another program loading the package may not share: a copy or a
+check kept across a call that may run a function value, a callback or a wait (another program may set one that
+changes the value), a check of a value proven present only
+because this program never stores `null` there, and `Spite.Class` shortened to `Class` (another program may have
+its own `Class`). Those stay as written in the package, with no `fixed:` line and no error. A file
 of the standard library or of a repository pinned to a commit is never rewritten.
 
 ## Values

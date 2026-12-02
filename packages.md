@@ -484,6 +484,33 @@ formatted too. The standard library is never rewritten, and neither is a reposit
 is read-only ([below](#loading-a-repository-pinned-to-a-commit)): there a mistake with one fix stays the error, to be
 fixed in its repository. A file or folder of a package is never renamed; only the program's own are.
 
+A package's file is shared by every program that loads it, so a fix written there holds for all of them: compiling one
+program never makes another that loads the same package fail. A fix that rests on what this program happens to do is
+made only in the program's own files, and a package's file (or the standard library's) keeps what was written, with
+no `fixed:` line and no error:
+
+- a copy made to narrow, or a check of a narrowed value, with a call between the narrowing and the read that may run
+  code another program supplies (a function value, a callback, a wait while other work runs): what that code
+  assigns depends on the program, so the copy or the check stays. A call that reaches only the package's and the
+  library's own functions is judged as in the program's files;
+- a check of a value proven present only because nothing in this program ever stores `null` there: another program
+  may;
+- a library class written by its full name (`Spite.Function`): another program may name a class of its own
+  `Function`, which a package's file would then name instead, so the full name stays. A path that spells the
+  package's own folders is still shortened, since nothing outside the package is nearer.
+
+```gdscript
+func pump() {
+    var stream = _stream
+    fallback stream
+    hear()
+    stream.flush()
+}
+```
+
+In a program's own file the copy goes when nothing the program reaches through `hear()` assigns `_stream`; in a
+package's file it stays, since a program that sets `on_heard = pipe.close` reaches a function that does.
+
 ## Why a dependency is a line in `load`
 
 Setting up a project is where many languages become a thousand ways to do one thing: build files, lock files,
