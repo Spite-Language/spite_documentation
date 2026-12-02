@@ -252,6 +252,15 @@ reading every attribute of its class.
 A `List` or `Dictionary` the brace reads (`items.count()`, `items[0]`, `prices["tea"]`) is followed through its own
 `subscribe`: every change of the list runs the piece again, and assigning another list moves the subscription to it,
 the same way as another object above.
+This holds wherever the component's file is read, a class only a test class makes (`Test(Tests)`) included.
+
+A piece is told by the list it subscribed to and no other: while the component keeps the list to itself (its own
+functions read it and never hand it on, and only a fresh list or its own is assigned to it, as above), the compiler
+knows that only the component's own changes of it run the piece, so an `append` on another `List<String>` elsewhere
+in the program reaches no piece, and a proof across that `append` is kept. A list the component hands out (returns,
+passes to a function, stores in another class) may be changed by anyone holding it, so a change of any list of its
+type may run the piece, and a proof across it is undone as for any call that may write
+([failure.md](failure.md#nothing-fails-silently)).
 
 ### A call reads what its function reads
 
