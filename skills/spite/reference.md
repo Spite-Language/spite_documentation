@@ -1147,6 +1147,24 @@ of the standard library or of a repository pinned to a commit is never rewritten
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-constructor-assembles-its-tags)
+- A class joins a tree the language keeps by declaring `var node = Spite.Node()` (a library class in plain Spite;
+  nothing gets `node` without declaring it). In a class that declares it every tag is placed through `node`, and the
+  tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
+  (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
+  takes the last run's out with `child.node.remove()`; the object is linked to its node when made (`node._held_by(this)`,
+  compiler-written only). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
+  `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
+  answer `Spite.Node.Placed` values (`type Placed { node: Spite.Node }`); `closest(Kind)` (from the parent up),
+  `find_first(Kind)` answer `Kind?`, and `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree
+  order, for a class written at the call (a class known only while running cannot make the list: error). Build a
+  tree by hand with `append(child)`, `insert(child, index)`, `remove()`; a placed child is moved; placing an object
+  under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
+  the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven"),
+  and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
+  it, and Gun.aim reads node.closest(Camera)`; it stays `Kind?` when the class or one above it is made by code,
+  placed or removed by hand, placed by a live block, or the lookup is read while the object is made. A file declaring
+  `node` gets no fix found after building (told as an error), like a file holding tags.
+  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-tree-the-language-keeps)
 - `name="text"` (a text literal, with its conversions), `name='value'` (an enum value), `name={expression}`, and a bare
   `name` for `true`. An unknown attribute, or a class whose constructor takes parameters, is the ordinary error. An
   error about one attribute (through a setter or a lowercase tag's parameter) names the attribute's line, as an error about

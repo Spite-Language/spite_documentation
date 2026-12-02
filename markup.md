@@ -435,6 +435,165 @@ A second one with the same name in the function adds a count, `view_3_2`. The li
 or a brace is named for the tag, `panel_6_passed`, and the list a component keeps for a live piece among a tag's
 children `_live_passed_panel_6`, handed by `_live_hand_<n>()`. So a crash report reads like the code.
 
+## A tree the language keeps
+
+A class joins a tree by declaring `var node = Spite.Node()`. Nothing else has a `node`: a class that does not declare
+it keeps `parent` and `children` as above. In a class that declares it, every tag is placed through `node`, so the
+classes its tags name declare `node` too (one that does not is the ordinary error, `... has no attribute or function
+'node'`, at the tag's line):
+
+- a top-level tag of the constructor is placed under the component, `node.append(child)`, in the order written, and
+  a tag inside another tag under that tag's object, `holder.node.append(child)`, once the child is whole; nothing is
+  passed through `children`;
+- a live block's tags are put in with `holder.node.insert(child, at)`, and each run takes the last run's tags out with
+  `child.node.remove()`;
+- the object is linked to its `node` when it is made, so `node` answers the object itself.
+
+`Spite.Node` is a class of the standard library written in plain Spite, and these are ordinary calls: the same tree
+can be built by hand, for a test or a layout box, with `append`, `insert` and `remove`. Every lookup answers the objects
+themselves, never their nodes, so `===` compares one identity, and a lookup that takes a class answers that class
+([A class compared is proven](reflection.md#a-class-compared-is-proven),
+[A list of the class compared](reflection.md#a-list-of-the-class-compared)):
+
+| Member | Answers |
+|---|---|
+| `parent` | the object above, `null` at the root |
+| `children` | the objects directly below, in order |
+| `root` | the topmost object |
+| `closest(Kind)` | the nearest object above that is a `Kind`, starting at the parent, or `null` |
+| `parents(Kind)` | every object above that is a `Kind`, nearest first |
+| `children_of(Kind)` | the direct children that are a `Kind` |
+| `find(Kind)` | every object below that is a `Kind`, in tree order (depth first, children in order) |
+| `find_first(Kind)` | the first of those, or `null` |
+| `find_key(key)` | the first object below whose `key` is that text, or `null` |
+| `index` | its place among its parent's children, `null` at the root |
+| `siblings` | its parent's other children |
+| `next`, `previous` | the sibling after or before it, or `null` |
+| `contains(other)` | whether `other` is below it |
+| `inside_tree` | whether it has a parent or children |
+| `append(child)`, `insert(child, index)`, `remove()` | write the tree by hand, as tags do; a child placed elsewhere is moved |
+
+Placing an object under itself or under one below it halts. The object a lookup answers is typed by
+`Spite.Node.Placed` (`type Placed { node: Spite.Node }`) when no class was asked for, so it is narrowed like any
+value typed by a `type`.
+
+```gdscript title=tree_by_node/tree_by_node.spite entry
+var node = Spite.Node()
+
+func TreeByNode() {
+    <Camera>
+        <Gun />
+    </Camera>
+    var guns = node.find(Gun)
+    var gun = guns[0]
+    crash gun
+    gun.aim()
+}
+```
+```gdscript title=tree_by_node/camera.spite
+var node = Spite.Node()
+var zoom = 2
+```
+```gdscript title=tree_by_node/gun.spite
+var node = Spite.Node()
+var console = Console()
+
+func aim() {
+    var camera = node.closest(Camera)
+    console.print("zoom", camera.zoom)
+}
+```
+```output
+zoom 2
+```
+
+`TreeByNode()` is built exactly as
+
+```gdscript
+func TreeByNode() {
+    node._held_by(this)
+    var camera_4 = Camera()
+    var gun_5 = Gun()
+    camera_4.node.append(gun_5)
+    node.append(camera_4)
+    ...
+}
+```
+
+where `_held_by` is the link to the object, which only the compiler writes. A file that declares `node` is read
+like one that holds tags: fixes found after building are told as errors in it, not written.
+
+### A lookup read by a live piece runs again
+
+A live piece that reads a lookup, `node.find(Lamp)`, `node.children` or `node.closest(Camera)` alike, runs again
+whenever the tree changes where the lookup can see it: when an object is placed or taken out anywhere below the node,
+and when the node itself, or one above it, is moved. The piece listens to the node it reads, as it listens to a
+list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no
+`on_enter_tree` bookkeeping is written for it.
+A node no piece listens to tells no one, and what it would tell with is left out of the program
+([optimizations.md](optimizations.md#an-observer-nothing-subscribes-to-is-never-told)).
+
+```gdscript title=live_lookup/live_lookup.spite entry
+func LiveLookup() {
+    var shelf = Shelf()
+    shelf.report()
+    var added = Lamp()
+    shelf.node.append(added)
+    shelf.report()
+}
+```
+```gdscript title=live_lookup/shelf.spite
+var node = Spite.Node()
+var console = Console()
+
+func Shelf() {
+    <Lamp />
+    var lamps = node.find(Lamp)
+    var shown = lamps.count()
+    <Label count={shown} />
+}
+
+func report() {
+    var label = node.find_first(Label)
+    crash label
+    console.print("lamps", label.count)
+}
+```
+```gdscript title=live_lookup/lamp.spite
+var node = Spite.Node()
+```
+```gdscript title=live_lookup/label.spite
+var node = Spite.Node()
+var count = 0
+```
+```output
+lamps 1
+lamps 2
+```
+
+### Placement is proven while compiling
+
+Tags are written down, so the compiler knows where each object they make is placed. Where every tag that places a
+class has the class asked for above it, at every step up to the top, `node.closest(Kind)` read by that class (on
+its own `node`, or on the `node` of another object of that class) is a `Kind` proven present: it is read as a `Kind`,
+with no check, and a `crash`, `fallback` or `if` on it is the usual "already proven" error. Above, `Gun` is only ever
+placed inside a `Camera`, so `camera.zoom` needs no check.
+
+A tag that places the class where the class asked for can never be above it is a compile error at that tag: the
+object holding the tag is placed by no tag, or made by code, so it is a root with nothing above it:
+
+```
+'Gun' is placed here with no Camera above it, and Gun.aim reads node.closest(Camera)
+```
+
+The answer stays a `Kind?`, narrowed like any other, where a placement is known only while the program runs:
+
+- the class, or one above it, is also made by code, placed by hand (`append` or `insert` written in the program,
+  or handed a value typed by a `type` or a union), taken out by hand (`remove()`), or placed by a live block, which
+  takes its tags out again;
+- the lookup is read while the object is made (in its constructor, its defaults, or a function they call), before
+  its tag places it.
+
 ## Positions
 
 Every generated statement carries the line of the tag, attribute or child it came from, so an error, a crash report and

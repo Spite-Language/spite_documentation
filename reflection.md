@@ -1484,6 +1484,60 @@ first
 5
 ```
 
+### A list of the class compared
+
+In the copy a call makes for a class written at it, the class is a type ([above](#known-while-compiling)), so the
+copy may make a list of it, `List<wanted>()`, and fill it with values proven that class. Where every value the copy
+returns is such a list, the call answers it: `find(Gun)` answers a `List<Gun>` when the function is declared to answer
+a `List<Piece>` and `Gun` fits `Piece`. Called with a class known only while running, the function cannot make
+`List<wanted>`, and that call is the error `'wanted' is not a class known while compiling, so it cannot be a type here`.
+
+```gdscript title=list_of_the_class_compared/list_of_the_class_compared.spite entry
+type Piece {
+    zoom: Integer
+}
+
+var console = Console()
+
+func ListOfTheClassCompared() {
+    var wide = Camera()
+    var lamp = Lamp()
+    var close = Camera()
+    var pieces = List<Piece>()
+    pieces.append(wide)
+    pieces.append(lamp)
+    pieces.append(close)
+    var cameras = of_class(pieces, Camera)
+    var first = cameras[0]
+    crash first
+    var count = cameras.count()
+    console.print(count, first.lens, first.zoom)
+}
+
+func of_class(pieces: List<Piece>, wanted: Spite.Class): List<Piece> {
+    var found = List<wanted>()
+    var index = 0
+    while index < pieces.count() {
+        var piece = pieces[index]
+        if piece.class == wanted {
+            found.append(piece)
+        }
+        index = index + 1
+    }
+    return found
+}
+```
+```gdscript title=list_of_the_class_compared/camera.spite
+var zoom = 2
+var lens = "wide"
+```
+```gdscript title=list_of_the_class_compared/lamp.spite
+var zoom = 1
+```
+```output
+2 wide 2
+```
+
 ### A test the compiler cannot decide
 
 A test on the walked class that is not decided while compiling (it reads what only the running program has, or calls

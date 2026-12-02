@@ -58,6 +58,7 @@ REPL can look at any of it.
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
+| `Spite.Node` | a place in a tree of objects a class joins by declaring `var node = Spite.Node()`: the tags place it, and lookups by class find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
 | `Spite.Class`, `Spite.Function`, ... | reflection | [reflection.md](reflection.md) |
 
 The other files of the library are the machinery these are built from, such as the time-zone readers. They are ordinary classes a program can read and the REPL can inspect, which a program
