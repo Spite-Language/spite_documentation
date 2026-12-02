@@ -291,7 +291,8 @@ line is a change it made: two fixes in one statement are both made. It fixes:
 
 A mistake whose fix is a choice stays an error. A loaded package's files are fixed like the program's own, except a
 fix that rests on what this program reaches, which another program loading the package may not share: a copy or a
-check kept across a call (a callback set elsewhere may change the value), a check of a value proven present only
+check kept across a call that may run a function value, a callback or a wait (another program may set one that
+changes the value), a check of a value proven present only
 because this program never stores `null` there, and `Spite.Class` shortened to `Class` (another program may have
 its own `Class`). Those stay as written in the package, with no `fixed:` line and no error. A file
 of the standard library or of a repository pinned to a commit is never rewritten.

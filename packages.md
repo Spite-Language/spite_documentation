@@ -489,9 +489,10 @@ program never makes another that loads the same package fail. A fix that rests o
 made only in the program's own files, and a package's file (or the standard library's) keeps what was written, with
 no `fixed:` line and no error:
 
-- a copy made to narrow, or a check of a narrowed value, with a call between the narrowing and the read: whether the
-  call may change the value depends on what every program can reach through it (a function value it calls, a
-  callback), so the copy or the check stays;
+- a copy made to narrow, or a check of a narrowed value, with a call between the narrowing and the read that may run
+  code another program supplies (a function value, a callback, a wait while other work runs): what that code
+  assigns depends on the program, so the copy or the check stays. A call that reaches only the package's and the
+  library's own functions is judged as in the program's files;
 - a check of a value proven present only because nothing in this program ever stores `null` there: another program
   may;
 - a library class written by its full name (`Spite.Function`): another program may name a class of its own
