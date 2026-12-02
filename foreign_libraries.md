@@ -1,27 +1,25 @@
 # Foreign libraries and operating systems
 
-A native library is a class, not a keyword. `DynamicLibrary(file, header, functions)` opens a `.dll`, `.so` or
-`.dylib`, and `functions` declares, by hand, every function of it the program calls: a dictionary from each Spite
-name to a `DynamicLibrary.FunctionDeclaration`, written where the library is bound. A call is assembled from a
-declaration and run, as a [`Spite.Call`](reflection.md#a-call-built-before-it-runs) is. There is no `extern`
-keyword, no binding file and no generated shim. The standard library reaches the operating system this way:
+A native library is a class, not a keyword. `DynamicLibrary<SomeType>(file)` opens a `.dll`, `.so` or `.dylib`
+described by a `type`: each member of the type is a function of the library, written the way a `type` writes any
+function, `name: Spite.Function<...>`, and called like any Spite function. The compiler finds each member in the library's
+exports by its Spite name, so a C name never appears in Spite code. There is no `extern` keyword, no header, no
+binding file and no generated shim. The standard library reaches the operating system through `DynamicLibrary`:
 `File`, `Directory`, `Process`, `Console` and the rest are Spite over the operating system's own libraries, so
 what a program can do with it, the library already does.
 
 ## Calling a function
 
 ```gdscript title=foreign_call/foreign_call.spite entry system=windows
+type Kernel32 {
+    lstrlen: Spite.Function<String, Integer>
+}
+
 var console = Console()
-var c_runtime = DynamicLibrary(
-    "ucrtbase.dll",
-    "",
-    {"length_of": DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)},
-)
+var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
 
 func ForeignCall() {
-    var call = DynamicLibrary.Call(c_runtime.functions["length_of"])
-    call.arguments["text"] = "spite"
-    var text_length = call.call()
+    var text_length = kernel.lstrlen("spite")
     console.print(text_length)
 }
 ```
@@ -29,12 +27,95 @@ func ForeignCall() {
 5
 ```
 
-`ucrtbase.dll` is Windows' C runtime. A library is a singleton, so it is bound once beside the attributes like any
+`kernel32.dll` is part of Windows. A library is a singleton, so it is bound once beside the attributes like any
 other ([classes_and_files.md](classes_and_files.md#singletons)); a program for several systems names each
 system's file in a class that each system's folder reopens, as the standard library does
 ([below](#each-operating-system-reopens-what-it-changes)).
 
+## A library is described by a type
+
+```gdscript
+enum Format {
+    'undefined' = 0
+    'r8g8b8a8_unorm' = 37
+    'r8g8b8a8_srgb' = 43
+}
+
+type Point {
+    x: Integer
+    y: Integer
+}
+
+type User32 {
+    cursor_position: Spite.Function<Point, Boolean>
+    show_cursor: Spite.Function<Boolean, Integer>
+}
+
+var user32 = DynamicLibrary<User32>("user32.dll")
+```
+
+- **Each member is a function**, `name: Spite.Function<arguments..., answer>` (`Spite.Function<Nothing>` for one that takes
+  nothing and answers nothing). A member written as a value (`count: Integer`) is a compile error, and so is a call of
+  a member the type does not declare, or one with another number of arguments.
+- **The compiler trusts the type.** The arguments and the answer are what the program wrote, and nothing checks them
+  against C: each crosses as [what crosses](#what-crosses) says, at the widths [below](#argument-widths). A wrong
+  type is the program's to get right, as a struct's layout is.
+- **A C enum is a Spite enum** the program declares, every value given its C number
+  ([values_and_types.md](values_and_types.md#numbering-an-enums-values)), and the `type` takes or answers that
+  enum where C does. A value crosses as its number. An answer the enum does not list stops the program at the call,
+  naming the function, so a library that grows a new value is caught where it enters.
+- **Under the hood** the compiler writes the same declarations a library's `functions` dictionary
+  ([below](#declaring-a-foreign-function)) holds, one per member called, and each call is one call through the
+  address looked up when the library opened.
+- **Not yet in a type:** a function that writes into a [room](#rooms), a function C calls back
+  ([callbacks](#calling-back-into-spite)), a struct passed by value and a function pointer read from C. Declare those
+  in the library's `functions`.
+
+### Each member is found in the library's exports
+
+The compiler reads the library's export table while it compiles. It looks for the file as it is written, then for its
+file name beside the program, then in `C:/Windows/System32`; a library found in none of them is a compile error, since
+a member could not be found. A member is the export whose Spite name it is, by the [naming
+rule](#spite-names-for-foreign-functions): `cursor_position` finds `GetCursorPos` (the leading `get` goes, and
+`pos` is written in full, as either of its meanings), and `show_cursor` finds `ShowCursor`. When the library's
+exports share a prefix (`vk` for Vulkan), a member may leave it out.
+
+- A Windows text function exported as `TextLengthA` and `TextLengthW` (and sometimes plain `TextLength`) is one
+  function: a member that takes or answers a `String`, which crosses as a `const char*`, gets the `A` one, and any
+  other the `W` one.
+- No export with the member's name is a compile error naming the exports nearest to it:
+
+```text
+error: 'fixture.dll' exports no function whose Spite name is 'added_numbers', and the nearest it exports are AddNumbers ('add_numbers'): name the member by the naming rule, from one of these
+```
+
+- Two exports that give one name are a compile error naming both, and that function is declared in the library's
+  `functions` with its C name instead:
+
+```text
+error: 'clip_cursor' names more than one function 'user32.dll' exports: ClipCursor, GetClipCursor, which the naming rule gives the same Spite name, so the library cannot be described by a type: declare that function in a DynamicLibrary(file, functions) with its C name
+```
+
 ## Declaring a foreign function
+
+`DynamicLibrary(file, functions)` declares, by hand, every function of a library the program calls: a dictionary from
+each Spite name to a `DynamicLibrary.FunctionDeclaration`, written where the library is bound. A call is assembled
+from a declaration and run, as a [`Spite.Call`](reflection.md#a-call-built-before-it-runs) is. It is what the type
+form writes under the hood, and what a function the type form cannot describe yet, such as one with a [room](#rooms),
+is declared with.
+
+```gdscript
+var c_runtime = DynamicLibrary(
+    "ucrtbase.dll",
+    {"length_of": DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)},
+)
+
+func length_of(text: String): Integer {
+    var call = DynamicLibrary.Call(c_runtime.functions["length_of"])
+    call.arguments["text"] = text
+    return call.call()
+}
+```
 
 The `DynamicLibrary` namespace mirrors the `Spite` one, so a foreign function is declared and called
 the way a Spite function is described and called:
@@ -76,8 +157,7 @@ every type that crosses.
 `call.arguments["argument"] = value` fills one argument, cast to its declared type; `call.call()` runs it and
 answers what the declaration answers. Every argument is filled once before the call runs and is taken when it is
 filled, exactly as for a `Spite.Call`; a fill nothing changes before `call()` is handed over as it is, with no copy.
-What crosses is checked at the call: an argument that cannot [cross](#what-crosses), a struct whose size differs
-from the header's, an answer read from a function the header declares `void`. A [fault report](failure.md#what-a-native-fault-reports)
+What crosses is checked at the call: an argument that cannot [cross](#what-crosses) is a compile error. A [fault report](failure.md#what-a-native-fault-reports)
 names the line of `call.call()`.
 
 A class usually hides its calls behind functions with Spite names of its own, so the rest of the program never
@@ -114,7 +194,6 @@ type PathRoom {
 
 var kernel = DynamicLibrary(
     "kernel32.dll",
-    "",
     {
         "current_directory": DynamicLibrary.FunctionDeclaration(
             "GetCurrentDirectoryW",
@@ -172,14 +251,13 @@ Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key i
 
 ## Opening a library
 
-- **The arguments are literals**, because the compiler reads them while compiling; the header may also read a
-  [`Build` setting](#a-header-path-may-read-a-build-setting). The file is named exactly as
-  it is on disk, extension included: a name without one is an error.
-- **One instance per file and header.** `DynamicLibrary` follows the rule every singleton does
+- **The file is a literal**, because the compiler reads it while compiling, and so is the `functions` dictionary. The
+  file is named exactly as it is on disk, extension included: a name without one is an error.
+- **One instance per file.** `DynamicLibrary` follows the rule every singleton does
   ([classes_and_files.md](classes_and_files.md#one-instance-per-argument-values)): a singleton constructed
   with different argument values is a different instance. Every class asking for
-  `DynamicLibrary("ucrtbase.dll", "", ...)` shares one library and one table of symbols, whatever functions each
-  declares; the same file asked for with a header, or another file, is a second instance with its own table.
+  `ucrtbase.dll` shares one library and one table of symbols, whatever type describes it or functions each
+  declares; another file is a second instance with its own table.
 - **Only what is called is bound.** The symbols a program calls are looked up once, when the library opens, so
   every later call is one call through the address looked up when the library opened. A symbol named only by code the program never reaches is not looked up
   at all ([optimizations.md](optimizations.md#tree-shaking)), except in an inspectable build
@@ -190,26 +268,6 @@ Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key i
   a symbol name is found when the class holding the library is first made, not on a rarely taken path.
 - **A foreign call goes through the attribute or variable holding the library**, so the compiler knows which
   table binds it.
-
-### A header path may read a `Build` setting
-
-A header usually lives where an SDK was installed, which differs from one machine to the next. So the header's text
-may read a field of [`Build`](programs.md#compile-time-settings-build), through an attribute of the same class that
-holds `Build()`, and nothing else:
-
-```gdscript
-var build = Build()
-var library = DynamicLibrary(
-    "vulkan-1.dll",
-    "{build.vulkan_sdk}/Include/vulkan/vulkan_core.h",
-    {"device_wait_idle": DynamicLibrary.FunctionDeclaration("vkDeviceWaitIdle", [DynamicLibrary.Argument("device", Long)], Integer)},
-)
-```
-
-with `var vulkan_sdk = ""` in the program's `build.spite`. The compiler reads the field while it compiles
-(`--vulkan_sdk=C:/VulkanSDK/1.4.357.0`, the `VULKAN_SDK` variable or a `.env` line, else its default), so the header
-is a path it knows like any literal one. A field given no value leaves the path without its folder, and that is the
-same as naming a header that is not there.
 
 That is the whole run-time cost: opening each library once, on first use, one lookup per called symbol, and per call
 one call through the address looked up when the library opened, with arguments passed as they are ([what crosses](#what-crosses)). There is no marshalling
@@ -237,57 +295,22 @@ address names is read and written only through [`ForeignBytes`](#memory-c-hands-
 number-only `type`, whose own memory C writes and whose values come back; an address C returns is kept as a
 `Long` and handed back to C.
 
-With a header as the second argument, a snake_case read is a constant: `user32.mouseeventf_leftdown` is
-`MOUSEEVENTF_LEFTDOWN`, an `Integer`. Without a header a library has functions and nothing else, and reading a
-constant is an error that says to name the header as `DynamicLibrary`'s second argument. A C struct or type is never read on its library: `windows.PointPair`, a name in PascalCase, is an error that says to declare it as a Spite `type` with the struct's fields and pass that, as below. A constant has to come from a header that is a file the compiler can read, named
-by its path from the folder it runs in; a name like `"stdlib.h"` is enough to call functions through the system's
-prototypes, but reading a constant from it is an error that says so. A function that wants a struct's size, as
-`SendInput` does, is given `PointPair.size`: the bytes of the struct the call passes, a `Long` the compiler knows
-while it compiles. Only a `type` whose attributes are all numbers is a C struct, so `.size` on any other `type` is a
-compile error, and so is passing a `type` with a `String`, a list, a dictionary or an object in it to a foreign
-call: the error names the type (`a Labelled cannot cross into C`), not the field. With a header the compiler can
-read, a `type` passed where the prototype takes a pointer to a struct the header declares (`POINT_PAIR*`, a pointer
-`typedef` such as `LPPOINT_PAIR`, or `struct Tag*`) is compared with that struct: the struct's fields are numbers and
-pointers at their natural alignment, and when the two sizes differ the call is an error naming both (`'MovePoint'
-takes a 'POINT_PAIR', which 'fixture.h' declares as 8 bytes, but a PointPair is 12 bytes as a C struct: give
-'PointPair' the fields of 'POINT_PAIR', in its order and at its widths`). A struct with an array, a bit field, a
-nested struct or a union in it, or one only a system header declares, is not measured. C's field names are not
-matched to yours: the fields of a `type` are laid out in the order you declare them, so the order is yours to get
-right. The reflection members every value has (`.class`, `.attributes`, `.functions`) and
+A library answers only its functions: a snake_case read on it that is not one (`user32.mouseeventf_leftdown`) is a
+compile error that says a C constant is a Spite enum the program declares, each value given its C number, or a
+number the program writes. A C struct or type is never read on its library either: `windows.PointPair`, a name in
+PascalCase, is an error that says to declare it as a Spite `type` with the struct's fields and pass that. A function
+that wants a struct's size, as `SendInput` does, is given `PointPair.size`: the bytes of the struct the call passes, a
+`Long` the compiler knows while it compiles. Only a `type` whose attributes are all numbers is a C struct, so `.size`
+on any other `type` is a compile error, and so is passing a `type` with a `String`, a list, a dictionary or an object
+in it to a foreign call: the error names the type (`a Labelled cannot cross into C`), not the field. C's field names
+are not matched to yours: the fields of a `type` are laid out in the order you declare them, at their natural
+alignment, so the order and the widths are yours to get right. The reflection members every value has (`.class`, `.attributes`, `.functions`) and
 `DynamicLibrary`'s own members (`file_name`, `handle`) are never read as foreign symbols, so a `List<DynamicLibrary>`
 can still `find_by_file_name` and `sort_by_file_name`.
 
-### A header constant is worked out while compiling
-
-A snake_case read on a library with a readable header names a constant of the header, in any case:
-`user32.mouseeventf_leftdown` is `MOUSEEVENTF_LEFTDOWN`, and `vulkan.vk_format_r8g8b8a8_unorm` is the enumerator
-`VK_FORMAT_R8G8B8A8_UNORM` of Vulkan's `enum VkFormat`. A constant is a `#define` without parameters or an
-enumerator of a C `enum`; an enumerator written without `=` is the one before it plus one, and the first is `0`. The
-compiler works its value out while it compiles, the way C would, so the read is a literal in the program:
-
-- numbers in decimal, hexadecimal (`0x10`) and octal, with their `U`, `L` and `LL` suffixes;
-- the other constants and enumerators the definition names, and the macros with parameters it calls
-  (`VK_API_VERSION_1_3` is `VK_MAKE_API_VERSION(0, 1, 3, 0)`, which is `4206592`);
-- casts to a C whole-number type, its `typedef`s included (`(uint32_t)`), and `~`, `-`, `+`, `!`, `*`, `/`, `%`,
-  `<<`, `>>`, `&`, `^` and `|`, each at the width and sign C gives it.
-
-The read is an `Integer`, or a `Long` when the value is wider; an unsigned 64-bit value with its top bit set
-(`~0ULL`) is the `Long` with the same bits. A definition that is not such a number (text, a decimal number, a
-comparison, `sizeof`) is an error that quotes what the header writes.
-
 ### Argument widths
 
-**With a header**, the call goes through the header's own prototype: the function has to be declared there, the
-number of arguments is checked, and each argument is converted to its parameter's type the way C converts one:
-an `Integer` literal where C wants a 64-bit `VkDeviceSize`, a `Double` where it wants a `float`. A `Long` handle goes
-where C wants a pointer, since Spite has no pointer type; that integer-to-pointer conversion is the one C
-complaint the call silences. A C function the header declares `void` is called the same way, and its call is a statement:
-a `void` function has no answer, so reading one is a compile error (`'Forget' answers nothing, since 'fixture.h' declares it
-'void', so it has no answer to read: declare its answer as 'Nothing' and call it on a line of its own`). Without a header the compiler cannot know, so do not
-read one.
-
-**Without a header**, the compiler knows only the Spite types, so it passes what the platform's calling convention
-passes anyway:
+The compiler knows only the Spite types, so it passes what the platform's calling convention passes anyway:
 
 | Spite argument | Passed as |
 |---|---|
@@ -299,9 +322,9 @@ passes anyway:
 
 On x64 (Windows and System V) and on 64-bit ARM, every integer argument travels in a 64-bit register or an 8-byte
 stack slot, and a C function reads the low bits of the width it declared, so a literal `0` reaches a `uint64_t`
-parameter as a clean zero and a `-1` reaches an `int64_t` one as -1. What a missing header cannot fix: a `Double`
-where C wants a `float` (write a `Float`), and on macOS for ARM, integer arguments after the eighth, which Apple
-passes on the stack at their own width; name the header there.
+parameter as a clean zero and a `-1` reaches an `int64_t` one as -1. A `Double` where C wants a `float` is the
+program's to fix (write a `Float`), and so are integer arguments after the eighth on macOS for ARM, which Apple passes
+on the stack at their own width.
 
 ## Memory C hands out: `ForeignBytes`
 
@@ -347,7 +370,6 @@ A function value given as an argument of a foreign call is a C function pointer 
 ```gdscript
 var numbers = DynamicLibrary(
     "numbers.dll",
-    "",
     {
         "sum_mapped": DynamicLibrary.FunctionDeclaration(
             "sum_mapped",
@@ -409,7 +431,6 @@ singleton
 
 var user32 = DynamicLibrary(
     "user32.dll",
-    "",
     {
         "default_window_procedure": DynamicLibrary.FunctionDeclaration(
             "DefWindowProcW",
@@ -476,7 +497,6 @@ object is freed when its last other holder goes:
 ```gdscript
 var vulkan = DynamicLibrary(
     "vulkan-1.dll",
-    "",
     {
         "listen": DynamicLibrary.FunctionDeclaration(
             "listen",
@@ -544,8 +564,8 @@ A `copy()` of an object that holds such an owner in another attribute is allowed
 ([what crosses](#what-crosses)): numbers as their C types, an address as a `Long`, and a
 `Boolean` as a 32-bit integer (`BOOL`, `VkBool32`, `int`; C's one-byte `bool` is taken as a `Byte`). A callback
 takes only these and returns one of them or nothing. A callback cannot take text yet: text or a struct C passes arrives as its
-address, a `Long`, which the callback can keep or hand back to C, and a `String` parameter is a compile error that says so. The header does not check the trampoline
-against C's declaration (C cannot name a parameter's type), so the widths are the program's to get right, the
+address, a `Long`, which the callback can keep or hand back to C, and a `String` parameter is a compile error that says so. Nothing checks the trampoline
+against C's declaration, so the widths are the program's to get right, the
 same bargain a struct's layout is. On every 64-bit target C has one calling convention, so `CALLBACK`, `WINAPI`,
 `VKAPI_PTR` and `STDMETHODCALLTYPE` need nothing.
 
@@ -568,7 +588,6 @@ type PathRoom {
 
 var kernel = DynamicLibrary(
     "kernel32.dll",
-    "",
     {
         "current_directory": DynamicLibrary.FunctionDeclaration(
             "GetCurrentDirectoryW",
@@ -626,7 +645,6 @@ is declared and called from Spite exactly as a C function is, its name already s
 ```gdscript
 var measure = DynamicLibrary(
     "libmeasure.so",
-    "",
     {
         "sum_of": DynamicLibrary.FunctionDeclaration(
             "sum_of",
@@ -686,7 +704,6 @@ enum Packing {
 
 var library = DynamicLibrary(
     "libpack.so",
-    "",
     {
         "create": DynamicLibrary.FunctionDeclaration("pack_create", [DynamicLibrary.Argument("level", Integer)], Long),
         "pack_block": DynamicLibrary.FunctionDeclaration(

@@ -81,12 +81,18 @@ rather than rewriting it in Spite; rewrite only what is small or what the progra
 can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn` in a `cdylib`, Zig through
 `export fn`, Go through `//export` in a `c-shared` build.
 
-- Open it once beside the attributes, declaring by hand every function the program calls:
-  `var library = DynamicLibrary("libpack.so", "", {"pack_block": DynamicLibrary.FunctionDeclaration("pack_block",
-  [DynamicLibrary.Argument("packer", Long), DynamicLibrary.Argument("input", Buffer)], Integer)})` (header `""`
-  when none). The key is the Spite name, the first argument the C symbol, then C's arguments (name and Spite type)
-  and its answer (`Long` for 64-bit or a pointer, `Double`, `String` for a `const char*`, `Nothing` for `void` or
-  an unread answer).
+- Describe it with a `type` and open it once beside the attributes: `type Pack { pack_block: Spite.Function<Long, Buffer,
+  Integer> }`, `var library = DynamicLibrary<Pack>("libpack.so")`, then `library.pack_block(packer, input)`. Each
+  member is `name: Spite.Function<arguments..., answer>`, its snake_case Spite name, which the compiler finds in the
+  library's exports by the naming rule (`cursor_position` finds `GetCursorPos`; a `String` picks the `A` of an
+  `A`/`W` pair); no match, two matches, or a library it cannot read while compiling is a compile error. The types
+  are trusted, never checked against C. A C enum is a Spite enum with every value numbered (`'r8g8b8a8_unorm' =
+  37`); an answer it does not list halts at the call. There are no headers and no C constants: write the number.
+- A function the type cannot describe yet (one with a room) is declared by hand: `var library =
+  DynamicLibrary("libpack.so", {"pack_block": DynamicLibrary.FunctionDeclaration("pack_block",
+  [DynamicLibrary.Argument("packer", Long), DynamicLibrary.Argument("input", Buffer)], Integer)})`. The key is the
+  Spite name, the first argument the C symbol, then C's arguments (name and Spite type) and its answer (`Long` for
+  64-bit or a pointer, `Double`, `String` for a `const char*`, `Nothing` for `void` or an unread answer).
 - Call it like a `Spite.Call`: `var call = DynamicLibrary.Call(library.functions["pack_block"])`, then
   `call.arguments["packer"] = packer` for every argument, then `var code = call.call()`. `library.pack_block(...)`
   by its C name is a compile error whose words write the entry.
