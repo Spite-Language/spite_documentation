@@ -437,7 +437,7 @@ children `_live_passed_panel_6`, handed by `_live_hand_<n>()`. So a crash report
 
 ## A tree the language keeps
 
-A class joins a tree by declaring `var node = Spite.Node()`. Nothing else has a `node`: a class that does not declare
+A class joins a tree by declaring `var node = Node()`. Nothing else has a `node`: a class that does not declare
 it keeps `parent` and `children` as above. In a class that declares it, every tag is placed through `node`, so the
 classes its tags name declare `node` too (one that does not is the ordinary error, `... has no attribute or function
 'node'`, at the tag's line):
@@ -449,7 +449,7 @@ classes its tags name declare `node` too (one that does not is the ordinary erro
   `child.node.remove()`;
 - the object is linked to its `node` when it is made, so `node` answers the object itself.
 
-`Spite.Node` is a class of the standard library written in plain Spite, and these are ordinary calls: the same tree
+`Node` is a class of the standard library written in plain Spite, and these are ordinary calls: the same tree
 can be built by hand, for a test or a layout box, with `append`, `insert` and `remove`. Every lookup answers the objects
 themselves, never their nodes, so `===` compares one identity, and a lookup that takes a class answers that class
 ([A class compared is proven](reflection.md#a-class-compared-is-proven),
@@ -474,11 +474,11 @@ themselves, never their nodes, so `===` compares one identity, and a lookup that
 | `append(child)`, `insert(child, index)`, `remove()` | write the tree by hand, as tags do; a child placed elsewhere is moved |
 
 Placing an object under itself or under one below it halts. The object a lookup answers is typed by
-`Spite.Node.Placed` (`type Placed { node: Spite.Node }`) when no class was asked for, so it is narrowed like any
+`Node.Placed` (`type Placed { node: Node }`) when no class was asked for, so it is narrowed like any
 value typed by a `type`.
 
 ```gdscript title=tree_by_node/tree_by_node.spite entry
-var node = Spite.Node()
+var node = Node()
 
 func TreeByNode() {
     <Camera>
@@ -491,11 +491,11 @@ func TreeByNode() {
 }
 ```
 ```gdscript title=tree_by_node/camera.spite
-var node = Spite.Node()
+var node = Node()
 var zoom = 2
 ```
 ```gdscript title=tree_by_node/gun.spite
-var node = Spite.Node()
+var node = Node()
 var console = Console()
 
 func aim() {
@@ -543,7 +543,7 @@ func LiveLookup() {
 }
 ```
 ```gdscript title=live_lookup/shelf.spite
-var node = Spite.Node()
+var node = Node()
 var console = Console()
 
 func Shelf() {
@@ -560,10 +560,10 @@ func report() {
 }
 ```
 ```gdscript title=live_lookup/lamp.spite
-var node = Spite.Node()
+var node = Node()
 ```
 ```gdscript title=live_lookup/label.spite
-var node = Spite.Node()
+var node = Node()
 var count = 0
 ```
 ```output

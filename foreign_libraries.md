@@ -12,7 +12,7 @@ what a program can do with it, the library already does.
 
 ```gdscript title=foreign_call/foreign_call.spite entry system=windows
 type Kernel32 {
-    lstrlen: Spite.Function<String, Integer>
+    lstrlen: Function<String, Integer>
 }
 
 var console = Console()
@@ -47,14 +47,14 @@ type Point {
 }
 
 type User32 {
-    cursor_position: Spite.Function<Point, Boolean>
-    show_cursor: Spite.Function<Boolean, Integer>
+    cursor_position: Function<Point, Boolean>
+    show_cursor: Function<Boolean, Integer>
 }
 
 var user32 = DynamicLibrary<User32>("user32.dll")
 ```
 
-- **Each member is a function**, `name: Spite.Function<arguments..., answer>` (`Spite.Function<Nothing>` for one that takes
+- **Each member is a function**, `name: Function<arguments..., answer>` (`Function<Nothing>` for one that takes
   nothing and answers nothing). A member written as a value (`count: Integer`) is a compile error, and so is a call of
   a member the type does not declare, or one with another number of arguments.
 - **The compiler trusts the type.** The arguments and the answer are what the program wrote, and nothing checks them

@@ -251,7 +251,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
   a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment and no
-  `map(function)`. A class that declares `var node = Spite.Node()` places its tags through `node` instead
+  `map(function)`. A class that declares `var node = Node()` places its tags through `node` instead
   (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`, `find(Kind)` and the other lookups
   answer the objects as the class asked for; where every tag placing the class has `Kind` above it, `closest(Kind)` is
   proven present. See the markup section of [reference.md](reference.md).

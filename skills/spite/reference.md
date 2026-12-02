@@ -1153,14 +1153,14 @@ of the standard library or of a repository pinned to a commit is never rewritten
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-constructor-assembles-its-tags)
-- A class joins a tree the language keeps by declaring `var node = Spite.Node()` (a library class in plain Spite;
+- A class joins a tree the language keeps by declaring `var node = Node()` (a library class in plain Spite;
   nothing gets `node` without declaring it). In a class that declares it every tag is placed through `node`, and the
   tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
   (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
   takes the last run's out with `child.node.remove()`; the object is linked to its node when made (`node._held_by(this)`,
   compiler-written only). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
   `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
-  answer `Spite.Node.Placed` values (`type Placed { node: Spite.Node }`); `closest(Kind)` (from the parent up),
+  answer `Node.Placed` values (`type Placed { node: Node }`); `closest(Kind)` (from the parent up),
   `find_first(Kind)` answer `Kind?`, and `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree
   order, for a class written at the call (a class known only while running cannot make the list: error). Build a
   tree by hand with `append(child)`, `insert(child, index)`, `remove()`; a placed child is moved; placing an object
