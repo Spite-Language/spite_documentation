@@ -113,7 +113,9 @@ var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
 
 func LibraryAsAValue() {
     var measure = kernel.lstrlen
-    console.print(length_through(kernel), measure("type"))
+    var handed = length_through(kernel)
+    var taken = measure("type")
+    console.print(handed, taken)
 }
 
 func length_through(library: Kernel32): Integer {
