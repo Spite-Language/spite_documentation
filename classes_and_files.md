@@ -168,8 +168,10 @@ so `String` is the library's wherever nothing nearer is called `String`
 ([packages.md](packages.md#the-spite-class-holds-the-library)). A file of the program stays in the program's root
 (`game/world.spite` is `Game.World`) and never reopens a loaded folder's `World`, and the same holds for a file or
 folder named like a class of the standard library: `game/string.spite` is `Game.String`, a class of the program that
-hides the library's `String` inside `game/`. The library is reopened only from a `spite/` folder
-(`game/spite/string.spite` reopens `String`, [below](#reopening-a-class)), since every root reaches one shared library.
+hides the library's `String` inside `game/`, and so is a `game/spite/` folder, which the compiler moves beside the
+program. The library is reopened only from a loaded `spite/` folder, the one beside the program's folder
+(`spite/string.spite` with `load "../spite"` reopens `String`, [below](#reopening-a-class)), since every root reaches
+one shared library.
 
 ## What a file holds
 
@@ -1073,13 +1075,15 @@ its functions and attributes replace the earlier ones of the same name and add t
 no error, also between two versions of one package ([packages.md](packages.md#replacing-a-loaded-class)); within
 one file each name is declared once. That is how a program
 adds settings to `Environment`, a member template to `List`, a function to `Integer`, and how a mod changes a game
-([packages.md](packages.md#monkey-patching-mods)). A class of the standard library is reopened from the program's
-`spite/` folder alone: `spite/integer.spite` adds to `Integer`, while `integer.spite` at the program's root is the
-program's own `Game.Integer`. A call the library's class lacks, when the program has a root file named like it,
+([packages.md](packages.md#monkey-patching-mods)). A class of the standard library is reopened from a loaded
+`spite/` folder alone, the one beside the program's folder that the entry loads with `load "../spite"`
+([packages.md](packages.md#the-spite-folder-beside-the-program)): `spite/integer.spite` there adds to `Integer`,
+while `integer.spite` at the program's root is the program's own `Game.Integer`. A call the library's class lacks, when the program has a root file named like it,
 says where that file belongs: `an Integer has no attribute or function 'doubled': 'integer.spite' is the program's
 own class 'Game.Integer', since a file named like a class of the standard library makes a class of its own; to add
-'doubled' to Integer, move that file to 'spite/integer.spite'`. A root `environment.spite` or `build.spite` is moved
-to `spite/` with a `fixed:` line, since its settings would never be read
+'doubled' to Integer, move that file to '../spite/integer.spite', beside the program's folder, and load that folder with
+'load "../spite"'`. A root `environment.spite` or `build.spite` is moved to `../spite/` with a `fixed:` line, and
+the `load` added, since its settings would never be read
 ([programs.md](programs.md#run-time-settings-environment)). The program's entry class is reopened only by a loaded
 folder named like the program (`load "fixes/game"` holding `fixes/game/game.spite`), and it cannot declare a `generic`
 line, since it is the class that runs.
@@ -1152,7 +1156,7 @@ reader already knows which folder they are in. Three or more such names in one f
 folder to move them into, listing the first three and `(and 9 more)` for the rest. The shared word must be a whole
 word of each name: `Higher` and `Highway` beside `HighBlock` and `HighValue` are not four matches, and two matches
 are allowed. A class named for the word alone, `High`, counts as one of them. Only the program's own classes count: a
-folder that reopens a library folder (`spite/function.spite`, adding to `Function`) does not count the
+folder that reopens a library folder (a loaded `spite/function.spite`, adding to `Function`) does not count the
 library's `FunctionDeclaration`, and a class reopened there counts once. A folder's own file
 (`backend/backend.spite`, the class `Backend`, beside `BackendBlock` and `BackendValue`) does not count: its name
 is the folder itself, not a word repeated in it. And name the folder for what it holds: `High` alone does not

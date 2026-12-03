@@ -69,8 +69,8 @@ The folder supplies the program's other classes, and the entry class's construct
 program reads its command line through `Environment()` and what its build decided through `Build()`. A folder
 with no entry file named after it is an error naming the file it looked for
 (`error: 'game' holds no program: a program is a folder holding an entry file named after it, 'game/game.spite'`). The
-compiler compiles itself the same way, `cd spite_compiler` then `spite`, whose entry is
-`spite_compiler/spite_compiler.spite`.
+compiler compiles itself the same way, `cd spite_compiler/compiler` then `spite`, whose entry is
+`spite_compiler/compiler/compiler.spite`, loading its settings from `spite_compiler/spite/` beside it.
 
 ## How a program is loaded
 

@@ -71,9 +71,15 @@ without the prefix since a bare name looks from the inside out. Every class of t
 `String` and `Class` where nothing nearer has the name (`Spite.Class` is rewritten to `Class` there, with a `fixed:`
 line, in the program's own files) and `Spite.Color` where the program's own `Color` is nearer: the nearest class wins. A file or folder named like a
 library class is the program's own (`game/string.spite` is `Game.String`, `game/color/` is `Game.Color`); the
-library's class is reopened only from a `spite/` folder (`game/spite/string.spite`, `game/spite/class.spite`,
-`spite/build.spite`, `spite/environment.spite`), and a call the library's class lacks while a root file is named like
-it says to move that file to `spite/`. Every loaded folder is a root class
+library's class is reopened only from a loaded folder named `spite`: the one beside the program's folder
+(`repo/game/` the program, `repo/spite/string.spite`, `repo/spite/class.spite`, `repo/spite/build.spite`,
+`repo/spite/environment.spite`), which the entry loads with `load "../spite"`, and one inside a loaded folder
+(`patches/spite/` in a loaded `patches/`). A `spite/` inside the program's folder is a folder like any other: the
+compiler moves it to `../spite/` and adds the `load`, with `fixed:` lines, and refuses when `../spite/` already holds
+a file of that name, or when the program's folder is its repository's top (move the source down: `repo/game/game/`
+beside `repo/game/spite/`). Several programs in one folder share the `spite/` beside them; a package reopens the
+library from a `spite/` beside its own folder, which it loads. A call the library's class lacks while a root file is
+named like it says to move that file to `../spite/`. Every loaded folder is a root class
 named after it: `kal/kal.spite` is `Kal` and `kal/physics.spite` `Kal.Physics`, and a loaded `package/` without
 `package.spite` gets an implied plain class `Package`, so `package/engine/renderer.spite` is `Package.Engine.Renderer`,
 written `Engine.Renderer` where nothing nearer has `Engine`; a repository's source folder named like it (`framework/framework/ui/text_field.spite`, loaded as `framework`) is written and named `Framework.Ui.TextField`, in `name_with_outer_classes`, test names and errors too; the standard library's folders make no root class. Nesting is naming only: a nested class holds
@@ -105,8 +111,8 @@ number of loaded folders named alike are one root): put a replacement in a folde
 since the last load wins, with no error, also between two versions of one package (a member it does not declare
 stays; one file still declares each name once, `'Physics3D.World' declares 'describe' twice: ...`). A folder matches in
 either order (a patch loaded first still reopens the package's class and loses where both declare a name), a loaded
-folder named like the program reopens its classes, the entry class too, and `load "x/spite"` is refused (load `x`,
-whose `spite/` reopens the library). Two `load`s of folders one inside the other are an error
+folder named like the program reopens its classes, the entry class too, and a loaded folder named `spite`
+(`load "../spite"`, `load "x/spite"`) reopens the standard library. Two `load`s of folders one inside the other are an error
 (load only the outer one). A `load` under an `if` must be decidable from `Build` fields and literals, and a `load`
 inside a `while` or `switch` is an error. A folder some file names in a `load` is a package of its own, never also a
 class of the folder around it. `Build` follows the same order: a loaded package may reopen it in its own `spite/build.spite` and declare
@@ -1044,9 +1050,10 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `Game.Job` outside, plain `Job` inside `game/`; `Game.Job` when only `game/player.spite` declares `Job` is an error
   naming `Game.Player.Job`. One value per `generic` line, at the top of the file
   after any `singleton` line: `generic $a, $b`, a `generics` list and a `generic` line inside a function are errors.
-- Settings: reopen `Environment` in the program's `spite/environment.spite` with one `var` per setting and a literal
+- Settings: reopen `Environment` in `spite/environment.spite`, in the `spite/` beside the program's folder that the
+  entry loads with `load "../spite"`, with one `var` per setting and a literal
   default (`var serve = false`; a root `environment.spite` or `build.spite` reads nothing, so the compiler moves it to
-  `spite/` with a `fixed:` line, or refuses it when `spite/` already holds one), then bind `var environment = Environment()` and read `environment.serve`. The
+  `../spite/` with a `fixed:` line and adds the load, or refuses it when `../spite/` already holds one), then bind `var environment = Environment()` and read `environment.serve`. The
   value comes from `--serve=true` (or bare `--serve` for a `Boolean`) on the executable's command line,
   kebab-case like the compiler's flags (`game.exe --player-name=x` sets `environment.player_name`; `spite` itself
   refuses it and runs the program with no flags), else the `SERVE` environment variable, else a `.env`
@@ -1442,7 +1449,7 @@ other signedness is `bits_as_unsigned()` on a signed number and `bits_as_signed(
 signed number in an unsigned type is a narrowing: refused unless proven, `null` in a `T?` for a negative one); they cost nothing (a C union), so use them rather than writing a value
 into memory to read its bytes.
 Every class here, the numbers and `List` included, is a Spite file in `common/spite/`, and a program's file of the
-same name in its `spite/` folder reopens it: `spite/list.spite` adds a member template (`dictionary.spite` one over a dictionary's values,
+same name in the loaded `spite/` folder beside the program reopens it: `spite/list.spite` adds a member template (`dictionary.spite` one over a dictionary's values,
 `member: AttributeDeclaration`, read on a `$value_type`), `spite/integer.spite` a function on every `Integer`.
 
 A statement is one line: anything after it on the same line (after a `return` value, a call, or the `}` that

@@ -257,8 +257,9 @@ the patched world of 1 bodies
 bodies fall
 ```
 
-The library is replaced by the same rule: its classes are `Spite.<Name>`, so a folder matching them is a `spite/`
-folder, the program's own (below) or one inside a loaded folder (`patches/spite/string.spite` in a loaded `patches/`).
+The library is replaced by the same rule: its classes are `Spite.<Name>`, so a folder matching them is a folder named
+`spite`, loaded like any other: the one beside the program's folder ([below](#the-spite-folder-beside-the-program)),
+or one inside a loaded folder (`patches/spite/string.spite` in a loaded `patches/`).
 
 The program's root is a root like any other, so a loaded folder named like the program reopens its classes, the entry
 class too: in the program `game/`, `load "fixes/game"` makes `fixes/game/world.spite` a file of `Game.World` and
@@ -266,15 +267,15 @@ class too: in the program `game/`, `load "fixes/game"` makes `fixes/game/world.s
 loaded `bundle/potion.spite` in the program `potion/` is `Bundle.Potion`, which would hide the entry class `Potion`
 inside `bundle/`, so that is an error ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)).
 
-The standard library is loaded before the program, so a program's own file reopens any class of it the same way:
-`spite/environment.spite` adds settings to `Environment` ([programs.md](programs.md#run-time-settings-environment)),
-`list.spite` adds a member template to `List` ([collections.md](collections.md#write-your-own-member-template)),
-`integer.spite` adds a function to every `Integer` ([values_and_types.md](values_and_types.md#numbers-are-classes)), and
-`string.spite` could replace how `String` trims. Your foot to shoot. Each operating system's folder of the library
-is built the same way: it reopens the classes that system does differently
+The standard library is loaded before the program, so the `spite/` folder beside it reopens any class of it the same
+way: `spite/environment.spite` adds settings to `Environment` ([programs.md](programs.md#run-time-settings-environment)),
+`spite/list.spite` adds a member template to `List` ([collections.md](collections.md#write-your-own-member-template)),
+`spite/integer.spite` adds a function to every `Integer` ([values_and_types.md](values_and_types.md#numbers-are-classes)),
+and `spite/string.spite` could replace how `String` trims. Your foot to shoot. Each operating system's folder of the
+library is built the same way: it reopens the classes that system does differently
 ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)).
 
-```gdscript title=reopen_string/spite/string.spite
+```gdscript title=spite/string.spite
 func shouted(): String {
     var upper = upper_case()
     return "{upper}!"
@@ -284,6 +285,7 @@ func shouted(): String {
 var console = Console()
 
 func ReopenString() {
+    load "../spite"
     var greeting = "hello"
     var shouted = greeting.shouted()
     console.print(shouted)
@@ -292,6 +294,36 @@ func ReopenString() {
 ```output
 HELLO!
 ```
+
+### The `spite` folder beside the program
+
+The standard library is the root `Spite`, so the folder that reopens it is named `spite`, and like every folder that
+matches a root it is loaded: it sits beside the program's folder, and the entry file loads it with `load "../spite"`.
+A repository reads `repo/game/` (the program), `repo/spite/` (its reopenings of the library), `repo/docs/`:
+`spite/environment.spite` reopens `Spite.Environment` and `spite/string.spite` reopens `String`, by the rule every
+loaded folder follows, with no exception for the library.
+
+- A `spite/` folder inside the program's folder is a folder like any other, so the compiler moves it beside the
+  program's folder and adds the `load`, each with a `fixed:` line (and what it holds goes into a `spite/` already
+  there):
+
+      game/spite: fixed: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load "../spite"'; moved it to '../spite'
+      game/game.spite:3: fixed: added 'load "../spite"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded
+
+  It is an error instead when the `spite/` beside already holds a file or folder of that name, since the compiler
+  cannot pick which declarations win: `... and '../spite/string.spite' is already there: move what
+  'spite/string.spite' holds into it, remove 'spite/', and load '../spite' from 'game.spite'`.
+- A program whose folder is its repository's top folder (the folder holding `.git`) has nothing beside it inside the
+  repository, so its `spite/` is an error that says to move the program's source down into a folder of its own:
+  `... and beside 'game' is outside its repository: move the program's source down into a folder of its own
+  ('game/game/'), with its 'spite' folder beside it ('game/spite/')`. The compiler's own repository is laid out that
+  way: `spite_compiler/compiler/` is the program and `spite_compiler/spite/` its settings.
+- Several programs in one folder share the `spite/` beside them: each one that loads it is reopened by it.
+- A package reopens the library the same way, from a `spite/` beside its own folder that it loads itself. A loaded
+  folder's own `spite/` folder (`patches/spite/` in a loaded `patches/`) reopens the library too, as any loaded
+  folder's folder named like a root reopens that root ([above](#monkey-patching-mods)).
+- A program's folder named `spite` is an error, `'spite' is reserved for the built-in Spite class: name the folder
+  something else`.
 
 ### Reopening an enum replaces it
 
@@ -387,16 +419,13 @@ of the library answers its whole name, `Spite.Color`, as `name_with_outer_classe
 
 `Spite` is the standard library's root class: every class falls back to it for the language's own names
 (`Nothing`), and the library's classes are nested in it, the reflection classes among them (`Spite.Class`,
-`Spite.Attribute`; see [metaprogramming.md](metaprogramming.md)). A `spite/` folder of your own **reopens** those
-classes, which is how a package is tried out before it is upstreamed: `spite/string.spite` reopens `String`, and is
-the only way a program reopens a class of the library. It is the rule every root follows, a folder matching the
-class's namespace, with two differences: the program's own `spite/` needs no `load`, and a loaded folder named
-`spite` itself is refused, since `spite` is reserved: `load "patches/spite"` is `'spite' is reserved for the built-in
-Spite class, so a folder named 'spite' is not loaded by itself: load the folder around it, 'load "patches"', whose
-'spite' folder reopens the standard library`.
+`Spite.Attribute`; see [metaprogramming.md](metaprogramming.md)). A loaded `spite/` folder of your own **reopens**
+those classes, which is how a package is tried out before it is upstreamed: `spite/string.spite` reopens `String`, and
+is the only way a program reopens a class of the library. It is the rule every root follows, a loaded folder matching
+the class's namespace ([above](#the-spite-folder-beside-the-program)).
 Inside the class, a reopening reads the private fields (`_name`, `_outer_class`) that the read-only `name` and `outer_class` answer from outside:
 
-```gdscript title=reopen_spite_class/spite/class.spite
+```gdscript title=spite/class.spite
 func dotted_name(): String {
     if _outer_class {
         return "{_outer_class.name_with_outer_classes}.{_name}"
@@ -408,6 +437,7 @@ func dotted_name(): String {
 var console = Console()
 
 func ReopenSpiteClass() {
+    load "../spite"
     var console_class_name = console.class.dotted_name()
     console.print(console_class_name)
 }
@@ -422,7 +452,7 @@ the other `Spite` classes that describe the program) adds functions of its own, 
 already has, whether by the name the library declares (`get_is_singleton`) or by the name a program reads
 (`is_singleton`, `name`):
 
-```gdscript title=reopened_reflection_function/spite/class.spite
+```gdscript title=spite/class.spite
 func is_singleton(): Boolean {
     return true
 }
@@ -431,6 +461,7 @@ func is_singleton(): Boolean {
 var console = Console()
 
 func ReopenedReflectionFunction() {
+    load "../spite"
     console.print(console.class.is_singleton)
 }
 ```
@@ -439,17 +470,7 @@ func ReopenedReflectionFunction() {
 ```
 
 A *new* class under `Spite` is a diagnostic instead: that class holds the
-standard library's own classes, and a class of your own belongs in a folder of your own. `load "spite"` is
-a diagnostic too:
-
-```gdscript title=spite_namespace_error/spite_namespace_error.spite entry error
-func SpiteNamespaceError() {
-    load "spite"
-}
-```
-```diagnostic
-'spite' is reserved for the built-in Spite class, so a folder named 'spite' is not loaded by itself: the program's own 'spite' folder reopens the standard library without a load
-```
+standard library's own classes, and a class of your own belongs in a folder of your own.
 
 `Spite.Internal` is the one class of the standard library that a program may not name at all: it holds the
 machinery under the library (raw memory, threads, locks), and the library offers plain forms instead, such as

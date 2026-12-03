@@ -130,9 +130,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
   `game/game.spite` is `Game`, `game/ui/ui.spite` is `Game.Ui` (written `Ui` inside the program, never `Game.Ui`),
   and a file named like a library class (`game/string.spite`) is the program's own `Game.String`, which wins over the
-  library's inside `game/` (the library's is then `Spite.String`); the library is reopened only from a `spite/` folder
-  (`game/spite/string.spite`, `game/spite/build.spite`, `game/spite/environment.spite`; a root `environment.spite` or
-  `build.spite` is moved there with a `fixed:` line). Every loaded folder is a root class
+  library's inside `game/` (the library's is then `Spite.String`); the library is reopened only from a loaded `spite/` folder
+  beside the program's folder (`repo/game/` and `repo/spite/string.spite`, `repo/spite/build.spite`,
+  `repo/spite/environment.spite`), which the entry loads with `load "../spite"`; a `game/spite/` inside the program
+  and a root `environment.spite` or `build.spite` are moved to `../spite/` with a `fixed:` line, and the `load` added
+  (refused when `../spite/` already holds that name, or when the program's folder is its repository's top: then move
+  the source down, `repo/game/game/` beside `repo/game/spite/`). Every loaded folder is a root class
   named after it (`kal/physics.spite` is `Kal.Physics`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
   named like it, `framework/framework/ui/text_field.spite`, is `Framework.Ui.TextField`, its reflected name too); the library's folders make none

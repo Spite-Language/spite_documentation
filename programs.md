@@ -60,10 +60,11 @@ separator: the built program refuses it, since every value on its command line i
 ## Run-time settings: `Environment`
 
 A program's settings are the fields of `Environment`, a singleton in the standard library. The program reopens
-it with a file of its own named `spite/environment.spite`, holding one `var` per setting with a literal default, and
-reads it with `Environment()` anywhere:
+it with a file named `spite/environment.spite` in the `spite` folder beside the program's folder, which its entry
+loads with `load "../spite"` ([packages.md](packages.md#the-spite-folder-beside-the-program)), holding one `var` per
+setting with a literal default, and reads it with `Environment()` anywhere:
 
-```gdscript title=program_settings/spite/environment.spite
+```gdscript title=spite/environment.spite
 var endpoint = "local"
 var worker_count = 1
 var verbose = false
@@ -73,6 +74,7 @@ var console = Console()
 var environment = Environment()
 
 func ProgramSettings() {
+    load "../spite"
     if environment.endpoint == "production" {
         console.print("using the production endpoint")
     } else {
@@ -86,13 +88,16 @@ using the production endpoint
 workers 4 verbose true
 ```
 
-The file belongs in `spite/`: an `environment.spite` (or `build.spite`) at the program's root would be the program's
-own class, read by nothing ([classes_and_files.md](classes_and_files.md#reopening-a-class)), so the compiler moves it
-to `spite/` with a `fixed:` line, `'environment.spite' was the program's own class 'ProgramSettings.Environment', so
-its settings were never read, since a file named like a class of the standard library makes a class of its own; moved
-it to 'spite/environment.spite', which reopens Environment`. When the program already has `spite/environment.spite`,
-it cannot pick which file wins, so the same words end with an error instead: `move what it declares into
-'spite/environment.spite', which the program already has and which reopens Environment, and remove it`.
+The file belongs in the `spite/` beside the program: an `environment.spite` (or `build.spite`) at the program's root
+would be the program's own class, read by nothing ([classes_and_files.md](classes_and_files.md#reopening-a-class)),
+so the compiler moves it to `../spite/` with a `fixed:` line, `'environment.spite' was the program's own class
+'ProgramSettings.Environment', so its settings were never read, since a file named like a class of the standard
+library makes a class of its own; moved it to '../spite/environment.spite', beside the program's folder, which
+reopens Environment once loaded`, and adds `load "../spite"` to the entry with another. When `../spite/` already
+holds `environment.spite`, it cannot pick which file wins, so the same words end with an error instead: `move what it
+declares into '../spite/environment.spite', which is already there and reopens Environment, and remove it`; and when
+the program's folder is its repository's top folder, the error says to move the program's source down into a folder
+of its own.
 
 That run is `.spite/build/program_settings.exe --endpoint=production --worker-count=4 --verbose`, after `spite
 --build` in `program_settings`: a setting is written like a compiler flag, kebab-case on the command line and
@@ -151,7 +156,7 @@ A setting may be named like one of the compiler's own options: `var check = "non
 A setting named like a field the program's `spite/build.spite` declares is the error below, since a program's `Build` and
 `Environment` names share one set.
 
-```gdscript title=setting_type_error/spite/environment.spite
+```gdscript title=spite/environment.spite
 var workers: Integer = 1
 ```
 ```gdscript title=setting_type_error/setting_type_error.spite entry error
@@ -159,6 +164,7 @@ var console = Console()
 var environment = Environment()
 
 func SettingTypeError() {
+    load "../spite"
     console.print(environment.workers)
 }
 ```
@@ -171,12 +177,12 @@ so it is declared with only a literal default, and the literal is its type
 `Environment` is read when the program **runs**. `Build` is its twin for when the program is **compiled**: a
 singleton in the standard library whose fields are decided by the compiler and written
 into the program as constants. Every compiler option is one of them ([compiler.md](compiler.md#build-options)),
-and a program adds its own by reopening `Build` in a file named `spite/build.spite`:
+and a program adds its own by reopening `Build` in a file named `spite/build.spite`, in the `spite` folder beside it:
 
-```gdscript title=build_settings/spite/build.spite
+```gdscript title=spite/build.spite
 var serve = false
 ```
-```gdscript title=build_settings/spite/environment.spite
+```gdscript title=spite/environment.spite
 var name = "client"
 ```
 ```gdscript title=build_settings/build_settings.spite entry build=serve:true vars=name:tester
@@ -185,6 +191,7 @@ var build = Build()
 var environment = Environment()
 
 func BuildSettings() {
+    load "../spite"
     if build.serve {
         console.print("serving as", environment.name)
     } else {
