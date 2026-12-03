@@ -689,8 +689,11 @@ The answer stays a `Kind?`, narrowed like any other, where a placement is known 
 - the class, or one above it, is also made by code, placed by hand (`append` or `insert` written in the program,
   or handed a value typed by a `type` or a union), taken out by hand (`remove()`), or placed by a live block, which
   takes its tags out again;
-- the lookup is read while the object is made (in its constructor, its defaults, or a function they call), before
-  its tag places it.
+- the lookup is read while the object, or one it is placed under on the way to the class asked for, is made: in its
+  constructor, its defaults, or any function they can reach, another object's function, a function value or a
+  member of a `type` included (`Gun()` calling `sight.aim(this)`, which reads `gun.node.closest(Camera)`), before
+  its tag places it. The same function called once the tag has placed the object, from the program's constructor
+  after the tags, is proven.
 
 A proven `closest(Kind)` whose `Kind` is the same number of parents up from every place the class is put, through a
 wrapper's brace too, reads that many parents instead of walking: above, `Gun` reads its parent for its

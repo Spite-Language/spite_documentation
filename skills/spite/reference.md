@@ -1176,7 +1176,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven"),
   and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
   it, and Gun.aim reads node.closest(Camera)`; it stays `Kind?` when the class or one above it is made by code,
-  placed or removed by hand, placed by a live block, or the lookup is read while the object is made. A proven
+  placed or removed by hand, placed by a live block, or the lookup is read while the object (or one it is placed under)
+  is made, through any function its making reaches (another object's, a function value). A proven
   `closest(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
   walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
   that still walks and why. A file declaring
