@@ -1156,8 +1156,12 @@ of the standard library or of a repository pinned to a commit is never rewritten
   as a whole and its tags take their place among the parent's children again (among a tag's children, the whole
   passed list is handed to it again through its `children` setter, from the list the component keeps,
   `_live_passed_<tag>`), each matched to the last run's objects
-  by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value) or else by position; a
-  matched object keeps its state, new ones are made, missing ones dropped with `parent = null`. A brace among the
+  by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value; of two equal keys the one
+  made first is taken first) or else by position; a matched object keeps its state, new ones are made, missing ones
+  dropped with `parent = null`. A write runs the pieces it reaches inside the write, before the next line, in every
+  program (no frame, no flush): a read right after it sees the new value, and ten writes in a row run the pieces ten
+  times, except in a loop of writes where the compiler proves no one could tell (the pieces only store plain values
+  and the loop reads none of them), which runs them once after the loop. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
   tags it returns keep their own live braces. A read the compiler cannot follow (a member of a call's answer, of a
   local that is not a chain of attributes, of a called function's local) makes the piece run on every write of the

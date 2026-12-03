@@ -285,6 +285,15 @@ shelf.spite:9: error: 'if shown' is live, so it runs again whenever what it read
 Locals are its own, so a loop's counter and the tags it builds are not writes. A write inside a function of another
 class it calls is not found yet.
 
+### A write has run its pieces by the next line
+
+The pieces a write reaches run inside the write, before the line after it: `slot.count = 2` followed by
+`console.print(panel.title)` prints the new title, in a game, a test or a plain program alike, and so does every read
+of what the pieces wrote. There is no frame to wait for and nothing to flush, and a setter's own lines and the
+pieces run in the order the writes are made. Writing one attribute ten times in a row runs its pieces ten times,
+except in a loop where the compiler proves no one could tell: there the pieces run once, after the loop
+([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)).
+
 ### A read the compiler cannot follow
 
 A read the compiler cannot follow while compiling makes the piece run again whenever any attribute of the component
@@ -332,6 +341,15 @@ again; one no run takes back is dropped with the block's other leftovers. The ch
 are handed to it again on each run, as one list through its `children` setter, like any other attribute: a setter
 that places them keeps the object's own tree, and a plain `children` attribute takes the new list.
 `key` is an ordinary attribute, so a class with tags in a live block that are keyed declares it.
+When two kept objects have the same `key`, the one the last run made first is taken first.
+
+### What a run costs
+
+A tag takes its kept object from the end of the kept list, which the run reverses when it starts, so taking one back
+moves nothing; a keyed tag looks from the object the last run made first and stops at the first one whose `key`
+equals its own, so rows that keep their order are matched one by one. The last run's tags leave the parent's
+children as before, from the first one on, each unlinked (`parent` set to `null`) right before it is taken out, so a
+component subscribed to its own `children` hears the same changes in the same order.
 
 ### A brace among the children
 

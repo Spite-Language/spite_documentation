@@ -480,6 +480,11 @@ The report has one section per optimisation, with how many places it lists:
   the `Kind` is at more than one distance (`` `closest(Camera)` walks the parents of a `Gun`: where it is placed, the
   `Camera` is 1 or 2 parents up, not one distance ``), a placement is known only while running, it is read while the
   object is made, or the build swaps code. Write the class in one place, and the line goes.
+- **Setter calls in loops of writes**: each loop whose body writes an attribute through a setter that stores and then
+  calls functions of its object (a live piece's setter), with whether those calls run once after the loop
+  ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)) or on every write, and why
+  (`` the calls of `set_amount` run on every write: the loop reads what the setter's calls write ``). An inspectable
+  build fills nothing here.
 
 A line looks like this, its link relative to the report's folder so it opens from wherever the file is read:
 
