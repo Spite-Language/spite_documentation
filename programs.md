@@ -86,6 +86,14 @@ using the production endpoint
 workers 4 verbose true
 ```
 
+The file belongs in `spite/`: an `environment.spite` (or `build.spite`) at the program's root would be the program's
+own class, read by nothing ([classes_and_files.md](classes_and_files.md#reopening-a-class)), so the compiler moves it
+to `spite/` with a `fixed:` line, `'environment.spite' was the program's own class 'ProgramSettings.Environment', so
+its settings were never read, since a file named like a class of the standard library makes a class of its own; moved
+it to 'spite/environment.spite', which reopens Environment`. When the program already has `spite/environment.spite`,
+it cannot pick which file wins, so the same words end with an error instead: `move what it declares into
+'spite/environment.spite', which the program already has and which reopens Environment, and remove it`.
+
 That run is `.spite/build/program_settings.exe --endpoint=production --worker-count=4 --verbose`, after `spite
 --build` in `program_settings`: a setting is written like a compiler flag, kebab-case on the command line and
 snake_case in code, and a `Boolean` may be given bare. `spite` itself refuses it, since it is no flag of the

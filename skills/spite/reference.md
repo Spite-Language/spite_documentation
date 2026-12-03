@@ -1039,7 +1039,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   naming `Game.Player.Job`. One value per `generic` line, at the top of the file
   after any `singleton` line: `generic $a, $b`, a `generics` list and a `generic` line inside a function are errors.
 - Settings: reopen `Environment` in the program's `spite/environment.spite` with one `var` per setting and a literal
-  default (`var serve = false`), then bind `var environment = Environment()` and read `environment.serve`. The
+  default (`var serve = false`; a root `environment.spite` or `build.spite` reads nothing, so the compiler moves it to
+  `spite/` with a `fixed:` line, or refuses it when `spite/` already holds one), then bind `var environment = Environment()` and read `environment.serve`. The
   value comes from `--serve=true` (or bare `--serve` for a `Boolean`) on the executable's command line,
   kebab-case like the compiler's flags (`game.exe --player-name=x` sets `environment.player_name`; `spite` itself
   refuses it and runs the program with no flags), else the `SERVE` environment variable, else a `.env`
