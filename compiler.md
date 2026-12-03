@@ -475,6 +475,11 @@ The report has one section per optimisation, with how many places it lists:
   changes in it; a band writes down its calls that only change it and makes them in order after the join ``): no
   lock when it never changes, atomic updates for a counter or flag, a lock (shared by a counted loop of reads), or
   its own lock. Only a build fills this section.
+- **Setter calls in loops of writes**: each loop whose body writes an attribute through a setter that stores and then
+  calls functions of its object (a live piece's setter), with whether those calls run once after the loop
+  ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)) or on every write, and why
+  (`` the calls of `set_amount` run on every write: the loop reads what the setter's calls write ``). An inspectable
+  build fills nothing here.
 
 A line looks like this, its link relative to the report's folder so it opens from wherever the file is read:
 

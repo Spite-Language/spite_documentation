@@ -290,7 +290,9 @@ class it calls is not found yet.
 The pieces a write reaches run inside the write, before the line after it: `slot.count = 2` followed by
 `console.print(panel.title)` prints the new title, in a game, a test or a plain program alike, and so does every read
 of what the pieces wrote. There is no frame to wait for and nothing to flush, and a setter's own lines and the
-pieces run in the order the writes are made. Writing one attribute ten times in a row runs its pieces ten times.
+pieces run in the order the writes are made. Writing one attribute ten times in a row runs its pieces ten times,
+except in a loop where the compiler proves no one could tell: there the pieces run once, after the loop
+([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)).
 
 ### A read the compiler cannot follow
 
@@ -343,12 +345,11 @@ When two kept objects have the same `key`, the one the last run made first is ta
 
 ### What a run costs
 
-A run of a live block costs one pass over the tags it writes, however many it kept: the last run's tags are
-unlinked (each `parent` set to `null`, in order) and taken out of the parent's list from the end of their run, so
-nothing behind them is moved again and again, and a tag takes its kept object from the end of the kept list. A
-keyed tag looks from the object the last run made first and stops at the first one whose `key` equals its own, so
-rows that keep their order are matched one by one. A component subscribed to its own `children` hears the removals
-from the last one back.
+A tag takes its kept object from the end of the kept list, which the run reverses when it starts, so taking one back
+moves nothing; a keyed tag looks from the object the last run made first and stops at the first one whose `key`
+equals its own, so rows that keep their order are matched one by one. The last run's tags leave the parent's
+children as before, from the first one on, each unlinked (`parent` set to `null`) right before it is taken out, so a
+component subscribed to its own `children` hears the same changes in the same order.
 
 ### A brace among the children
 

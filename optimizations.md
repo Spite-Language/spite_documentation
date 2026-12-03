@@ -62,6 +62,16 @@ function, a shape filler) reaches the executable either
 ([compiler.md](compiler.md#every-function-is-checked)). An inspectable build keeps everything, so live reload has every function
 to swap and the REPL can reach every class ([compiler.md](compiler.md#development-builds-and-tree-shaking)).
 
+### A setter's calls run once after a loop of writes
+
+A loop that writes an attribute again and again (`meter.amount = index` ten times) runs the setter's calls, a live
+piece's `_live_<n>()` among them, once after the loop instead of on every write, when no one could tell: the calls
+only store plain values (constants, locals, attribute reads, comparisons, arithmetic proven to fit) into attributes,
+directly or through setters of the same kind, and the loop between the writes only works on its locals and reads
+nothing those calls write. A piece that builds a text, makes an object, prints or may stop, or a loop that reads what
+the piece wrote or calls a function, keeps a run on every write. `--optimization-report` lists each loop of such writes
+under "Setter calls in loops of writes", with why it was kept. What you can observe: the time.
+
 ### An observer nothing subscribes to is never told
 
 When no reached code calls `subscribe` on an `Observer<Value>` type, nothing can be subscribed to an observer of that
