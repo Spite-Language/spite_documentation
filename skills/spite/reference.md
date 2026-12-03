@@ -103,7 +103,10 @@ a folder named like that root, `mods/game/monster.spite` for `Game.Monster` and 
 `Package.Monster`, or by being a folder named like that root (`load "patches/package"` after `load "package"`: any
 number of loaded folders named alike are one root): put a replacement in a folder loaded after the one it replaces,
 since the last load wins, with no error, also between two versions of one package (a member it does not declare
-stays; one file still declares each name once). Two `load`s of folders one inside the other are an error
+stays; one file still declares each name once, `'Physics3D.World' declares 'describe' twice: ...`). A folder matches in
+either order (a patch loaded first still reopens the package's class and loses where both declare a name), a loaded
+folder named like the program reopens its classes, the entry class too, and `load "x/spite"` is refused (load `x`,
+whose `spite/` reopens the library). Two `load`s of folders one inside the other are an error
 (load only the outer one). A `load` under an `if` must be decidable from `Build` fields and literals, and a `load`
 inside a `while` or `switch` is an error. A folder some file names in a `load` is a package of its own, never also a
 class of the folder around it. `Build` follows the same order: a loaded package may reopen it in its own `spite/build.spite` and declare

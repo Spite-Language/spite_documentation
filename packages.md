@@ -211,8 +211,10 @@ repository included, and they make one root.
 **The last load wins.** A class keeps every member any of its folders declares; where several declare one name, the
 declaration of the folder loaded last is the one that stays, with no error, also between two versions of one
 package: replacing is what the later folder is for. Load order is the order the compiler meets the `load` lines, the
-program's own from top to bottom and each loaded folder's own right after it. So a patch loaded before what it
-patches loses every name both declare and keeps only what it adds. A replacing declaration follows the same rules
+program's own from top to bottom and each loaded folder's own right after it. A folder matches in either order, so
+`mods/physics_3_d/` in a `mods/` loaded before `physics_3_d/` is still `Physics3D`'s, and the order only picks the
+winner: a patch loaded before what it patches loses every name both declare and keeps only what it adds. A folder
+that reopens another root's classes never makes a `load` of that root unneeded. A replacing declaration follows the same rules
 as any reopening (a replaced function keeps its signature, an attribute its type), and one file still declares
 each name once: two `describe`s in `patches/physics_3_d/world.spite` are an error, whatever was loaded before.
 
@@ -258,9 +260,11 @@ bodies fall
 The library is replaced by the same rule: its classes are `Spite.<Name>`, so a folder matching them is a `spite/`
 folder, the program's own (below) or one inside a loaded folder (`patches/spite/string.spite` in a loaded `patches/`).
 
-The program's entry class is the one class nothing reopens: a loaded `bundle/potion.spite` in the program
-`potion/` would otherwise become part of the entry class `Potion`, so it is an error naming both files and the two ways out: rename the loaded file,
-or the program's folder and its entry file.
+The program's root is a root like any other, so a loaded folder named like the program reopens its classes, the entry
+class too: in the program `game/`, `load "fixes/game"` makes `fixes/game/world.spite` a file of `Game.World` and
+`fixes/game/game.spite` a file of the entry class `Game`, as `mods/game/game.spite` in a loaded `mods/` would. A
+loaded `bundle/potion.spite` in the program `potion/` is `Bundle.Potion`, which would hide the entry class `Potion`
+inside `bundle/`, so that is an error ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)).
 
 The standard library is loaded before the program, so a program's own file reopens any class of it the same way:
 `spite/environment.spite` adds settings to `Environment` ([programs.md](programs.md#run-time-settings-environment)),
@@ -387,7 +391,9 @@ of the library answers its whole name, `Spite.Color`, as `name_with_outer_classe
 classes, which is how a package is tried out before it is upstreamed: `spite/string.spite` reopens `String`, and is
 the only way a program reopens a class of the library. It is the rule every root follows, a folder matching the
 class's namespace, with two differences: the program's own `spite/` needs no `load`, and a loaded folder named
-`spite` itself (`load "patches/spite"`) is refused, since `spite` is reserved; load the folder around it instead.
+`spite` itself is refused, since `spite` is reserved: `load "patches/spite"` is `'spite' is reserved for the built-in
+Spite class, so a folder named 'spite' is not loaded by itself: load the folder around it, 'load "patches"', whose
+'spite' folder reopens the standard library`.
 Inside the class, a reopening reads the private fields (`_name`, `_outer_class`) that the read-only `name` and `outer_class` answer from outside:
 
 ```gdscript title=reopen_spite_class/spite/class.spite

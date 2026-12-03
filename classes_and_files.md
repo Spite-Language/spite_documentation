@@ -1078,8 +1078,9 @@ adds settings to `Environment`, a member template to `List`, a function to `Inte
 program's own `Game.Integer`. A call the library's class lacks, when the program has a root file named like it,
 says where that file belongs: `an Integer has no attribute or function 'doubled': 'integer.spite' is the program's
 own class 'Game.Integer', since a file named like a class of the standard library makes a class of its own; to add
-'doubled' to Integer, move that file to 'spite/integer.spite'`. The program's entry class is the one class nothing may
-reopen, and it cannot declare a `generic` line, since it is the class that runs.
+'doubled' to Integer, move that file to 'spite/integer.spite'`. The program's entry class is reopened only by a loaded folder named like
+the program (`load "fixes/game"` holding `fixes/game/game.spite`), and it cannot declare a `generic` line, since it is
+the class that runs.
 
 A reopening sees every function of the class, wherever it is declared, so a local, a parameter or an attribute it
 names like one (`var absolute = this * 2` in a reopening of `Integer`) is the same error as in the class's own file.
