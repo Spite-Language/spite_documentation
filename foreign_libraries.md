@@ -47,7 +47,7 @@ type Point {
 }
 
 type User32 {
-    cursor_position: Function<Point, Boolean>
+    cursor_position: Function<Point?, Boolean>
     show_cursor: Function<Boolean, Integer>
 }
 
@@ -67,9 +67,11 @@ var user32 = DynamicLibrary<User32>("user32.dll")
 - **Under the hood** the compiler writes the same declarations a library's `functions` dictionary
   ([below](#declaring-a-foreign-function)) holds, one per member called, and each call is one call through the
   address looked up when the library opened.
-- **Not yet in a type:** a function that writes into a [room](#rooms), a function C calls back
-  ([callbacks](#calling-back-into-spite)), a struct passed by value and a function pointer read from C. Declare those
-  in the library's `functions`.
+- **A function value as an argument** is a C function pointer for that call
+  ([callbacks](#for-the-length-of-one-call)), as in the `functions` form.
+- **A struct crosses by value or by address**, as C declares it ([below](#a-struct-by-value-or-by-address)), and a
+  function C hands out is called like any function value ([below](#a-function-c-hands-out)).
+- **Not yet in a type:** a function that writes into a [room](#rooms). Declare it in the library's `functions`.
 
 ### Each member is found in the library's exports
 
@@ -95,6 +97,92 @@ error: 'fixture.dll' exports no function whose Spite name is 'added_numbers', an
 ```text
 error: 'clip_cursor' names more than one function 'user32.dll' exports: ClipCursor, GetClipCursor, which the naming rule gives the same Spite name, so the library cannot be described by a type: declare that function in a DynamicLibrary(file, functions) with its C name
 ```
+
+### A library is a value of its type
+
+The library a type describes is a value of that type: it is handed to a function that takes the type, kept in an
+attribute or a list of it, and a member read without a call is a function value, as any object's function is.
+
+```gdscript title=library_as_a_value/library_as_a_value.spite entry system=windows
+type Kernel32 {
+    lstrlen: Function<String, Integer>
+}
+
+var console = Console()
+var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
+
+func LibraryAsAValue() {
+    var measure = kernel.lstrlen
+    console.print(length_through(kernel), measure("type"))
+}
+
+func length_through(library: Kernel32): Integer {
+    return library.lstrlen("spite")
+}
+```
+```output
+5 4
+```
+
+A call written on the library itself (`kernel.lstrlen(...)`) is one foreign call. Handed on as its type, the library is
+an object the compiler writes, whose functions make the same calls; it is still the one library of its file, opened
+once.
+
+### A struct by value or by address
+
+A `type` whose attributes are all numbers is a C struct, laid out in the order its attributes are declared
+([what crosses](#what-crosses)). In a type that describes a library, a parameter or an answer of that type crosses
+**by value**, as C's `Point point` does, and one written with `?` crosses **by address**, as C's `Point *point`
+does: C's writes come back into the value, and `null` passes C's `NULL`.
+
+```gdscript
+type Point {
+    x: Integer
+    y: Integer
+}
+
+type Rectangle {
+    left: Integer
+    top: Integer
+    right: Integer
+    bottom: Integer
+}
+
+type User32 {
+    pt_in_rectangle: Function<Rectangle?, Point, Boolean>
+    cursor_position: Function<Point?, Boolean>
+}
+```
+
+`PtInRect(const RECT *rectangle, POINT point)` takes the rectangle by address and the point by value, and
+`GetCursorPos(POINT *point)` writes the point it is handed. An answer of a struct type is a new value of that type
+holding what C answered. The compiler passes a struct by value as Windows x64 does: one of 1, 2, 4 or 8 bytes in a
+register, any other as the address of a copy C may change, and an answer the same way.
+
+### A function C hands out
+
+A member that answers a `Function<...>` answers a function C hands out, a function pointer, called like any
+[function value](functions_and_operators.md) with the arguments and answer its type writes. It is how a loader's
+functions are reached (`GetProcAddress`, `vkGetInstanceProcAddr`), whose names are text the program passes:
+
+```gdscript
+type Kernel32 {
+    module_handle: Function<String, Long>
+    proc_address: Function<Long, String, Function<String, Integer>>
+}
+
+var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
+
+func length_of(text: String): Integer {
+    var module = kernel.module_handle("kernel32.dll")
+    var measure = kernel.proc_address(module, "lstrlenA")
+    return measure(text)
+}
+```
+
+The function crosses as a call through the address with the type's arguments and answer, exactly as a member's
+call does, and the compiler trusts the type as it does for a member. A null address stops the program at the call
+that answered it, naming the C function: `spite: 'GetProcAddress' answered no function (a null address), at ...`.
 
 ## Declaring a foreign function
 
@@ -283,7 +371,7 @@ layer, and a symbol no surviving code calls costs nothing.
 | an enum value | its integer | none |
 | `List<T>` of numbers | its element array, by address; C's writes come back into the list | none |
 | `Buffer` | its bytes, by address; C's writes come back into the buffer | none |
-| a `type` whose attributes are all numbers | a C struct in declaration order, by address; C's writes come back | none |
+| a `type` whose attributes are all numbers | a C struct in declaration order, by address; C's writes come back; in a type describing the library, by value unless written with `?` ([above](#a-struct-by-value-or-by-address)) | none |
 | a function value, as an argument | a C function pointer for that call ([callbacks](#calling-back-into-spite)) | a thread-local store |
 | a class instance | never: its layout is the compiler's business | |
 
@@ -789,8 +877,9 @@ Some things have no shape in the C ABI, so no binding can carry them as they are
   a report naming the exception's code and the foreign call it came out of
   ([failure.md](failure.md#a-c-exception-through-a-spite-frame)).
 - **Generics and templates.** Only a concrete function has an address: export one instantiation per type.
-- **A struct returned by value**, a C union past its first member, variadic functions (`printf`) and macros that
-  look like functions. Wrap them in a small exported function on the library's side.
+- **A C union past its first member**, variadic functions (`printf`) and macros that look like functions. Wrap them
+  in a small exported function on the library's side. (A struct passed or returned by value crosses through a
+  [type](#a-struct-by-value-or-by-address).)
 - **Classes, traits, interfaces and closures as themselves.** They cross as a handle and functions, as above, and a
   function the library calls back is a [`ForeignCallback`](#calling-back-into-spite).
 - **Another runtime's memory.** Spite never frees what the library allocated: memory the library hands out goes

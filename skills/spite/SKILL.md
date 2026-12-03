@@ -88,6 +88,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `A`/`W` pair); no match, two matches, or a library it cannot read while compiling is a compile error. The types
   are trusted, never checked against C. A C enum is a Spite enum with every value numbered (`'r8g8b8a8_unorm' =
   37`); an answer it does not list halts at the call. There are no headers and no C constants: write the number.
+- In the type: a `Function<...>` parameter hands C a function pointer for that call (`enum_windows:
+  Function<Function<Long, Long, Boolean>, Long, Boolean>`); a number-only `type` crosses by value (`Point`) and with
+  `?` by address (`Point?`, C's writes come back, `null` is `NULL`), and a `type` answer is a new value; a member
+  answering `Function<...>` answers a function C hands out (`proc_address: Function<Long, String, Function<String,
+  Integer>>`), called like any function value, a null address halting at the call. The library is a value of its
+  type: `use(kernel)` with `func use(library: Kernel32)`, and `kernel.lstrlen` unread is a function value.
 - A function the type cannot describe yet (one with a room) is declared by hand: `var library =
   DynamicLibrary("libpack.so", {"pack_block": DynamicLibrary.FunctionDeclaration("pack_block",
   [DynamicLibrary.Argument("packer", Long), DynamicLibrary.Argument("input", Buffer)], Integer)})`. The key is the
@@ -110,8 +116,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `crash`, so a number it does not list halts at the boundary), `T?` instead of a null handle or a not-found code,
   an object that holds the handle and gives it back in `drop()`, and `String` for text.
 - What crosses is numbers, `Boolean`, text, lists of numbers and number-only `type`s; a class instance never does.
-  Exceptions, generics, structs returned by value, varargs and another runtime's memory cannot cross: wrap them on
-  the library's side.
+  Exceptions, generics, varargs and another runtime's memory cannot cross: wrap them on the library's side.
 
 [docs/foreign_libraries.md](https://github.com/Spite-Language/spite_documentation/blob/master/foreign_libraries.md#a-binding-speaks-spite)
 
