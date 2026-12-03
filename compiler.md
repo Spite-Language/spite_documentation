@@ -475,6 +475,11 @@ The report has one section per optimisation, with how many places it lists:
   changes in it; a band writes down its calls that only change it and makes them in order after the join ``): no
   lock when it never changes, atomic updates for a counter or flag, a lock (shared by a counted loop of reads), or
   its own lock. Only a build fills this section.
+- **Lookups that walk their parents**: each `node.closest(Kind)` that walks up the tree instead of reading a fixed
+  number of parents ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)), with why:
+  the `Kind` is at more than one distance (`` `closest(Camera)` walks the parents of a `Gun`: where it is placed, the
+  `Camera` is 1 or 2 parents up, not one distance ``), a placement is known only while running, it is read while the
+  object is made, or the build swaps code. Write the class in one place, and the line goes.
 
 A line looks like this, its link relative to the report's folder so it opens from wherever the file is read:
 

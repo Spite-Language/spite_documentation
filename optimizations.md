@@ -668,6 +668,18 @@ every attribute, and so the attributes' own `equals`) is compiled only when the 
 `==` that reaches it. A test runner that walks every test class's functions, or a class object that lists them,
 compiles none of them, and their comparisons do not count as reads of the reflection fields above.
 
+### A lookup at one distance reads its parents
+
+`node.closest(Camera)` walks up the tree comparing classes. Where the compiler has proven the answer is there
+([markup.md](markup.md#placement-is-proven-while-compiling)) and every tag placing the class puts the nearest
+`Camera` the same number of parents up, through a wrapper's `{_passed}` brace too, the lookup is that many parent
+reads: a `Gun` written only in `<Stand>` inside `<Camera>` reads its parent's parent, with no loop and no class test.
+The walk stays where the `Camera` is one parent up for some placements and two for others, where a placement is known
+only while running (made by code, placed or taken out by hand, placed by a live block), where the lookup is read while
+the object is made, and in a build that swaps code (`--hot-reload`, `--repl`). `--optimization-report` lists each
+lookup that still walks, and why ([compiler.md](compiler.md#read-what-was-not-optimised)). A live piece reading a
+lookup still runs again when the tree changes. What you can observe: the time.
+
 ### A read of what a class object holds is its answer
 
 `Monster.is_singleton`, `Part.Axle.outer_class`, or `described.name` on a `var described: Spite.Class = Monster`

@@ -27,7 +27,7 @@ spite --repl                            run with a console of Spite lines (a REP
 spite --repl-port=4000                  serve REPL lines; spite --connect=4000 --command="..." sends one
 spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)
 spite --build                           build .spite/build/program.exe without running it
-spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands), each with its line and why, linked relative to the report (absolute when on another drive)
+spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive)
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
 spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (a program class where its file sits, a class loaded from outside under its root's folder, the library's classes at the top)
 spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
@@ -1176,7 +1176,10 @@ of the standard library or of a repository pinned to a commit is never rewritten
   the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven"),
   and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
   it, and Gun.aim reads node.closest(Camera)`; it stays `Kind?` when the class or one above it is made by code,
-  placed or removed by hand, placed by a live block, or the lookup is read while the object is made. A file declaring
+  placed or removed by hand, placed by a live block, or the lookup is read while the object is made. A proven
+  `closest(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
+  walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
+  that still walks and why. A file declaring
   `node` gets no fix found after building (told as an error), like a file holding tags.
 - In such a tree a tag whose class declares `set_children` does not make its children: it hands `set_children` a
   function of the writing component that makes them (`orbit_5.children = _children_of_orbit_5`, answering a

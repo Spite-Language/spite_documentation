@@ -692,6 +692,10 @@ The answer stays a `Kind?`, narrowed like any other, where a placement is known 
 - the lookup is read while the object is made (in its constructor, its defaults, or a function they call), before
   its tag places it.
 
+A proven `closest(Kind)` whose `Kind` is the same number of parents up from every place the class is put, through a
+wrapper's brace too, reads that many parents instead of walking: above, `Gun` reads its parent for its
+`Camera` ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)).
+
 ## Positions
 
 Every generated statement carries the line of the tag, attribute or child it came from, so an error, a crash report and
