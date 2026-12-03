@@ -133,7 +133,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (every library class is `Spite.<Name>`, `Spite.String` or `Spite.Class`, written `String` and `Class` wherever
   nothing nearer has the name: the compiler rewrites `Spite.Class` to `Class` there with a `fixed:` line). A program's file stays in its root (`game/world.spite` is `Game.World`, never a
   reopening of a loaded `World`); a mod reopens another root's class through a folder named like that root
-  (`mods/package/monster.spite` is `Package.Monster`, `mods/game/monster.spite` is `Game.Monster`). Nesting is naming only (no outer object, no shared attributes). Inside a class,
+  (`mods/package/monster.spite` is `Package.Monster`, `mods/game/monster.spite` is `Game.Monster`), and so does a
+  loaded folder named like the root itself (`load "patches/physics_3_d"` after `load "physics_3_d"` reopens
+  `Physics3D`'s classes). The last load wins: where several loads declare one member, the one loaded last stays, with no
+  error, two versions or pinned commits of one package included; members it does not declare stay. Nesting is naming only (no outer object, no shared attributes). Inside a class,
   every class around it lends its names bare: in `framework/button.spite`, `Component` and the enum `Shade` of
   `framework/framework.spite`; lookup goes own declarations, each outer class nearest first, the program, then the
   library's root class `Spite` (`Nothing` lives there and cannot be hidden). A class holds one member per name, so an

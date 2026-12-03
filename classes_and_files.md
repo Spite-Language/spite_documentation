@@ -1067,8 +1067,11 @@ no spelling silences it ([style.md](style.md#nothing-unused)).
 
 A second file of the same class, in a later loaded root, **reopens** the class instead of colliding with it (a
 later root holds it under a folder named like the root it reopens, `mods/package/monster.spite` for
-`Package.Monster`):
-its functions and attributes replace the earlier ones of the same name and add the rest. That is how a program
+`Package.Monster`, or is itself a folder named like that root, `patches/package/monster.spite` loaded with
+`load "patches/package"`):
+its functions and attributes replace the earlier ones of the same name and add the rest. The last load wins, with
+no error, also between two versions of one package ([packages.md](packages.md#replacing-a-loaded-class)); within
+one file each name is declared once. That is how a program
 adds settings to `Environment`, a member template to `List`, a function to `Integer`, and how a mod changes a game
 ([packages.md](packages.md#monkey-patching-mods)). A class of the standard library is reopened from the program's
 `spite/` folder alone: `spite/integer.spite` adds to `Integer`, while `integer.spite` at the program's root is the
