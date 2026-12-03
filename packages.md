@@ -193,15 +193,78 @@ writes none (`Hero()`) counts as written. A conversion the class lacks (`func He
 
 A file directly in a root is that root's own class and reopens nothing: `mods/monster.spite` is `Mods.Monster`, a
 class of its own beside `Package.Monster`. The program's classes sit inside its root class the same way, so a file
-of the program is never a reopening of a loaded folder's class: `game/world.spite` is `Game.World`, whatever a loaded
-folder holds, and a file of the program cannot reopen a loaded package's class. A loaded folder
+of the program's own folders is never a reopening of a loaded folder's class: `game/world.spite` is `Game.World`,
+whatever a loaded folder holds. A loaded folder
 reopens a class of the program by holding the program's folder: `mods/game/monster.spite` is `Game.Monster`, merged
 with `game/monster.spite`. To replace something a loaded folder declares, put the replacement in a folder loaded
 after it, as `mods` is above. Only the standard library is shared by every root (below).
 
-The program's entry class is the one class nothing reopens: a loaded `bundle/potion.spite` in the program
-`potion/` would otherwise become part of the entry class `Potion`, so it is an error naming both files and the two ways out: rename the loaded file,
-or the program's folder and its entry file.
+### Replacing a loaded class
+
+To replace any class, of a package or of another root, make a folder whose path matches the class's namespace and
+load it like any package. A loaded folder takes its root's name from its own name, so `patches/physics_3_d/`,
+loaded with `load "patches/physics_3_d"`, is a second folder of the root `Physics3D`, and its `world.spite` reopens
+`Physics3D.World` exactly as `mods/physics_3_d/world.spite` in a loaded `mods/` would. Any number of loaded folders may
+carry one root's name, two versions of one package and [two pinned commits](#two-versions-of-one-repository) of one
+repository included, and they make one root.
+
+**The last load wins.** A class keeps every member any of its folders declares; where several declare one name, the
+declaration of the folder loaded last is the one that stays, with no error, also between two versions of one
+package: replacing is what the later folder is for. Load order is the order the compiler meets the `load` lines, the
+program's own from top to bottom and each loaded folder's own right after it. A folder matches in either order, so
+`mods/physics_3_d/` in a `mods/` loaded before `physics_3_d/` is still `Physics3D`'s, and the order only picks the
+winner: a patch loaded before what it patches loses every name both declare and keeps only what it adds. A folder
+that reopens another root's classes never makes a `load` of that root unneeded. A replacing declaration follows the same rules
+as any reopening (a replaced function keeps its signature, an attribute its type), and one file still declares
+each name once: two `describe`s in `patches/physics_3_d/world.spite` are an error, whatever was loaded before.
+
+```gdscript title=patched_world/.packages/physics_3_d/world.spite
+var bodies = 0
+
+func add_body() {
+    bodies = bodies + 1
+}
+
+func describe(): String {
+    return "the package's world of {bodies} bodies"
+}
+
+func gravity(): String {
+    return "bodies fall"
+}
+```
+```gdscript title=patched_world/patches/physics_3_d/world.spite
+func describe(): String {
+    return "the patched world of {bodies} bodies"
+}
+```
+```gdscript title=patched_world/patched_world.spite entry
+var console = Console()
+
+func PatchedWorld() {
+    load ".packages/physics_3_d"
+    load "patches/physics_3_d"
+    var world = Physics3D.World()
+    world.add_body()
+    var description = world.describe()
+    console.print(description)
+    var gravity = world.gravity()
+    console.print(gravity)
+}
+```
+```output
+the patched world of 1 bodies
+bodies fall
+```
+
+The library is replaced by the same rule: its classes are `Spite.<Name>`, so a folder matching them is a `spite/`
+folder, the program's own (below) or one inside a loaded folder (`patches/spite/string.spite` in a loaded `patches/`).
+
+The program's root is a root like any other, so a loaded folder named like the program reopens its classes, the entry
+class too: in the program `game/`, `load "fixes/game"` makes `fixes/game/world.spite` a file of `Game.World` and
+`fixes/game/game.spite` a file of the entry class `Game`, as `mods/game/game.spite` in a loaded `mods/` would. A
+loaded `bundle/potion.spite` in the program `potion/` is `Bundle.Potion`, which would hide the entry class `Potion`
+inside `bundle/`, so that is an error ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)).
 
 The standard library is loaded before the program, so a program's own file reopens any class of it the same way:
 `spite/environment.spite` adds settings to `Environment` ([programs.md](programs.md#run-time-settings-environment)),
@@ -326,8 +389,12 @@ of the library answers its whole name, `Spite.Color`, as `name_with_outer_classe
 (`Nothing`), and the library's classes are nested in it, the reflection classes among them (`Spite.Class`,
 `Spite.Attribute`; see [metaprogramming.md](metaprogramming.md)). A `spite/` folder of your own **reopens** those
 classes, which is how a package is tried out before it is upstreamed: `spite/string.spite` reopens `String`, and is
-the only way a program reopens a class of the library. Inside the class, a reopening reads the private fields
-(`_name`, `_outer_class`) that the read-only `name` and `outer_class` answer from outside:
+the only way a program reopens a class of the library. It is the rule every root follows, a folder matching the
+class's namespace, with two differences: the program's own `spite/` needs no `load`, and a loaded folder named
+`spite` itself is refused, since `spite` is reserved: `load "patches/spite"` is `'spite' is reserved for the built-in
+Spite class, so a folder named 'spite' is not loaded by itself: load the folder around it, 'load "patches"', whose
+'spite' folder reopens the standard library`.
+Inside the class, a reopening reads the private fields (`_name`, `_outer_class`) that the read-only `name` and `outer_class` answer from outside:
 
 ```gdscript title=reopen_spite_class/spite/class.spite
 func dotted_name(): String {
@@ -381,7 +448,7 @@ func SpiteNamespaceError() {
 }
 ```
 ```diagnostic
-'spite' is reserved for the built-in Spite class: name the folder something else
+'spite' is reserved for the built-in Spite class, so a folder named 'spite' is not loaded by itself: the program's own 'spite' folder reopens the standard library without a load
 ```
 
 `Spite.Internal` is the one class of the standard library that a program may not name at all: it holds the
@@ -615,16 +682,13 @@ func Minimap() {
 }
 ```
 
-What one commit adds, the merged class has; what both declare must be the same in both. A function given two
-bodies, or an attribute given two types, by two commits stops the compile with an error naming the declaration
-and both commits, such as "'Core.Renderer.draw' is declared one way by 6c7dca9 and another by 41c09e2, two commits
-of one repository this program loads as one library (...): pin commits that agree, since the program's own files
-are classes of its own root and cannot replace a loaded package's declaration yet". Blank lines and comments do not
-count as a difference.
-
-The program cannot settle the disagreement itself: a `renderer.spite` of the game's own is `Game.Renderer`, a class
-of the program's root, not a reopening of `Core.Renderer`, since the program cannot reopen a loaded package's class. Both commits load as the one root `Core`, so a class is `Core.Renderer` once in messages,
-reflection and `--final-classes`.
+What one commit adds, the merged class has, and where both declare one name, **the commit loaded last wins**
+([replacing a loaded class](#replacing-a-loaded-class)): the game above loads its engine first and the minimap's after
+it, so a `draw` both commits declare is `41c09e2`'s, with no error. A replaced function keeps its signature and an
+attribute its type, as in any reopening. To settle the two another way, the program loads a folder of its own named
+like the root after both, `load "patches/core"` with `patches/core/renderer.spite`: a `renderer.spite` at the game's
+root is `Game.Renderer`, a class of the program's root, not a reopening of `Core.Renderer`. Both commits load as the
+one root `Core`, so a class is `Core.Renderer` once in messages, reflection and `--final-classes`.
 
 ## A repository's folder named like it
 

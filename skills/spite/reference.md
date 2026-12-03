@@ -100,16 +100,22 @@ list of values), the rest are added; a replacing attribute keeps its type and a 
 never a reopening of a loaded folder's class, and a file directly in a loaded root is
 that root's own class (`mods/monster.spite` is `Mods.Monster`); a loaded folder reopens another root's class through
 a folder named like that root, `mods/game/monster.spite` for `Game.Monster` and `mods/package/monster.spite` for
-`Package.Monster`: put a replacement in a folder loaded after the one it replaces. Two `load`s of folders one inside the other are an error
+`Package.Monster`, or by being a folder named like that root (`load "patches/package"` after `load "package"`: any
+number of loaded folders named alike are one root): put a replacement in a folder loaded after the one it replaces,
+since the last load wins, with no error, also between two versions of one package (a member it does not declare
+stays; one file still declares each name once, `'Physics3D.World' declares 'describe' twice: ...`). A folder matches in
+either order (a patch loaded first still reopens the package's class and loses where both declare a name), a loaded
+folder named like the program reopens its classes, the entry class too, and `load "x/spite"` is refused (load `x`,
+whose `spite/` reopens the library). Two `load`s of folders one inside the other are an error
 (load only the outer one). A `load` under an `if` must be decidable from `Build` fields and literals, and a `load`
 inside a `while` or `switch` is an error. A folder some file names in a `load` is a package of its own, never also a
 class of the folder around it. `Build` follows the same order: a loaded package may reopen it in its own `spite/build.spite` and declare
 fields (read and set by flag like the program's), and where it and the program's `spite/build.spite` declare one field the
 package's declaration stays, a flag setting it either way, so a package names its fields after itself
 (`assets_cooked`, never `production`). A repository pinned with
-`load "../engine@6c7dca9/core"` is the root class `Core`, and two commits of one repository are that one root: what
-both declare must agree, or the compile stops naming the declaration and both commits (the program's own files cannot
-settle it, being its own root's classes). A package opens the files
+`load "../engine@6c7dca9/core"` is the root class `Core`, and two commits of one repository are that one root: where
+both declare one name the commit loaded last wins (the program settles it another way by loading a folder of its own
+named like the root after both, `load "patches/core"`; a file at its root is its own root's class). A package opens the files
 beside its own source through `class.source_files` (or `$item_type.source_files`, or `Recipe.source_files` for a
 class by name), a `List<File>` of every file that declares or reopens the class, and a folder's class's
 `.source_directories` a `List<Directory>` (empty for a file's class): absolute paths on the machine that built it, never a path relative to where

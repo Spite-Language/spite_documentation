@@ -1045,7 +1045,7 @@ refused either.
 ## One name, one function
 
 There is no overloading: one name is one function. A file that declares the same name twice is an error,
-`'Shop' declares 'price' twice: a later file may reopen a class and replace a declaration, but one file declares
+`'Game.Shop' declares 'price' twice: a later file may reopen a class and replace a declaration, but one file declares
 each name once`; replacing is what a reopening file does ([packages.md](packages.md#monkey-patching-mods)). An argument is cast to its parameter's type by the ordinary
 right-to-left rule ([values_and_types.md](values_and_types.md#numeric-types-and-the-casting-rule)), so a
 function that takes a `Float` takes an `Integer` too:
