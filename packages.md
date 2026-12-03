@@ -448,7 +448,7 @@ func SpiteNamespaceError() {
 }
 ```
 ```diagnostic
-'spite' is reserved for the built-in Spite class: name the folder something else
+'spite' is reserved for the built-in Spite class, so a folder named 'spite' is not loaded by itself: the program's own 'spite' folder reopens the standard library without a load
 ```
 
 `Spite.Internal` is the one class of the standard library that a program may not name at all: it holds the
