@@ -29,7 +29,7 @@ real surprise, so every cost that remains is written down on this page, under th
 ([compiler.md](compiler.md#read-what-was-not-optimised)).
 
 **Internals stay ordinary objects where you inspect them.** A `--repl`, `--repl-port`, `--hot-reload` or
-`--development` build is an *inspectable* build: nothing is tree-shaken, every attribute of your classes keeps its
+`--development` build is an *inspectable* build: every attribute of your classes keeps its
 declared place, and the optimisations that hide something (tree shaking, static singletons, folded dictionaries,
 shrunk layouts) are not applied, because code added later may read any of it. Everything
 else on this page changes how fast the program runs, not what it is made of.
@@ -59,8 +59,8 @@ survived.
 A function nobody calls, outside a generic class, is still compiled and checked in every build, `--check` included,
 so a mistake in it is still reported; it just is not in the executable, and nothing it would make (a class, a copy
 function, a shape filler) reaches the executable either
-([compiler.md](compiler.md#every-function-is-checked)). An inspectable build keeps everything, so live reload has every function
-to swap and the REPL can reach every class ([compiler.md](compiler.md#development-builds-and-tree-shaking)).
+([compiler.md](compiler.md#every-function-is-checked)). A `--development` build keeps every function; a `--hot-reload`, `--repl` or `--repl-port` build compiles one when a
+reload or a REPL line first calls it ([compiler.md](compiler.md#development-builds-and-tree-shaking)).
 
 ### A setter's calls run once after a loop of writes
 
@@ -1000,7 +1000,8 @@ func total(values: List<Integer>): Long {
 unchecked too: the loop runs at most 2147483647 passes, each adding an `Integer`, which a `Long` always holds.
 
 An operand that is an attribute, a list item or a call's answer has its type's range, so an operation on two of them
-keeps its check. An inspectable build proves ranges as every build does, except from an attribute's default. What you can observe:
+keeps its check. An inspectable build proves ranges as every build does; a reload keeps a range from an attribute's default only when
+the running program had it. What you can observe:
 `--optimization-report` lists every check kept, with the ranges that did not prove it.
 
 After inlining, the compiler also proves bounds on single values: a constant its value, a comparison 0 to 1, a

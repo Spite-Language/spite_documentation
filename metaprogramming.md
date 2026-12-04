@@ -1285,9 +1285,10 @@ at compile time:
 
 This is tree shaking over the program's own model.
 
-An inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every function and class the
-program generated instead of only the ones reachable from the entry constructor, so live reload has all of them to swap and the REPL
-can reach them, along with the run-time tables of every class
+A `--development` build keeps every function and class the program generated instead of only the ones reachable from
+the entry constructor, and every inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps
+the run-time tables of every class; a build that swaps code builds a function the first time a reload or a REPL line
+reaches it
 ([compiler.md](compiler.md#development-builds-and-tree-shaking)). What is decided while compiling is decided there
 too: templates are still generated only for the names called, and conditions on codegen values still fold. Every optimisation the compiler makes on its own, and the builds it applies in, is listed in
 [optimizations.md](optimizations.md).

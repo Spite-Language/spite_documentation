@@ -22,8 +22,8 @@ source, but a production build keeps only what the entry constructor can reach: 
 a `Tcp.Client` or a `Process` has none of their code, and none of the operating-system functions only
 they call is looked up when the program starts ([optimizations.md](optimizations.md#tree-shaking)).
 What a class costs when it is used is what its Spite does, and each section below says where that is more than a
-call. An inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps everything, so the
-REPL can look at any of it.
+call. A `--development` build keeps everything; a `--hot-reload`, `--repl` or `--repl-port` build compiles a class's
+code when a reload or a REPL line first reaches it.
 
 ## What is in it
 

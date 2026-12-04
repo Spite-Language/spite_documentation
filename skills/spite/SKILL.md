@@ -29,7 +29,9 @@ It keeps running, even after its entry constructor returns, until a line ends it
 each change:
 
 1. **Edit and save the file.** The watcher compiles the program again and swaps in every function whose code
-   changed, keeping every object's state.
+   changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts;
+   a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
+   running its old code.
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
    Every answer is one line of JSON, `{"ok":true,"value":"Goblin roars!","type":"String"}`, or `{"ok":false,"error":...}`

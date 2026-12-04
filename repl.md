@@ -68,9 +68,9 @@ player Hero age 20
 monster count 2
 ```
 
-A REPL build is an [inspectable build](compiler.md#development-builds-and-tree-shaking): nothing is tree-shaken,
-so every function can be called from a line, and the executable is larger than a production build of the same
-program. An attribute the program's own code never reads is still an error
+A REPL build is an [inspectable build](compiler.md#development-builds-and-tree-shaking): it builds what a plain
+build builds and accepts every program a plain build accepts, and every function can still be called from a line,
+since a line that calls one the program never called compiles it and adds it to the running program. An attribute the program's own code never reads is still an error
 ([style.md](style.md#nothing-unused)), which is why `Monster` above has an `is_alive()`.
 
 ## Typing Spite into a running program
@@ -257,10 +257,14 @@ It works with or without a REPL. Each swap, or each save it refuses, is one line
 watcher has seen, so a tool that saves a file and sends a line never polls. `--repl` and `--repl-port` carry the
 same machinery without the watcher, so a file changes there only when a line `load`s it
 ([Loading what you changed](#loading-what-you-changed)). A development build does not include any of this unless
-you ask: the slots cost every call a jump. `--hot-reload` keeps every function (it implies `--development`), since
-a new version of a class may call one nothing called before. It is slower than a production build, since it
-inlines no call and every call goes through a slot a reload can re-point: a `--hot-reload` build trades run speed
-for live information, and speed is measured on production builds. A reload compiles with exactly the flags the
+you ask: the slots cost every call a jump.
+
+**A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a plain build accepts:
+it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. A new
+version of a class that calls a function nothing called before compiles it with the reload and adds it. It skips
+the optimisations that cost compile time for run speed (inlining, functions answered while compiling, vector
+loops), inlines no call, and every call goes through a slot a reload can re-point, so it runs slower than a
+production build: speed is measured on production builds. A reload compiles with exactly the flags the
 program was built with. Live reload runs on Windows.
 
 ```gdscript title=hot_counter/monster.spite
@@ -321,7 +325,7 @@ Goblin roars louder
 | You change | What happens |
 |---|---|
 | a function's body | the next call runs the new body; a call already running finishes the old one |
-| a new function on an existing class | the new code calls it, and so can a REPL line |
+| a new function on an existing class | the new code calls it, and so can a REPL line; it is compiled the first time code the program runs, or a line, calls it |
 | a function you deleted | whatever still holds it (a function value, the REPL) keeps its last code; the answer says `removed Greeter.old` |
 | an attribute's default value | instances made after the reload get the new default |
 | a setting's default in `spite/environment.spite` | every setting is read again the way it is when the program starts: from the command line it was started with, the environment, a `.env` it loaded, or the new default |
@@ -331,10 +335,28 @@ Goblin roars louder
 | a class's attributes: added, removed, renamed or retyped | refused: `the reload changes the attributes of Counter (total is new), and the objects the program holds keep the attributes they were made with: start the program again to take the new attributes` |
 | a file that does not compile | refused with the compiler's error, and the program keeps all of its code |
 | a function of a class the program reopens, a class of the standard library or a number (`func doubled(): Integer` in `integer.spite`) | the whole program is compiled again and every function whose code changed is swapped in, the standard library's and the compiler's helpers included |
-| nothing the program runs | `unchanged`, or, when a file changed but no code the program runs did, `no code the program runs changed, so nothing was rebuilt` |
+| nothing the program runs | `unchanged`, or, when a file changed but no code the program runs did, `no code the program runs changed, so nothing was rebuilt`; the saved file still counts as loaded, so later lines compile against it |
 
 A refused reload leaves the program exactly as it was, so a save that caught a file half-written is harmless: the
 next save reloads.
+
+### A reload that breaks what the running code rests on
+
+A `--hot-reload` build proves what a plain build proves, over the code the program runs: a number nothing writes, a
+value that is never null, a list no call can shrink under a read. A save can break such a proof in a file it did not
+touch, and then that file no longer compiles as it is. The reload is refused, the program keeps all of its code, and
+the answer gives the errors and names the file that rests on the change:
+
+```text
+spite> load "limits.spite"
+gauge.spite:4: error: this value is an Integer, which may not fit in an UnsignedInteger: ...
+error: the reload was refused, and the program keeps all of its code: the change to limits.spite breaks what the running code of gauge.spite was proven with, and gauge.spite did not change, so it no longer compiles as it is (the errors above): change gauge.spite to compile with it, or start the program again
+```
+
+A REPL line is held to the same proofs: a line that would break one is refused the same way, naming "this line". A
+proof about what an attribute holds (never null, a number nothing writes) also rests on the values the running
+objects already hold, so a reload keeps such a proof only when the running program had it too
+([PROOFS.md](https://github.com/Spite-Language/spite_compiler/blob/master/PROOFS.md#a-reload-keeps-only-what-the-running-program-proved)).
 
 ### Changing a class's attributes
 
