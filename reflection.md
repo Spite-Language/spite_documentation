@@ -228,8 +228,10 @@ field. There the walked `attribute` is known in each copy ([Known while compilin
 declaration does that: another one used as the key in the same copy, such as
 `var other = Monster.attributes["name"]`, indexes as it would anywhere else, and a declaration parameter is refused for
 the same reason it is outside a walk. There is no shorter
-form: `troll[attribute]` is `troll.get_at(attribute)` here too, as every `[ ]` is, so a class that declares no
-`get_at` refuses it: "indexing a 'Monster' needs it to define 'get_at(index)'". An instance's attributes are
+form: `troll[attribute]` is `troll.get_at(attribute)` here too, as every `[ ]` is, so the compiler rewrites it in a
+template over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
+`troll.attributes[attribute].value`, with a `fixed:` line. Where it cannot (inside a text's `{}` hole) the error names
+the read: "its body reads 'troll[attribute]', which is 'troll.get_at(attribute)' on the value itself". An instance's attributes are
 never replaced, so a walk copies a field through `.value`:
 
 ```gdscript
