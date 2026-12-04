@@ -678,7 +678,7 @@ sword 50
 ```
 
 `filter_<member>()` and `sort_by_<member>()` return a new list holding the same elements, each one referenced
-once more and not copied. A `Dictionary` answers every template through its values: `inventory.sum_price()` is
+once more and not copied. A `Dictionary` answers every template but `remove_where_` and `find_index_by_` through its values: `inventory.sum_price()` is
 `inventory.values().sum_price()`.
 
 ```gdscript title=template_mistake/repository.spite
