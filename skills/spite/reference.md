@@ -1212,9 +1212,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   kept per tag in lists of the writer (`_given_orbit_11_index`), its type read from its declaration (write it when the
   value does not say it, or the tag is refused). A brace never reached makes nothing, one in a live `if`/`while` makes
   and drops them with it, two braces make two sets; a live `if`/`while`/`switch` at the top of the passed children
-  runs again in its place in every set (the rest of each set keeps its objects), a live brace there hands the
-  function again so every brace makes the set again, and a live block inside a passed tag runs for every object made
-  from that tag. A class that writes no `{children}` holds its children itself.
+  runs again in its place in every set (the rest of each set keeps its objects), so does a live brace there
+  (`{rows()}`), and a live block inside a passed tag runs for every object made from that tag. A set in which such a
+  block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
   `{children}` inside `<Camera>` proves `closest(Camera)` for every child passed there (not from a brace in a live
   block, nor when the tag hands them again).
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#children-made-where-the-brace-is)

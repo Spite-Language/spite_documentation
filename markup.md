@@ -628,8 +628,11 @@ intensity 3 zoom 2
   last run's objects leave the tree and the new ones go where they stood, between the children written before and
   after it, while the other children of the set keep their objects and their state. The compiler keeps, for each
   set, the wrapper it was made for, the object it is placed under and the objects it holds; a set whose brace
-  dropped it is forgotten on the next run. A brace among them, `{rows()}`, still hands the function again when what
-  it reads is written, so every brace makes that whole set again.
+  dropped it is forgotten on the next run. A live brace among them, `{rows()}`, is run the same way: when what it
+  reads is written, the objects it answered last leave each set and the new ones take their place, and the rest of
+  the set keeps its objects. A set in which the block made nothing is found from the object its brace placed it
+  after; when that object leaves the tree (another live block in the wrapper dropped it), the set is forgotten and
+  the block's next objects are not placed.
 - **A live block inside a passed tag** (`<Shelf>` with an `if` among its children, inside `<Orbit>`) runs again for
   every `Shelf` made from that tag, by every brace, each with its own place among its own children.
 - **A class that writes no `{children}`** takes the children written inside its tag directly under itself, as above.
