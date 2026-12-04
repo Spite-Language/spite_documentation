@@ -104,11 +104,10 @@ Anything with exactly one fix is treated like the order of a file: the compiler 
 <Class>.<function>)`, the line being the one the mistake was on, so you read what changed. A `fixed:` line is only
 printed for a change that was made: two fixes in one statement (a last `if` that becomes `fallback` and a dead check
 inside it) are both made, and a fix whose statement another fix took away waits for the next compile. Then it
-compiles the fixed file. A mistake whose fix needs a choice stays an error. A loaded package's files are fixed the same
-way, except a fix that rests on what this program happens to reach, which every other program loading the package
-may not share: that one is made only in the program's own files
-([packages.md](packages.md#a-package-is-fixed-like-the-program)). A file of the standard library or of a repository
-pinned to a commit is never rewritten, so there it stays the error.
+compiles the fixed file. A mistake whose fix needs a choice stays an error. Fixes are written only inside the root's
+namespace, the program's own files: a loaded package's file, a repository pinned to a commit and the standard
+library are never rewritten, so there a mistake with one fix stays the error, naming that file, for the package's
+own compile to fix ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
 
 What the compiler fixes for you, and what it leaves as an error:
 

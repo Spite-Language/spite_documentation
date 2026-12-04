@@ -285,7 +285,7 @@ formatted file. Nothing turns this off, and a file the formatter refuses stops t
 compiled from text that is not in the one style. A refused file is
 `<path>: error: the formatter refuses it, and a program compiles only once formatted: <reason>`, and the compiler
 exits with status 1. A file that does not lex or parse is reported by reading the program, before the formatter
-sees it. The files formatted are the ones read from the program's folder and every folder below it and from the packages it loads, never the standard library; a build does not read a file nothing names, so it leaves it as it is, while `--check` reads and formats every one ([below](#every-function-is-checked)). Reading a program, or a folder it loads, skips every folder named `.spite`, `.spite-cache` or `.git`, so what a build or a version control tool keeps there is never read as part of the program.
+sees it. The files formatted are the ones read from the program's folder and every folder below it (and the `spite/` beside it), never a loaded package's or the standard library's, which their own compile formats ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)); a build does not read a file nothing names, so it leaves it as it is, while `--check` reads and formats every one ([below](#every-function-is-checked)). Reading a program, or a folder it loads, skips every folder named `.spite`, `.spite-cache` or `.git`, so what a build or a version control tool keeps there is never read as part of the program.
 
 **A file edited during the compile is never overwritten.** Just before writing a formatted or fixed file, the compiler
 reads it again; if it no longer holds the text the compile read (another editor or agent changed it meanwhile), it is
@@ -324,8 +324,9 @@ or not, so a mistake in one nobody calls is reported like any other. For `--buil
 ones the program names, from the entry on: a file nothing names, in the program's folder, a folder it loads or a
 package ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)), is only looked through for the
 `load`s it writes, which apply as if it were read, so skipping it never changes what builds. It is not checked or
-formatted, so such a build passes with a mistake in it. `--check` checks everything: it reads, checks and
-formats every file of the program's folder and of every package it loads, named or not, so it reports that mistake.
+formatted, so such a build passes with a mistake in it. `--check` checks everything: it reads and checks
+every file of the program's folder and of every package it loads, named or not, so it reports that mistake, and
+formats the program's own.
 A reflection walk names only the classes it keeps
 ([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)). A build with a session (`--repl`) reads
 every file, since a line typed later may name any of its classes

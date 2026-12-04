@@ -151,8 +151,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   either order (loaded first it still reopens, and loses where both declare a name), and `load "fixes/game"` reopens
   the program's own classes, its entry class too. Nesting is naming only (no outer object, no shared attributes). Inside a class,
   every class around it lends its names bare: in `framework/button.spite`, `Component` and the enum `Shade` of
-  `framework/framework.spite`; lookup goes own declarations, each outer class nearest first, the program, then the
-  library's root class `Spite` (`Nothing` lives there and cannot be hidden). A class holds one member per name, so an
+  `framework/framework.spite`; lookup goes own declarations, each outer class nearest first up to its root, then the
+  library's root class `Spite` (`Nothing` lives there and cannot be hidden), then the other loaded roots' classes. A
+  package's file never reaches the loading program's classes: its bare `Function` is `Spite.Function` even when the
+  program declares a `Function`, so write `Function` and `Class` bare in packages too. A class holds one member per name, so an
   `enum Component` beside `framework/component.spite` is an error.
 - Full words only: `message`, never `msg`; `Integer`, never `Int`. `snake_case` values and functions, `PascalCase`
   types. No single letters except the axis names `x`, `y`, `z`, `w`.
@@ -386,10 +388,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `load` naming it: `ToolHelper.spite` becomes `tool_helper.spite`), a keyword one letter off, `import "folder"` or `require "folder"` on its own line inside a function (becomes `load "folder"`), a local or attribute that does nothing and is never read, a
   `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
   Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`. A choice stays
-  an error. A loaded package's files are fixed the same way, except a fix that rests on what this program reaches (a
-  copy or check kept across a call that may run a function value or callback, a value proven present only in this program, `Spite.Class` shortened to `Class`):
-  that stays as written in the package, since another program loading it may need it; it never rewrites the standard library or a repository
-  pinned to a commit. A check or `if` it would remove because of a narrowing
+  an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
+  loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
+  mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
+  folder) fixes; what the compiler removes only because of this program's reach (a copy or check across a call that
+  may run a function value or callback, a value proven present only in this program) stays in the package with no error. A check or `if` it would remove because of a narrowing
   stays when a later call or loop pass takes that narrowing back: the compile fails on that instead.
 - To tell readers that something changed, hold an `Observer<Value>`: one per watched field, private and named after
   it (`_helmet_observer`), told with `notify(value)` after the field changes; readers `subscribe` one of their
