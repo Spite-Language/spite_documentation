@@ -863,7 +863,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the
   filter refuses may take arguments `run` could not handle.
-  A name is selected, never built from text. A walk sees private `_` attributes and
+  A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A walk sees private `_` attributes and
   reads and writes them through the walked attribute; a serializer skips them, and attributes holding a singleton,
   with `if not attribute.name.starts_with("_") and not attribute.class.is_singleton`, which folds. So do
   `attribute.name == "health"` and `attribute.class == List<Integer>`, which compares the generic arguments too

@@ -340,7 +340,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `a Sword cannot be used where a Health is needed: ..., in its copy for (List<Health>) that the call at line 3 in
   Armory.Armory makes`. A list is never cast: a value whose class is known only while running reaches the function as written. Constructors are copied too, and a variadic parameter whose values are all of one class.
 - `list.sum()` adds the members with their own `+` (numbers, text, any class with `sum(other)`) and answers a `T?`,
-  `null` when empty; `list.sum_by(measure)` adds what a function answers for each, an `Integer`.
+  `null` when empty; `list.sum_by(measure)` adds what a function answers for each, in that number's class (`Integer`, `Long`, `Float`, ...).
 - Bytes are a `Buffer` (`Buffer()`, `append(byte)`), never a list: `List<Byte>` is an error, written or made (a literal
   of `Byte` items, a call answering one such as `map_<plural>` over a `Byte` attribute, a generic class of yours bound
   to `Byte` that keeps a list of it).

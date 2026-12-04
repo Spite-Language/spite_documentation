@@ -1327,7 +1327,7 @@ not end with `_each`), `describe` is never compiled for that function, so it may
 arguments can: `reset` could take an argument of a class with no `to_string`. A test whose answer is known only
 when the program runs keeps a `describe` for every function. `filter_name_ends_with("_each")` keeps the same functions: a
 member template chains through a function of the member, and nothing in it is special to reflection
-([collections.md](collections.md)). A name is selected, never built: `[]` takes a name written in the code, and
+([collections.md](collections.md)). A name is selected, never built from text known only while running: `[]` takes a name written in the code, and
 anything else is a filter over the names that exist. `made` answers `argument.class`, a different class for each
 argument, which is fine because it is compiled once for each.
 
@@ -1441,6 +1441,11 @@ folder's class the code names, `Part.nested_classes.each(make)`, `make` is compi
 (an error inside a copy names it, as `make_over_Part_Axle`), and `part()` is `Part.Axle()` in one copy and
 `Part.Wheel()` in the other. A copy is not one of the class's `.functions`; the function itself is compiled only
 when something calls it with an object known at run time or takes it as a value.
+
+A walk written with a folder's dotted name walks every folder class whose dotted name ends in that name: in a program
+with `system/mover.spite` and `extra/system/painter.spite`, `System.nested_classes.each(show)` hands `show` both
+`Probe.System.Mover` and `Probe.Extra.System.Painter`, so systems spread over several folders named `system` are
+walked as one.
 
 ### A walk reads only what its filter keeps
 

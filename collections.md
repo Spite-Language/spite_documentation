@@ -840,13 +840,14 @@ classes are no different: `keys.filter(counts.contains)` asks the dictionary `co
 
 `each`, `filter`, `any`, `all`, `count`, `find`, `sort_by` and `sum_by` each take such a function, which takes
 the element as its only argument: `filter`, `any`, `all`, `count` and `find` want one returning `Boolean` (`find`
-answers the first element it is true for, or `null`), `sum_by` one returning a number, `sort_by` one returning a
+answers the first element it is true for, or `null`), `sum_by` one returning a number (the total is of that number's class: a `Float` for
+one answering `Float`), `sort_by` one returning a
 number or text. There is no `map(function)`: a value collected from each element is a member of the element
 ([above](#member-templates-loops-you-do-not-write)), named and collected with `map_<member>()`. A value that needs more than the element is collected by a `while`. This works on a list of anything (numbers included, which
 have no members of their own for a template to name). A `Dictionary` takes `each`, `filter` and `sum_by` directly,
 through its values; for the other forms ask for the values first, as in `team.values().any(is_short)`. A function that
-answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` an
-`Integer`, `sort_by` a number or text. `remove_where(f)` is for a `List` only; a `Dictionary` has no `remove_where`, since
+answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` a
+number (its words say `needs it to return Integer`), `sort_by` a number or text. `remove_where(f)` is for a `List` only; a `Dictionary` has no `remove_where`, since
 its templates work on a copy of its values: walk `keys()` and call `remove_at(key)` for each key to remove.
 
 ```gdscript title=passed_function/greeter.spite

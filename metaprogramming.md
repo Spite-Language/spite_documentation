@@ -84,7 +84,7 @@ declaration order, and every other list a reflection object has is an ordinary `
 | every folder named `part`, anywhere | `Class.instances.filter(holds_parts)`, then `folder.nested_classes` |
 | every class of the program | `Class.instances`, folders' classes included |
 
-A name is selected, never built from text: `[]` takes a name written in the code, and anything else is a filter
+A name is selected, never built from text known only while running: `[]` takes a name written in the code, and anything else is a filter
 over the names that exist. Each of these is a constant while compiling, so a walk is unrolled and the function it
 calls is compiled once for each element ([reflection.md](reflection.md#known-while-compiling)). A function whose
 result is typed by its reflection parameter answers a different class in each copy:
