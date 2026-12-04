@@ -86,8 +86,10 @@ written `Engine.Renderer` where nothing nearer has `Engine`; a repository's sour
 no object of its outer class, reads none of its attributes, and privacy is unchanged. Inside a class, every class
 around it lends its names bare: in `framework/button.spite`, `Component` is `Framework.Component` and `Shade` the enum
 `framework/framework.spite` declares. A bare name looks in the class's own `enum`/`union`/`type`, then each outer
-class nearest first (its nested classes and declarations), then the whole program, then the library's root class
-`Spite`, which declares `Nothing` (no name of yours hides it) and holds every class of the library (`Class`, `String`). A
+class nearest first (its nested classes and declarations) up to its root, then the library's root class `Spite`, which
+declares `Nothing` (no name of yours hides it) and holds every class of the library (`Class`, `String`), then the
+other loaded roots' classes. A package's file never reaches into the program loading it: in `kit/pipe.spite`, bare
+`Function` is `Kit.Function` or else `Spite.Function`, never the program's own `Game.Function`. A
 class holds one member per name: an `enum`, `union` or `type` named like a class nested in it is an error (`'Framework.Component'
 is both the enum 'Component' this class declares and the class of 'framework/component.spite': ... rename one of
 them`); case keeps attributes and functions apart from classes and types. `Framework.Framework.Component` is
@@ -301,13 +303,13 @@ line is a change it made: two fixes in one statement are both made. It fixes:
   when a call or a loop's next pass takes that narrowing back, the compile fails on it and leaves those lines as
   written.
 
-A mistake whose fix is a choice stays an error. A loaded package's files are fixed like the program's own, except a
-fix that rests on what this program reaches, which another program loading the package may not share: a copy or a
-check kept across a call that may run a function value, a callback or a wait (another program may set one that
-changes the value), a check of a value proven present only
-because this program never stores `null` there, and `Spite.Class` shortened to `Class` (another program may have
-its own `Class`). Those stay as written in the package, with no `fixed:` line and no error. A file
-of the standard library or of a repository pinned to a commit is never rewritten.
+A mistake whose fix is a choice stays an error. Fixes are written only inside the namespace the compile uses as its
+root: the program's folder and the `spite/` beside it. A loaded package's or loaded folder's file, a repository pinned
+to a commit and the standard library are never rewritten, formatted or renamed: a mistake with one fix there is the
+error, naming that file and line, and the package's own compile (`--check` in its folder) fixes it. What the compiler
+would remove only because of this program's reach (a copy or a check kept across a call that may run a function
+value, a callback or a wait; a check of a value proven present only because this program never stores `null` there)
+stays in the package with no error, since another program loading it may need it; optimising it is invisible.
 
 ## Values
 

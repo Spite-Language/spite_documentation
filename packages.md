@@ -52,10 +52,17 @@ func Game() {
   `load "../../plugins/RenderVulkan"` is refused for `RenderVulkan` at the line that writes it, before the
   folder is looked for. `.` and `..` are not folder names, so the last folder is the last one that is neither.
 - Resolving a bare `Name` from inside a class tries, in order: what that class declares (its `enum`, `union`
-  and `type`), then each class around it from the nearest out (the classes nested in it and what it declares), then
-  the whole program, then the class `Spite`, which holds the standard library, last
-  ([below](#the-spite-class-holds-the-library)). The nearest class wins: a class of the program hides a class of the
-  library with the same name, and the library's is then written `Spite.Color`.
+  and `type`), then each class around it from the nearest out (the classes nested in it and what it declares), up to
+  its root, then the class `Spite`, which holds the standard library
+  ([below](#the-spite-class-holds-the-library)), then the classes of the other loaded roots. The nearest class wins:
+  a class of the program hides a class of the library with the same name, and the library's is then written
+  `Spite.Color`.
+
+  A loaded package's file never reaches into the
+  program that loads it: inside `kit/pipe.spite`, `Function` is `Kit.Function` when `kit/` has one and `Spite.Function`
+  otherwise, even when the program declares its own `Function` (the program's is `Game.Function`, since its classes
+  are named after its folder like any root's). So a package is written the same whoever loads it, with
+  `Function` and `Class` bare like in a program.
   A dotted `Component.Requested` is looked up level by level the same way, as a whole path, and so is
   every name wherever it is written: a constructor call, a parameter, a return type, an attribute or local
   annotation, a generic argument (`Remove<Component.Requested>`), a `type` or `union` member, a `==` class test
@@ -312,7 +319,11 @@ loaded folder follows, with no exception for the library.
 
   It is an error instead when the `spite/` beside already holds a file or folder of that name, since the compiler
   cannot pick which declarations win: `... and '../spite/string.spite' is already there: move what
-  'spite/string.spite' holds into it, remove 'spite/', and load '../spite' from 'game.spite'`.
+  'spite/string.spite' holds into it, remove 'spite/', and load '../spite' from 'game.spite'`. It is an error too
+  when the entry file holds markup and does not load `../spite` yet: a file holding tags is not rewritten by a fix
+  found after reading it ([markup.md](markup.md#how-it-is-written)), so the load cannot be added, and the error
+  says so: `... 'game.spite' holds markup, which is never rewritten, so the load cannot be added to it: move it to
+  '../spite' and load it from 'game.spite' with 'load "../spite"'`.
 - A program whose folder is its repository's top folder (the folder holding `.git`) has nothing beside it inside the
   repository, so its `spite/` is an error that says to move the program's source down into a folder of its own:
   `... and beside 'game' is outside its repository: move the program's source down into a folder of its own
@@ -537,8 +548,9 @@ declare it, unless the package gives a default behind `Build.functions["base_fol
 A build, and running, read a file of a package the program loads only once something names it, like the program's
 own files ([compiler.md](compiler.md#every-function-is-checked)): a file of the package nothing names, its `tests/`
 included, is only looked through for the `load`s it writes, which still apply, and is not checked, so a mistake in it
-waits until something names it. `--check` reads, checks and formats every
-file of the program's folder and of every package it loads, named or not, so it reports that mistake. A function
+waits until something names it. `--check` reads and checks every file of the program's folder and of every
+package it loads, named or not, so it reports that mistake, and formats the program's own
+([below](#a-package-is-fixed-by-its-own-compile)). A function
 nothing calls, in a file something names, is checked by every build. The standard library is never read whole: it is
 read as far as the program uses it.
 
@@ -563,29 +575,43 @@ the field whoever declared it. So a package names its fields after itself (`asse
 a generic name like `production` or `debug` is one a program or another package will declare too, and then only
 one of them decides it.
 
-## A package is fixed like the program
+## A package is fixed by its own compile
 
-The compiler fixes what has one fix in a loaded package's files exactly as in the program's own, and prints the same
-`fixed:` line naming the package's file ([style.md](style.md#the-compiler-fixes-what-has-one-fix)): a package is
-not shipped needing a fix, and when one is, the fix is in its files for its author to take. A rewritten file is
-formatted too. The standard library is never rewritten, and neither is a repository pinned to a commit, whose copy
-is read-only ([below](#loading-a-repository-pinned-to-a-commit)): there a mistake with one fix stays the error, to be
-fixed in its repository. A file or folder of a package is never renamed; only the program's own are.
+A compile writes fixes only inside the namespace it uses as its root: the program's folder (and the `spite/` folder
+beside it, which holds the program's reopenings of the library). A loaded package, a loaded folder, a repository
+pinned to a commit and the standard library are past that boundary: their files are never rewritten, formatted or
+renamed by another program's compile. What has one fix there is told as the error it is, naming the package's file
+and line, as a mistake in the standard library always was; the package's own compile (`--check` run in its folder,
+where it is the root) fixes it with the usual `fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
+So compiling one program never changes a file another program loads, and a package is not shipped needing a fix.
 
-A package's file is shared by every program that loads it, so a fix written there holds for all of them: compiling one
-program never makes another that loads the same package fail. A fix that rests on what this program happens to do is
-made only in the program's own files, and a package's file (or the standard library's) keeps what was written, with
-no `fixed:` line and no error:
+```
+var heard = 1
+
+func pump(): Integer {
+    var streamCount = heard + 1
+    return streamCount * streamCount
+}
+```
+
+A program loading `kit` stops on `kit/kit/pipe.spite:4: error: the variable 'streamCount' must be written in
+snake_case: ...` and leaves the file as written; `--check` in `kit/kit/` renames the local `stream_count` with a
+`fixed:` line, and the program then builds.
+
+A `union` or `type` two classes of a package repeat is moved by the package's own compile; a program that still
+names the old place (`Kit.Pipe.Fitting` after `Fitting` moved to `Kit`) gets the unknown-type error naming where it
+is now: `unknown type 'Kit.Pipe.Fitting': did you mean 'Kit.Fitting'?`.
+
+The compiler still optimises a package's code as it likes, invisibly: nothing it learns from this program is written
+into the package's files, and nothing it would only remove because of what this program does is an error there,
+since another program loading the same package may need it:
 
 - a copy made to narrow, or a check of a narrowed value, with a call between the narrowing and the read that may run
   code another program supplies (a function value, a callback, a wait while other work runs): what that code
   assigns depends on the program, so the copy or the check stays. A call that reaches only the package's and the
   library's own functions is judged as in the program's files;
 - a check of a value proven present only because nothing in this program ever stores `null` there: another program
-  may;
-- a library class written by its full name (`Spite.Function`): another program may name a class of its own
-  `Function`, which a package's file would then name instead, so the full name stays. A path that spells the
-  package's own folders is still shortened, since nothing outside the package is nearer.
+  may.
 
 ```gdscript
 func pump() {
@@ -597,7 +623,8 @@ func pump() {
 ```
 
 In a program's own file the copy goes when nothing the program reaches through `hear()` assigns `_stream`; in a
-package's file it stays, since a program that sets `on_heard = pipe.close` reaches a function that does.
+package's file it stays, with no error, since a program that sets `on_heard = pipe.close` reaches a function that
+does. The same holds in the `spite/` folder beside the program, which several programs in one folder share.
 
 ## Why a dependency is a line in `load`
 
