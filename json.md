@@ -79,12 +79,14 @@ Ada "the" first shipped tea 2
   included. A `Dictionary`'s entries are written in the order they were set.
 - An attribute your program only ever hands to a writer counts as read, since the writer reads every attribute,
   so the unused-attribute error does not fire for it.
-- There is no class named `Json`: writing `Json` is an error that names the pair, `JsonWriter<T>()` and
+- The class `Json` makes nothing and reads nothing: it holds `Json.Value`, what JSON holds
+  ([below](#a-class-converts-from-a-json-value)). Writing and reading are the pair `JsonWriter<T>()` and
   `JsonReader<T>()`.
 
 ### What a reader makes
 
-A reader makes each object it reads one of two ways, and the class says which. **A class made without arguments**
+A reader makes each object it reads one of two ways, and the class says which (a class whose first conversion takes a
+`Json.Value` converts from it instead, [below](#a-class-converts-from-a-json-value)). **A class made without arguments**
 (no constructor, or one without parameters) is made that way and its attributes are filled from the text, as
 `Order` and `Item` are above. **A class whose constructor takes arguments** is read through its conversion
 ([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)): the reader reads the value the
@@ -140,8 +142,69 @@ spite 2 7
 two is not a version
 ```
 
-A number is read into a number attribute through that number class's conversion from text, as any text becomes
-a number ([values_and_types.md](values_and_types.md#numeric-types-and-the-casting-rule)), so `3.7` read into an
+### A class converts from a JSON value
+
+What JSON holds is one `Json.Value`, a union of the library's `Json` class: `Json.Number` (its `text`, the
+number as written), `Json.Text` (its `text`), `Json.Flag` (`is_true`), `Json.Array` (`items`, a
+`List<Json.Value?>`) and `Json.Object` (`members`, a `Dictionary<String, Json.Value?>`), and a JSON `null` is a
+`Json.Value?` that is `null`. The reader hands each value to the class it fills, and **a class whose first
+conversion takes a `Json.Value` builds itself from it**: the reader reads the whole value, whatever its shape, and
+converts it, and a conversion that answers `null` makes the read `null`. That is how every number class,
+`String` and `Boolean` are read: each declares `func Integer(from: Json.Value): Integer?` (and so on) first, which
+takes a `Json.Number`'s text, a `Json.Text`'s text or a `Json.Flag`, and the reader asks no question of its own
+about numbers. A class of yours does the same, and is read that way even when it is made without arguments.
+`JsonReader<Json.Value>()` reads any JSON at all, to walk with a `switch`.
+
+```gdscript title=json_value/temperature.spite
+var celsius = 0.0
+
+func Temperature(from: Json.Value): Temperature? {
+    var made = Temperature()
+    if from.class == Json.Number {
+        var degrees: Float? = from.text
+        fallback degrees
+        made.celsius = degrees
+        return made
+    }
+    fallback from.class == Json.Text
+    fallback from.text == "boiling"
+    made.celsius = 100.0
+    return made
+}
+```
+```gdscript title=json_value/reading.spite
+var place = ""
+var temperature = Temperature()
+```
+```gdscript title=json_value/json_value.spite entry
+var console = Console()
+
+func JsonValue() {
+    var reader = JsonReader<Reading>()
+    var measured = reader.read("\{\"place\": \"Lisbon\", \"temperature\": 21.5}")
+    crash measured
+    console.print(measured.place, measured.temperature.celsius)
+    var boiled = reader.read("\{\"place\": \"kettle\", \"temperature\": \"boiling\"}")
+    crash boiled
+    console.print(boiled.place, boiled.temperature.celsius)
+    var any_reader = JsonReader<Json.Value>()
+    var document = any_reader.read("[1, \"two\"]")
+    crash document
+    if document.class == Json.Array {
+        var count = document.items.count()
+        console.print("an array of", count)
+    }
+}
+```
+```output
+Lisbon 21.5
+kettle 100
+an array of 2
+```
+
+A number is read into a number attribute through that number class's conversion from a `Json.Value`, which
+converts the number's text as any text becomes a number
+([values_and_types.md](values_and_types.md#numeric-types-and-the-casting-rule)), so `3.7` read into an
 `Integer` makes the read `null`: `Integer(from: String)` answers `null` for it, and the reader has no rule of its own.
 
 ## Write and read bytes
