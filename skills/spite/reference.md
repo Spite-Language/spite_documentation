@@ -1299,8 +1299,8 @@ of one buffer are safe), `append_string(text)` (its UTF-8 bytes), `read_string_a
 instead of narrowing each: `crash body + 13 <= bytes.count()` proves every read inside those 13 bytes, a loop `while position + 15 <
 bytes.count()` stepping `position = position + 16` reads each record with no test, and `crash height * stride <=
 pixels.count()` proves `pixels[row * stride + column]` inside `while row < height` and `while column < stride`.
-Memory a C library hands out (a mapped GPU buffer) has no Spite reader: copy it into a `Buffer` on the library's side. A program never
-reads or writes bytes at an address: a `File`,
+Memory a C library hands out (a mapped GPU buffer, an address as a `Long`) is read and written in place with
+`ForeignBytes(address, count)` (see Bindings below); otherwise a program never reads or writes bytes at an address: a `File`,
 a `Tcp.Connection` and a `BinaryReader` take and answer a `Buffer`.
 **Bytes that may be text are one holder with two reads**: `read_as_string(): String?` (`null` when not UTF-8) and
 `read_as_buffer()`, on a `File`, a `Tcp.Connection`, a `WebSocket.Message`, a datagram, an HTTP body and a `Process`'s
@@ -1433,8 +1433,8 @@ seeds from `SecureRandom`; not for secrets, which come from `SecureRandom`) with
 deviation)`, `weighted_index(weights)`, `distinct_indices(count, total)`, `order(count)`, `child()`, `direction_2d()`,
 `direction_3d()`, `point_in_circle(radius)`, `point_in_sphere(radius)` and `rotation()`; it answers positions and a list
 is read with its own `[]` (`crates[dice.integer_between(0, last)]`, no `pick` on `List`), or
-`random_list_item(items)` answers one item of any list as a `Console.Debuggable?` (`null` when empty), narrowed with
-`crash crate.class == Crate`; `Random.Bag<T>` with `items`,
+`random_list_item(items)` answers one item of any list, as the list's own item class (a `Crate?` for a
+`List<Crate>`, `null` when empty); `Random.Bag<T>` with `items`,
 `random`, `draw(): T?` and `left` draws each item once per refill, `value.to_half_precision()` / `bits.half_precision_to_float()`
 for 16-bit floats. A number's raw bits are `Float.bits(): UnsignedInteger` and `Double.bits(): Long`, and back
 `UnsignedInteger.bits_as_float()` and `Long`'s or `UnsignedLong`'s `bits_as_double()`, and the same width with the

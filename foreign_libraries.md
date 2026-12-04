@@ -669,26 +669,34 @@ trampoline, no class, no atomic counts.
 There is no platform layer. The standard library's `common` folder holds what every system shares, and its `windows`,
 `linux` and `mac` folders hold only what differs: each reopens the classes it changes, with a `DynamicLibrary` of its
 own naming the system's real file. The Windows side of `Program` adds what only Windows answers, such as the
-working directory:
+working directory. Its kernel32 functions are described by a `type`, and the ones with a room are declared in a
+dictionary over the same file (one `DynamicLibrary` either way, [one instance per file](#opening-a-library)):
 
 ```gdscript
-type PathRoom {
+type WideRoom {
     text: DynamicLibrary.WideText
 }
 
-var kernel = DynamicLibrary(
+type Kernel32 {
+    sleep: Function<Long, Nothing>
+    command_line: Function<Long>
+    lstrlen: Function<Long, Integer>
+}
+
+var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
+var kernel_declared = DynamicLibrary(
     "kernel32.dll",
     {
         "current_directory": DynamicLibrary.FunctionDeclaration(
             "GetCurrentDirectoryW",
-            [DynamicLibrary.RoomSize("size", Integer), DynamicLibrary.Room("room", PathRoom, 'answer_is_the_size_needed')],
+            [DynamicLibrary.RoomSize("size", Integer), DynamicLibrary.Room("room", WideRoom, 'answer_is_the_size_needed')],
             Integer,
         ),
     },
 )
 
 func working_directory(): String? {
-    var call = DynamicLibrary.Call(kernel.functions["current_directory"])
+    var call = DynamicLibrary.Call(kernel_declared.functions["current_directory"])
     var room = call.call()
     fallback room
     return room.text.to_string()
