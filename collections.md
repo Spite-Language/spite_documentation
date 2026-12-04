@@ -1084,11 +1084,12 @@ would remove nothing.
 
 ## Write your own member template
 
-A program reopens `List` by putting a `list.spite` in its own folder, and a function there with a
+A program reopens `List` by putting a `list.spite` in the `spite` folder beside it, which it loads with `load "../spite"`
+([packages.md](packages.md#the-spite-folder-beside-the-program)), and a function there with a
 `AttributeDeclaration` parameter named after a word of its name, read on an item (`item.attributes[member].value`), becomes one
 more template, exactly like the library's:
 
-```gdscript title=list_average/spite/list.spite
+```gdscript title=spite/list.spite
 func average_member(member: AttributeDeclaration): Float? {
     var item_count = count()
     fallback item_count != 0
@@ -1113,6 +1114,7 @@ func Score(new_points: Integer) {
 var console = Console()
 
 func ListAverage() {
+    load "../spite"
     var scores = List<Score>()
     var three = Score(3)
     scores.append(three)
@@ -1131,7 +1133,7 @@ What makes `average_member` a template over the element is its body: it reads `m
 is a `$element_type`. A parameter read on the list's own attributes (`attributes[member].value`) would range over `List`'s own
 members, which are its buffer, and answer nothing. A body that reads the parameter on nothing says so:
 
-```gdscript title=unused_member_template/spite/list.spite
+```gdscript title=spite/list.spite
 func total_member(member: AttributeDeclaration): Integer {
     return 0
 }
@@ -1147,6 +1149,7 @@ func Score(new_points: Integer) {
 var console = Console()
 
 func UnusedMemberTemplate() {
+    load "../spite"
     var scores = List<Score>()
     var three = Score(3)
     scores.append(three)

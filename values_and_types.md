@@ -320,7 +320,7 @@ operators a number answers, is only asked about (`kind.satisfies_type(Number)`,
 over numbers is generic ([below](#a-number-library-declares-the-type-it-needs)).
 A reopening file:
 
-```gdscript title=number_methods/spite/integer.spite
+```gdscript title=spite/integer.spite
 func doubled(): Integer {
     return this * 2
 }
@@ -329,6 +329,7 @@ func doubled(): Integer {
 var console = Console()
 
 func NumberMethods() {
+    load "../spite"
     var count = 21
     var doubled = count.doubled()
     var count_text = count.to_string()

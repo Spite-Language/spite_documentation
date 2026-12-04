@@ -216,18 +216,19 @@ alone (`"quests".pluralize()` is `"quests"`), and `""` answers `""`.
 
 The two tables are attributes of `String` itself: `irregulars`, a dictionary from each singular to its plural, and
 `uncountables`, a list. A program adds a word by reopening `String` ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)):
-a file `string.spite` in the program that declares `irregulars` or `uncountables` replaces that list whole, so it
+a file `string.spite` in the `spite` folder beside the program, loaded with `load "../spite"`, that declares `irregulars` or `uncountables` replaces that list whole, so it
 restates the library's words it keeps. The compiler reads the same table where it inflects the name of a member
 (`map_sheaves()`, [metaprogramming.md](metaprogramming.md)), and a call on a literal, `"cactus".pluralize()`, is
 worked out while compiling.
 
-```gdscript title=inflection_words/spite/string.spite
+```gdscript title=spite/string.spite
 var irregulars = {"person": "people", "sheaf": "sheaves"}
 ```
 ```gdscript title=inflection_words/inflection_words.spite entry
 var console = Console()
 
 func InflectionWords() {
+    load "../spite"
     var sheaf = "sheaf".pluralize()
     var back = "sheaves".singularize()
     var people = "person".pluralize()
