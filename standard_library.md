@@ -14,8 +14,9 @@ always Windows x64; where a section below names what Linux or macOS use (`inotif
 that is the design for those systems.
 
 **Use the library's class instead of making your own.** A class of your own named like one of the library's, a
-`Geometry.Vector3` or a `Color` in a folder, is a compile error naming the library's class to use, and what it lacks
-is added by reopening it ([A class name means one class](classes_and_files.md#a-class-name-means-one-class)).
+`Geometry.Vector3` or a `Color` in a folder, is allowed, but it is a second class that hides the library's inside your
+program (the library's is then written `Spite.Color`); what the library's class lacks is added by reopening it from
+the program's `spite/` folder ([packages.md](packages.md#monkey-patching-mods)).
 
 **A program carries only the classes it uses.** The library is part of every program's
 source, but a production build keeps only what the entry constructor can reach: a program that never makes a `FileSystemWatcher`,
@@ -216,7 +217,7 @@ alone (`"quests".pluralize()` is `"quests"`), and `""` answers `""`.
 
 The two tables are attributes of `String` itself: `irregulars`, a dictionary from each singular to its plural, and
 `uncountables`, a list. A program adds a word by reopening `String` ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)):
-a file `string.spite` in the program that declares `irregulars` or `uncountables` replaces that list whole, so it
+a file `spite/string.spite` in the program that declares `irregulars` or `uncountables` replaces that list whole, so it
 restates the library's words it keeps. The compiler reads the same table where it inflects the name of a member
 (`map_sheaves()`, [metaprogramming.md](metaprogramming.md)), and a call on a literal, `"cactus".pluralize()`, is
 worked out while compiling.

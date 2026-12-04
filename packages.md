@@ -268,9 +268,9 @@ inside `bundle/`, so that is an error ([classes_and_files.md](classes_and_files.
 
 The standard library is loaded before the program, so a program's own file reopens any class of it the same way:
 `spite/environment.spite` adds settings to `Environment` ([programs.md](programs.md#run-time-settings-environment)),
-`list.spite` adds a member template to `List` ([collections.md](collections.md#write-your-own-member-template)),
-`integer.spite` adds a function to every `Integer` ([values_and_types.md](values_and_types.md#numbers-are-classes)), and
-`string.spite` could replace how `String` trims. Your foot to shoot. Each operating system's folder of the library
+`spite/list.spite` adds a member template to `List` ([collections.md](collections.md#write-your-own-member-template)),
+`spite/integer.spite` adds a function to every `Integer` ([values_and_types.md](values_and_types.md#numbers-are-classes)), and
+`spite/string.spite` could replace how `String` trims. Your foot to shoot. Each operating system's folder of the library
 is built the same way: it reopens the classes that system does differently
 ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)).
 

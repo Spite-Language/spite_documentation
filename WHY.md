@@ -289,8 +289,8 @@ lifetimes to annotate, no `async` and no `await`, and there never will be. What 
 where each value lives, what is counted, what runs at once and what is locked is decided while compiling
 ([the list above](#what-the-compiler-does-that-others-leave-to-you)).
 
-Nothing is left to get wrong by hand either. Where the compiler lends you an item stored inline, it checks at
-compile time that you do not keep it past the call, and the error names the fix. Two objects that hold each other
+Nothing is left to get wrong by hand either. An item read from a list is the item itself, kept, passed and read
+after the list grows as you like, wherever the compiler chose to store it. Two objects that hold each other
 are freed together: a parent that owns its children and a child that knows its parent are plain references, and
 the compiler decides which one of the cycle holds no count, and decides what runs at once
 ([docs/concurrency.md](concurrency.md)): there is no form to ask for threads.
@@ -300,7 +300,7 @@ the compiler decides which one of the cycle holds no count, and decides what run
 The compiler is written in Spite and builds itself. It writes machine code directly (Windows on x64 today), so a
 program needs no C compiler, linker or toolchain beside it, and a build is one program doing one job from source to
 executable. Compilation speed and live reload matter more than anything else in the toolchain: `--check` lists
-the errors without building, and `--hot-reload` swaps changed classes into a running program.
+the errors without building, and `--hot-reload` swaps changed functions into a running program.
 [docs/compiler.md](compiler.md)
 
 ## A running program that answers questions
@@ -356,8 +356,8 @@ habits from other languages the compiler rejects.
   proven value again is an error.
 - **Do not add logging to find a crash.** The crash line names the file and line and shows every value in the
   condition and in scope: open that line.
-- **Do not reach for `Memory`.** A plain program does not need it; the compiler places memory and finds the work
-  that can run at once.
+- **Do not write an allocator, a pool or a thread.** There is no `Memory` class: the compiler places memory and
+  finds the work that can run at once.
 
 ## Optimisations belong to the compiler
 
@@ -403,8 +403,7 @@ failures never cascade, and the report points at the line and shows the values t
 [docs/testing.md](testing.md)
 
 **How is memory managed, and is it safe?** Reference counting, no garbage collector and no pause. Absence is a `T?`
-you must check, a read past the end of a list answers nothing instead of reading memory, borrowed items are checked
-at compile time, and a fault prints where it happened. Two objects holding each other, a parent and its children, are freed together. [docs/memory.md](memory.md)
+you must check, a read past the end of a list answers nothing instead of reading memory, and a fault prints where it happened. Two objects holding each other, a parent and its children, are freed together. [docs/memory.md](memory.md)
 
 **How do errors work without exceptions?** A compile error, `fallback` (the function answers "nothing"), or `crash`
 (the program halts and shows the line and the values). [docs/failure.md](failure.md)
@@ -431,7 +430,7 @@ games, sockets and an HTTP server, and the compiler itself is a command-line too
 **Who maintains it, and under what license?** Mortaro designs it and decides every rule; most of the code is
 written by AI agents under his direction. There is no license file yet.
 
-**How does it compare?** Rust: memory safety by counting and compile-time borrow checks of stored items, with no
+**How does it compare?** Rust: memory safety by counting, with no borrow checker, no
 lifetimes and no async colouring. Zig: both take C seriously, but Spite chooses for you where Zig hands you the
 allocator. Go: no garbage collector, and generics written out per type. Odin and Jai: aimed at the same game
 programmers, but Spite counts references and enforces one style instead of trusting the programmer.

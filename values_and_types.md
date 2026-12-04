@@ -309,7 +309,7 @@ needed`.
 `common/spite/double.spite`, ...), the way `String` is. Their functions are called on a value like any class's,
 and inside one of them `this` is the number itself. Turning a number into text is `to_string()`, written in Spite in
 `common/spite/long.spite` and `common/spite/double.spite`, and it is what a text hole (`"count {count}"`) calls. A program reopens a number
-class the way it reopens any class ([packages.md](packages.md#monkey-patching-mods)), with a file named after it.
+class the way it reopens any class of the library ([packages.md](packages.md#monkey-patching-mods)), with a file named after it in its `spite/` folder.
 How wide a number is comes from its class too: each one reaches its own value through `set_this` and `get_this`, as
 any class reaches an attribute through `set_x` and `get_x`, and `set_this` checks the range it holds
 (`crash value >= _smallest_value and value <= _largest_value`, with `-128` and `127` named in `Tiny`), and the
@@ -936,8 +936,8 @@ nothing to check it against) is an error too, even when exactly one enum has tha
 is expected. `value.to_string()` is its name, `var number: Integer = value` its number, and `Part.values` lists the
 values; `var part: Bird.Part? = "tail"` and `var part: Bird.Part? = 7` read one from a name or a number through the
 enum's conversions, below. A reload
-(`--hot-reload`) of a file that declares an enum replaces the enum whole, so a value added to the list is there for the
-program that keeps running. At run time an enum value is a small
+(`--hot-reload`) of a file that declares an enum replaces the enum whole, so a value added last to the list is there for the
+program that keeps running (any other change to its values is refused: start the program again). At run time an enum value is a small
 integer.
 
 Every enum is its own class, and the compiler gives it two **conversions** written the way any class writes one

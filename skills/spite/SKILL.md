@@ -52,6 +52,8 @@ Leave the loop only when you need to:
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)),
   before you call the work done.
+- A `--hot-reload` or `--repl` build proves only locals present, never attributes (a running object may hold a
+  `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
@@ -132,7 +134,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   and a file named like a library class (`game/string.spite`) is the program's own `Game.String`, which wins over the
   library's inside `game/` (the library's is then `Spite.String`); the library is reopened only from a `spite/` folder
   (`game/spite/string.spite`, `game/spite/build.spite`, `game/spite/environment.spite`; a root `environment.spite` or
-  `build.spite` is moved there with a `fixed:` line). Every loaded folder is a root class
+  `build.spite` is moved there with a `fixed:` line; a file in `spite/` that names no library class is refused, and
+  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable`, `Prompt`, `PromptPath` and `Settings`
+  are never named or reopened). Every loaded folder is a root class
   named after it (`kal/physics.spite` is `Kal.Physics`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
   named like it, `framework/framework/ui/text_field.spite`, is `Framework.Ui.TextField`, its reflected name too); the library's folders make none
@@ -269,7 +273,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   proven present, and where that `Kind` is always the same number of parents up it reads that many parents, no walk. In such a tree a wrapper that declares `set_children` gets its written children unmade, as a
   `Function<List<Node.Placed>>` (`var _passed: Function<List<Node.Placed>>? = null`, `set_children(passed: ...)`
   storing it), and its `{_passed}` brace makes them right there, so their `parent` is the brace's tag and
-  `closest(Camera)` is proven through it; props keep the writer's scope. See the markup section of
+  `closest(Camera)` is proven through it; props keep the writer's scope. A live piece only reads: a brace or live
+  block that assigns an attribute, writes through one or changes a list it holds is refused (write in a handler).
+  See the markup section of
   [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/Spite-Language/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
@@ -379,7 +385,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - The compiler fixes what has one fix, and prints `fixed:` for each: declarations out of order, a local or parameter
   with one right spelling, a file or folder of the program with one right spelling (renamed on the disk with every
   `load` naming it: `ToolHelper.spite` becomes `tool_helper.spite`), a keyword one letter off, `import "folder"` or `require "folder"` on its own line inside a function (becomes `load "folder"`), a local or attribute that does nothing and is never read, a
-  `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
+  `load` nothing names, a `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
   Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`. A choice stays
   an error. A loaded package's files are fixed the same way, except a fix that rests on what this program reaches (a
   copy or check kept across a call that may run a function value or callback, a value proven present only in this program, `Spite.Class` shortened to `Class`):

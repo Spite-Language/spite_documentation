@@ -282,7 +282,7 @@ line is a change it made: two fixes in one statement are both made. It fixes:
 - a class of the file's own folder written through it, anywhere a name is written (a construction, a type, a
   generic argument, a member read, a tag): inside `sidebar/`, `Sidebar.Picker()` becomes `Picker()`,
   `Sidebar.Picker.Mode` becomes `Picker.Mode` and `<Sidebar.ClassPicker />` becomes `<ClassPicker />`; the path stays
-  when the class declares that plain name itself, for a standard-library class (`Function`) and for a class of
+  when the class declares that plain name itself, for a standard-library class beside a program class of that name (`Spite.Function` beside your own `Function`) and for a class of
   a folder around it (`Game.Picker` inside `game/sidebar/`);
 - a local or parameter name with one right spelling (camelCase, a doubled `_`, an abbreviation with one expansion, a
   read `_name`), and a keyword one letter off at the start of a line (`retrun`);
@@ -838,8 +838,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   runs in a run of its own, printing `pass`/`fail` per test and a count, exiting 1 when any fails; `SPITE_TEST=<Class>.<test>`
   runs one ([testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)).
   A package keeps its own tests in a folder of its own (`pkg/pkg/tests/`); a check program in another folder
-  runs them with `Test(Pkg.Tests)` alone: naming a folder's class keeps its `load`, and every file of a loaded package
-  (not the standard library) is checked on every build, reached or not.
+  runs them with `Test(Pkg.Tests)` alone: naming a folder's class keeps its `load`; a build checks the package files
+  something names, and `--check` checks every file of the program and its packages.
 
 ## Metaprogramming
 
@@ -871,8 +871,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   `attribute.class.satisfies_type(Number)` folds the same way: whether the class can stand in for a type, given by
   name (a `type`, a union, a class, or `Number`, the compiler's own type of a number's operators, which
   every number class `Byte` to `Double` and a program's own number class with them satisfy; `Number` cannot be
-  declared or hold a value). Asked of a class known
-  only at run time (`value.class` of an `attribute.value`) it is a compile error. A test folds however it is
+  declared or hold a value). On a named value's class known only at run time (`held.class.satisfies_type(Named)`)
+  it is tested while running against the fitting classes; on the class of something holding a call it is a compile
+  error: hold the value in a local first. A test folds however it is
   written: inline, in `and`/`or`/`not`, behind a `fallback`, or through a function of the same class whose body is one
   `return` (`if is_sized(part)` with `return part.satisfies_type(Sized)`), read with the arguments in place of its
   parameters, so such a helper decides which `Reader<part>` copies a walk makes, as the inline
@@ -1069,25 +1070,22 @@ of the standard library or of a repository pinned to a commit is never rewritten
   reading its members: `fallback value.class.outer_class.outer_class` narrows the path itself and its prefixes for the rest of
   the block), `.nested_classes` (a `List<Class>`: the folder's files' classes, its own file left out, then its
   sub-folders' classes; empty for a file's class), `.source_directories`, `.functions` (empty for the entry class, which is never made twice), and `.enums`, `.unions` (each with `.members`) and `.types`, all keyed by name; a `type` named where a `Type` is wanted is its value, `var kind: Type = Shown`, held, passed and compared like a `Class` but never made, and its `.attributes` lists each member the type requires as a `AttributeDeclaration` (`.name`, `.class`), walked like a class's (`Shown.attributes.each(show)`, `$row_type.attributes` with `$row_type` bound to a type)),
-  `value.attributes`
-  (`.name`, `.class`, `.value`: the value itself, a value the compiler fills with the classes that reach it, whose text is `.value.to_string()`; narrowed by `if found.value.class == Integer`, it is that number, and its `to_string()` answers the number's own; `attribute.value = given`,
+  `value.attributes[...]`, an `Attribute<Value>` reached by a written name, a declaration or a walk, never listed as a value
+  (`.name`, `.class`, `.value` typed by what the attribute holds; `attribute.value = given`,
   which is `set_value(given)`, writes the owner's field even when the object is only held through a `type`, by the assignment
   rules it desugars to, judged at that line with the assignment's words (a class with its own `to_string()` and an
   enum into a `String` field too; the value read from an attribute keeps its class but not its range, so a decimal or a wider number into a
   plain whole-number field is refused, even a written `2.5` or `3`, and into a `T?` field it is `null` when it does
   not fit; a value that may be null into a field that is not nullable is refused unless the field is a number, where
   null is 0; a conversion answering `T?` into a plain `T` field is refused); a class reaching `given` that no
-  conversion of the attribute's class takes (the one `.attributes["name"]` names, also through a local `var
-  attributes = held.attributes`, `[declaration.name]`, or a list written in place, `[held.attributes["a"],
-  held.attributes["b"]]`, read only by `[ ]`; else every attribute listed at run time, and then refused only when
-  none takes it) is a compile error at that line, and the program stops at run time only on a pairing the compiler
+  conversion of the attribute's class takes (the one `.attributes["name"]` names, or the walked one) is a compile error at that line, and the program stops at run time only on a pairing the compiler
   cannot see (a write reaching several attributes given what one takes and another does not, or a `null` into one
-  that is neither nullable nor a number; a program built with a prompt or hot reload); a value written into an attribute read only at run time joins the classes the compiler fills there, so printing it needs `to_string` only of the classes written there; private attributes are neither listed nor written), `value.functions` (`.name`, `.declaration` with its `.arguments` and `.returns`, `call_function()` for
+  that is neither nullable nor a number; a program built with a prompt or hot reload); a value written into an attribute read only at run time joins the classes the compiler fills there, so printing it needs `to_string` only of the classes written there), `value.functions` (`.name`, `.declaration` with its `.arguments` and `.returns`, `call_function()` for
   functions that take nothing, a returned value dropped; on one that takes arguments it halts), a function named without calling it (`shouter.shout`, a
   `Function<String, String>` bound to `shouter`, called as `change(text)`; a nullable one held in an attribute is narrowed through its path like any value: `fallback button.on_press` then `button.on_press()`), and
   `Class.instances` (every class of the program and the packages it loads, from beside its folder too, not the standard library's; a generic class as each copy its code writes with named classes, `Custom<Glow>` reached or not and `Custom<$T>` inside another copy, with `.name` `Custom<Glow>` (its key: `instances["Custom<Glow>"]`; the generic `Custom` is no key, `instances["Custom"]` is `null`, and `var held: Class = Custom` is refused as taking its classes), `.name_with_outer_classes` with the outer classes too and `.generics` its classes, and made at run time like any class (`found()`); not an inferred copy nor one a walk makes), keyed by name (`Nothing.members` is empty). `class`, bare inside a class's function, is the class
   of the instance it answers on, and a class name reads its own class object: `Monster.name` is `"Monster"`.
-  A bound `Function` answers only `.name`, `.owner`, `.declaration` and `call_function()`: ask `.arguments`,
+  A bound `Function` answers only `.name`, `.owner` (a function value named in the code; one listed by `.functions` has none), `.declaration` and `call_function()`: ask `.arguments`,
   `.returns`, `.reads` and the rest of `function.declaration` (`a Spite.Function has no 'returns' of its own`). A function value is a `Function` and fits any `type` whose members it has (`Shown`): read only at
   run time (a `Function<Nothing>?` attribute through `fresh.attributes`) it answers the same declaration, name and
   owner as where it was named: `.name` is always its declaration's name. A walk
@@ -1142,7 +1140,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   passed in its own tree from its setter. A tag in an `if`, `while` or `switch` attaches to the tag around the block. Inside such a tag, a line among the children starting with `if `, `while `, `switch ` or
   `var ` is that statement, run in its place (text starting a line with one of those words is read as code: put it in
   an attribute), and a `{list}` child the file shows is a `List` is handed entry by entry. `parent` and `children`
-  are the classes' own attributes, the ordinary error when missing. A tag on its own line elsewhere, and a statement
+  are the classes' own attributes, the ordinary error when missing. A live piece only reads: a brace or block that
+  assigns an attribute, writes through one or changes a list it holds (in its lines or a function it calls) is
+  refused (`... a live piece only reads: it writes in 'count = count + 1'`). A tag on its own line elsewhere, and a statement
   among the children of a tag after `return` or `var name =`, are refused. A `switch` case holding one tag
   (`'box': <Cube />`, `'box': return <Cube size={2} />`) is one statement.
 - In such a constructor, code whose result reaches a tag is live: it runs again when something it read is written,
@@ -1379,7 +1379,7 @@ given to the serializer, keyed by the attribute (`{MeshRecord.attributes["minimu
 a class never declares `json_key_<attribute>()`, which is an error. A union, a `type` or a function value anywhere in what they see is a compile error at
 the line that makes the writer or reader (`JsonWriter cannot write 'Owner': 'Owner.pet' is the union Pet, ...`):
 keep what they see to the kinds above ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
-Measure with `clock.elapsed()`, the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
+Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two
 readings: `benchmark.answer` is what it answered (a `Benchmark<Nothing>` for one that answers nothing) and
 `benchmark.duration` a `Duration` (`benchmark.duration.total('microseconds')`). There is no `clock.benchmark(...)`.
@@ -1548,7 +1548,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `Parallel(...)`, `task.wait()`, `await task` | `'Parallel' is not part of Spite: the compiler decides what runs at once, so call the function itself` | call the function itself |
 | `new Date()`, `DateTime.Now`, `datetime.now()` | | `clock.now()`, an `Instant`; shown through a zone from `TimeZones()`, never stored as a local reading |
 | `timestamp + 86400000` for tomorrow | *silent*: wrong across a daylight-saving change | `instant.to_date_time_in(zone) + Period(1, 'days')`, then `tomorrow.to_instant_in(zone, 'compatible')` |
-| `text[0].to_string()` | `'text[0]' may be missing, since every '[ ]' answers a 'T?'` | `crash text[0]` first: `text[index]` is the `Rune` of the character at that byte, `null` out of range or inside one |
+| `text[0].unicode` | `'text[0]' may be missing, since every '[ ]' answers a 'T?'` | `crash text[0]` first (`text[0].to_string()` needs none: `null` answers it too): `text[index]` is the `Rune` of the character at that byte, `null` out of range or inside one |
 | `// comment`, `/* comment */` | `Spite has no '//': a comment is one line starting with '#' and holding a link to a heading` (`'/* */'` the same) | nothing, or `# docs/page.md#section` on its own line outside a function |
 | `;` at the end of a line | `';' is not something Spite reads` | nothing |
 | `var memory = Memory()`, an allocator | `unknown type 'Memory'` | nothing: the compiler places memory; a container of your own is written over a `List` or a `Buffer` ([memory.md](https://github.com/Spite-Language/spite_documentation/blob/master/memory.md)) |

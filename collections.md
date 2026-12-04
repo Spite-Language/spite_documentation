@@ -1084,7 +1084,7 @@ would remove nothing.
 
 ## Write your own member template
 
-A program reopens `List` by putting a `list.spite` in its own folder, and a function there with a
+A program reopens `List` by putting a `list.spite` in its `spite/` folder, and a function there with a
 `AttributeDeclaration` parameter named after a word of its name, read on an item (`item.attributes[member].value`), becomes one
 more template, exactly like the library's:
 

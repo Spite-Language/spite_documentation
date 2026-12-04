@@ -876,7 +876,7 @@ moves the `not` in where every order it turns compares whole numbers (`'not (cou
 compares whole numbers, which are never NaN, so the 'not' goes in`). A `fallback not (...)` you write yourself is
 turned the same way. Three cases stay errors naming that `fallback`, since the fix is not
 the compiler's to make: an `if` in a constructor, which takes no `fallback`, an `if` holding a comment, which
-the rewrite would lose, and one in a library's file, which the compiler never rewrites.
+the rewrite would lose, and one in a file of the standard library or of a pinned commit, which the compiler never rewrites.
 
 The rule covers every answer type a `fallback` can return, so an `if` that only returns `0`, `false` or `""` is
 rewritten the same way into the `fallback` it is:

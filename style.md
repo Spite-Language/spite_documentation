@@ -175,8 +175,10 @@ errors, each with the fix:
   since the function's name is already a value ([functions_and_operators.md](functions_and_operators.md#functions-are-values)):
   `var stem = file_stem(path)`, not `var file_stem = file_stem(path)`.
 - **Never a class that hides another.** A class named like a class its code can see from a class around it
-  (`Physics.Plugin` beside a root `Plugin`), or like a class of the standard library, is an error naming both
-  ([A class name means one class](classes_and_files.md#a-class-name-means-one-class)).
+  (`Physics.Plugin` beside a root `Plugin`) is an error naming both
+  ([A class name means one class](classes_and_files.md#a-class-name-means-one-class)). One named like a class of
+  the standard library is allowed and is the program's own (`game/color.spite` is `Game.Color`, nearer than the
+  library's `Spite.Color`).
 - **Names say what they do.** The standard library follows the same rule: `append` and `prepend` rather than
   `add`, `upper_case()` rather than `upper()`, `remove_last()` rather than `pop()`.
 
