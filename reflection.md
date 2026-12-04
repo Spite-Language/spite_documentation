@@ -471,7 +471,7 @@ it fills no arguments.
 | an enum name, `Phase` | its `Enum`; `Phase.values` alone is the list of its values, as `Phase`s |
 | `class` inside a function | the class the function answers on |
 | `$T` in a generic class | the class it was given ([metaprogramming.md](metaprogramming.md#asking-what-a-generic-was-given)) |
-| `value.class` | the class `value` really is, through a `type` or a union too; an enum value's is its `Enum`, and an object literal's is `Object` |
+| `value.class` | the class `value` really is, through a `type` or a union too; an enum value's is its `Enum`, and an object literal's is the `type` it was made for (`Labeled`), or its members (`{ x: Integer, y: Integer }`) when nothing gives it one |
 | `Class.instances` | every class of the program, folders' classes included |
 
 `class` is not a keyword: it is a member every instance has, so a local of that name takes precedence inside its
@@ -667,7 +667,9 @@ the code, the way a class name is written for a `Class`:
 `greater_than` (`==`, `<` and `>`), each taking the class and answering a `Boolean`. It is broad, so a program's own
 number class fits it the way any class fits a `type`: a fixed-point or big-number class of a custom math library
 with those eight functions satisfies `Number`, and one missing `remainder` does not. A program names it here and
-cannot declare it, nor hold a value typed `Number`. It is the one number question: what a class can do, never how it
+cannot declare it, nor hold a value typed `Number`; only the library names it in a signature the compiler fills per call,
+`func sum_by(measure: Spite.Function<$element_type, Number>): Number`, whose total is of the class `measure`
+answers ([collections.md](collections.md#passing-a-function-for-each-element)). It is the one number question: what a class can do, never how it
 is stored, so `$value_type.is_number` is an error naming `$value_type.satisfies_type(Number)`.
 
 The rule is the one the compiler checks every fit with ([values_and_types.md](values_and_types.md#what-fits-a-type)),
@@ -1053,7 +1055,7 @@ declaration's, so `.name` is never empty. A `null` there stays `null`.
 | Member | Answers | Example |
 |---|---|---|
 | `.name` | the attribute's name | `attribute.name` is `health` |
-| `.class` | its declared class | `attribute.class` is `Integer` |
+| `.class` | its declared class; for an attribute typed by a union or a `type`, a `Class` named after it | `attribute.class` is `Integer`, and `Readout` for a `var readout: Readout` |
 | `.owner_class` | on a declaration: the class that declares it, a generic class with its codegen values (`Shelf<Box>`); a bound attribute's is `.declaration.owner_class` | `Monster.attributes["health"].owner_class` is `Monster` |
 | `.index` | its place in declaration order, 0 for the first | `Monster.attributes["health"].index` is `1` |
 | `.declaration` | on a bound attribute: its `AttributeDeclaration`, so `attribute.declaration.name` and `attribute.name` agree | `troll.attributes["health"].declaration` |

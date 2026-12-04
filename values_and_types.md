@@ -1298,8 +1298,10 @@ from literal bow 4
 ```
 
 `.class` read through the `type`-shaped variable answers the same thing: the class the value really is, read
-from the object's own tag rather than from the declared type. An object literal has no class of its own, so it
-answers `Object`.
+from the object's own tag rather than from the declared type. An object literal is made for the `type` it is
+given to, so it reports that type: `literal_loadout.class` is `Loadout`. A literal with nothing to give it a type
+(`var point = {x: 1, y: 2}`) is named by its members, `{ x: Integer, y: Integer }`, and so is one missing a member
+of its `type`, whose error then reads `'{ name: String }' does not fit type 'Named': it has no attribute 'size'`.
 
 This is what makes fast, JSON-shaped code possible: accept a `type`, and both a real class instance and a
 plain `{ key: value }` literal work. A `type` names what its values are used through, and one with no members is
@@ -1375,7 +1377,7 @@ value known only while running needs every class that fits to hold the member's 
 ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
 
 A `type` of attributes only has a default like a class does: the object literal with each attribute at its own
-default, whose `.class` answers `Object`, made when it is asked for with `$target_type()`. So `var target =
+default, whose `.class` answers the `type`, made when it is asked for with `$target_type()`. So `var target =
 $target_type()` in a generic class bound to such a `type` holds a real object, and what is written through it stays
 written. A default is never made from `null`: `null` given to a `type`, like to any type without `?`, is a compile
 error ([functions_and_operators.md](functions_and_operators.md#null-only-goes-where-a-t-is-wanted)).

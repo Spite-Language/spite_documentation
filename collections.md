@@ -840,13 +840,15 @@ classes are no different: `keys.filter(counts.contains)` asks the dictionary `co
 
 `each`, `filter`, `any`, `all`, `count`, `find`, `sort_by` and `sum_by` each take such a function, which takes
 the element as its only argument: `filter`, `any`, `all`, `count` and `find` want one returning `Boolean` (`find`
-answers the first element it is true for, or `null`), `sum_by` one returning a number, `sort_by` one returning a
+answers the first element it is true for, or `null`), `sum_by` one returning a number (the total is of that
+number's own class: a function answering `Float` adds up a `Float`, one answering `Long` a `Long`), `sort_by` one returning a
 number or text. There is no `map(function)`: a value collected from each element is a member of the element
 ([above](#member-templates-loops-you-do-not-write)), named and collected with `map_<member>()`. A value that needs more than the element is collected by a `while`. This works on a list of anything (numbers included, which
 have no members of their own for a template to name). A `Dictionary` takes `each`, `filter` and `sum_by` directly,
 through its values; for the other forms ask for the values first, as in `team.values().any(is_short)`. A function that
-answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` an
-`Integer`, `sort_by` a number or text. `remove_where(f)` is for a `List` only; a `Dictionary` has no `remove_where`, since
+answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` a
+number (`'sum_by(shout)': 'shout' is a String, but 'sum_by' needs it to return a number`, and one answering an
+`Integer?` is told to narrow it in a function of its own), `sort_by` a number or text. `remove_where(f)` is for a `List` only; a `Dictionary` has no `remove_where`, since
 its templates work on a copy of its values: walk `keys()` and call `remove_at(key)` for each key to remove.
 
 ```gdscript title=passed_function/greeter.spite
@@ -964,7 +966,7 @@ func double_of(weight: Float): Float {
 or a class of yours with `func sum(other: Step): Step`. It answers the element's type, or `null` for an empty list,
 so `var total = counts.sum()` is followed by `crash total` where the list cannot be empty. A list of a class without
 `+` is an error naming its missing `sum(other)`. `sum_by(measure)` adds what a function answers for each member
-instead, `0` for an empty list (above).
+instead, in the class that function answers, `0` for an empty list (above).
 
 ```gdscript title=list_sum/list_sum.spite entry
 var console = Console()

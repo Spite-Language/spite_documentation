@@ -534,12 +534,14 @@ of the standard library or of a repository pinned to a commit is never rewritten
   items.sum_price()'`. The same goes for a `while` that only passes each element to one function of yours:
   `say_hello(names[index])` is `names.each(say_hello)`, and likewise `filter`, `count`, `sum_by`, `find`,
   `any` and `all`, on a list of anything, numbers and text included. Keep `while` for loops that need the index,
-  pass more than the element, or walk state.
+  pass more than the element, or walk state. Only one statement between reading the element and stepping is
+  recognised, so `var label = item.name` then `labels.append(label)` is left alone: write `items.map_names()` yourself.
 - A template sees only the element and the list, never your class: `names.each_say_hello()` looks for a member
   `say_hello` of each name, and says `a template reads a member of each element, never a function of this class,
   so pass this class's 'say_hello' instead: 'each(say_hello)'`. To call a function of yours with each element, pass it: `names.each(say_hello)`,
   `names.filter(is_short)`, and `any`, `all`, `count`, `find` (the first element it is true
-  for, a `T?`), `sort_by` and `sum_by` the same way, on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
+  for, a `T?`), `sort_by` and `sum_by` the same way (`sum_by` totals in the number class its function answers,
+  `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
   through its values; ask `dictionary.values().any(f)` for the others), chained with the member
   templates or not (`people.filter_active().each(greeter.greet)`). The function takes the element as its only
   argument and is bound to its owner: `greeter.greet` is `greeter`'s, and a library value's works the same:
@@ -1101,7 +1103,7 @@ of the standard library or of a repository pinned to a commit is never rewritten
   over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
   `Attribute`s; a parameter of the other kind is an error. A declaration answers `.owner_class`, the class that
   declares the attribute (`Shelf<Box>` for a generic copy), beside `.class`, the class it holds; a bound attribute
-  answers it through `.declaration.owner_class`. An object literal's `.class` is `Object`.
+  answers it through `.declaration.owner_class`, and an attribute typed by a union or a `type` answers a `Spite.Class` named after it (`Readout`, `Labeled`). An object literal made for a `type` reports that type as its `.class` (`var shown: Labeled = {label: "a"}`, then `shown.class` is `Labeled`); one with nothing to say its type is named by its members, `{ x: Integer, y: Integer }`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
   singleton whose constructor takes arguments has one instance per literal argument list: `Channel(1)` is the same
   object everywhere, `Channel(2)` a second one, and a non-literal argument is an error. A singleton is bound as an attribute (`var journal = Journal()` beside the
@@ -1358,14 +1360,15 @@ write through what holds it later in the same function is); an engine writes `cr
 to make a system that breaks its rule a compile error
 ([metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#asking-a-question-while-compiling)).
 `JsonWriter<T>()` made once, then `write(value): String`, writes JSON, and `JsonReader<T>()`, then
-`read(text): T?`, reads it (there is no `Json` class; `read` is `null` on text that is not one whole value, `{} x`
+`read(text): T?`, reads it (the class `Json` only holds `Json.Value`, below; `read` is `null` on text that is not one whole value, `{} x`
 or a missing brace) (`crash` it when bad text is a bug), for any class, list, dictionary, enum, number, `Boolean`, `String` or `T?`;
 `read` skips unknown keys, keeps defaults for missing ones, reads a camelCase or PascalCase key (`buyPrice`,
 `BuyPrice`) into its snake_case attribute (`buy_price`) when no attribute has the key's exact name, so never
 rename attributes to match foreign JSON, and is `null` on a value of the wrong kind (`3.7` for an `Integer`
 too); an enum reads back only as one of its values' names. A read class needs a constructor without parameters
 (the reader fills it) or a conversion such as `func Version(from: String): Version?` (the reader converts what it
-reads); `BinaryReader` needs the constructor. A key that is not an attribute's name goes in the serializer's
+reads); a class whose first conversion takes a `Json.Value` (`func Temperature(from: Json.Value): Temperature?`) is handed the whole JSON value, a union of `Json.Number` and `Json.Text` (`text`), `Json.Flag` (`is_true`), `Json.Array` (`items: List<Json.Value?>`) and `Json.Object` (`members: Dictionary<String, Json.Value?>`), JSON `null` being a `null` `Json.Value?`, and builds itself from it, which is how numbers, `String` and `Boolean` are read; `JsonReader<Json.Value>()` reads any JSON to walk with a `switch`
+([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#a-class-converts-from-a-json-value)); `BinaryReader` needs the constructor. A key that is not an attribute's name goes in the serializer's
 `keys`, a map keyed by the attribute: a literal
 (`writer.keys = {Order.attributes["buy_price"]: "price"}`) is folded into the code, a map made at run time (in a
 loop, from a function) is copied when set and turned into a table by the compiler, and a map that is mixed,

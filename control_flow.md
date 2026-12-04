@@ -177,6 +177,9 @@ element or of a member to a list you declared just before, an `if` on a member o
 with `append`, a count or a `return`, an addition into a total declared as `0`, or a call of a function of the same
 class taking the element (`say_hello(item)`, answering a `Boolean` where the loop tests it). The members must be
 public; a `T?` answered by the tested function is a presence test, which no template says, so that loop stays.
+The one statement is one statement: a loop that first copies a member into a local of its own (`var label =
+person.name`, then `labels.append(label)`) has two, so it is left alone even though `people.map_names()` says the
+same.
 A loop that passes extra arguments, needs the index, walks two lists, scans text, starts anywhere but 0 or
 stops early any other way is left alone. The function in such a loop may be one of your class (`say_hello(item)`,
 named `names.each(say_hello)`), a function of an attribute or a local (`evaluator.process_line(item)`, named
