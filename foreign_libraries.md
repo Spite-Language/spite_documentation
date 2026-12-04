@@ -190,7 +190,7 @@ that answered it, naming the C function: `spite: 'GetProcAddress' answered no fu
 
 `DynamicLibrary(file, functions)` declares, by hand, every function of a library the program calls: a dictionary from
 each Spite name to a `DynamicLibrary.FunctionDeclaration`, written where the library is bound. A call is assembled
-from a declaration and run, as a [`Spite.Call`](reflection.md#a-call-built-before-it-runs) is. It is what the type
+from a declaration and run, as a [`Call`](reflection.md#a-call-built-before-it-runs) is. It is what the type
 form writes under the hood, and what a function the type form cannot describe yet, such as one with a [room](#rooms),
 is declared with.
 
@@ -669,26 +669,34 @@ trampoline, no class, no atomic counts.
 There is no platform layer. The standard library's `common` folder holds what every system shares, and its `windows`,
 `linux` and `mac` folders hold only what differs: each reopens the classes it changes, with a `DynamicLibrary` of its
 own naming the system's real file. The Windows side of `Program` adds what only Windows answers, such as the
-working directory:
+working directory. Its kernel32 functions are described by a `type`, and the ones with a room are declared in a
+dictionary over the same file (one `DynamicLibrary` either way, [one instance per file](#opening-a-library)):
 
 ```gdscript
-type PathRoom {
+type WideRoom {
     text: DynamicLibrary.WideText
 }
 
-var kernel = DynamicLibrary(
+type Kernel32 {
+    sleep: Function<Long, Nothing>
+    command_line: Function<Long>
+    lstrlen: Function<Long, Integer>
+}
+
+var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
+var kernel_declared = DynamicLibrary(
     "kernel32.dll",
     {
         "current_directory": DynamicLibrary.FunctionDeclaration(
             "GetCurrentDirectoryW",
-            [DynamicLibrary.RoomSize("size", Integer), DynamicLibrary.Room("room", PathRoom, 'answer_is_the_size_needed')],
+            [DynamicLibrary.RoomSize("size", Integer), DynamicLibrary.Room("room", WideRoom, 'answer_is_the_size_needed')],
             Integer,
         ),
     },
 )
 
 func working_directory(): String? {
-    var call = DynamicLibrary.Call(kernel.functions["current_directory"])
+    var call = DynamicLibrary.Call(kernel_declared.functions["current_directory"])
     var room = call.call()
     fallback room
     return room.text.to_string()
@@ -772,8 +780,10 @@ library is later written in Spite, the binding is the only thing that changes.
   `db_open_v2`), whatever the library calls them; the C name appears only in the
   [declaration](#declaring-a-foreign-function), which a binding keeps private with a leading `_`.
 - **A status is a Spite enum.** A C function that answers a C enum (or a status code) answers, through the binding,
-  an enum the binding writes in Spite, with Spite names, each value given its C number with `=` (`'busy' = 5`,
-  [values_and_types.md](values_and_types.md#numbering-an-enums-values)). A number the enum does
+  an enum the binding writes in Spite, with Spite names. In a type describing the library the member answers the
+  enum itself, each value given its C number with `=` (`'busy' = 5`,
+  [values_and_types.md](values_and_types.md#numbering-an-enums-values)); a function declared in a `functions`
+  dictionary answers the number, and the binding maps it with an `if` per number ending in a bare `crash`, as below. A number the enum does
   not list crashes at the boundary, so a library that grows a new value is caught where it enters, never carried
   along as a wrong answer.
 - **Absence is a `T?`.** A null handle or a "not found" code becomes `null` through a `fallback` in the binding, never

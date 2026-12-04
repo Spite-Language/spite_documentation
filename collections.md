@@ -253,7 +253,7 @@ and calls each with the value it is told:
 
 | Member | Notes |
 |---|---|
-| `subscribe(function)` | `function` is a `Spite.Function<Value, Nothing>`; subscribing the same function of an equal owner again does nothing |
+| `subscribe(function)` | `function` is a `Function<Value, Nothing>`; subscribing the same function of an equal owner again does nothing |
 | `unsubscribe(function)` | the same function on an equal owner: two function values are `==` when they name one function bound to equal owners ([functions_and_operators.md](functions_and_operators.md#comparing-function-values)); nothing happens when it is not subscribed |
 | `notify(value)` | calls every subscribed function with `value`, in the order they subscribed |
 
@@ -316,7 +316,7 @@ written this way, by hand or generated.
 ### A list tells its changes
 
 A `List<T>` tells an `Observer<ListChange<T>>` of every change, so a reader keeping one row per item updates only the
-row that changed. `subscribe(function)` and `unsubscribe(function)` take a `Spite.Function<ListChange<T>, Nothing>`.
+row that changed. `subscribe(function)` and `unsubscribe(function)` take a `Function<ListChange<T>, Nothing>`.
 A `ListChange<T>` holds `kind`, `index` and `item` (a `T?`):
 
 | `kind` | Told by | `index` and `item` |
@@ -678,7 +678,7 @@ sword 50
 ```
 
 `filter_<member>()` and `sort_by_<member>()` return a new list holding the same elements, each one referenced
-once more and not copied. A `Dictionary` answers every template through its values: `inventory.sum_price()` is
+once more and not copied. A `Dictionary` answers every template but `remove_where_` and `find_index_by_` through its values: `inventory.sum_price()` is
 `inventory.values().sum_price()`.
 
 ```gdscript title=template_mistake/repository.spite
@@ -1045,7 +1045,7 @@ A chain that passes a function of a list or of a library class (`names.filter(is
 
 The templates are ordinary Spite in the standard library's `common/spite/list.spite`, over the list's own buffer on the heap. Each one is a
 template ([metaprogramming.md](metaprogramming.md#member-templates)) whose parameter is
-`member: Spite.AttributeDeclaration`: it names a member of the *element*, because the body reads it on an item, and
+`member: AttributeDeclaration`: it names a member of the *element*, because the body reads it on an item, and
 `item.attributes[member].value` reads it: the field itself, or a call to the zero-argument function. `filter_member` answers `filter_in_stock`,
 `filter_is_popular` and every other `filter_<member>` call:
 
@@ -1079,7 +1079,7 @@ calls, as the program's own code would. A private member (`_name`) of the elemen
 in any build.
 
 A `Dictionary`'s templates are written the same way, in `common/spite/dictionary.spite`: their parameter is
-`member: Spite.AttributeDeclaration`, read on a `$value_type`, and each walks a copy of the values, `var listed = values()`,
+`member: AttributeDeclaration`, read on a `$value_type`, and each walks a copy of the values, `var listed = values()`,
 so `inventory.sum_price()` is `inventory.values().sum_price()` and a member that changes the dictionary while the
 template runs changes nothing the walk sees. There is no `remove_where_` among them, since removing from that copy
 would remove nothing.

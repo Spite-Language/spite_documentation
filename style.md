@@ -174,8 +174,10 @@ errors, each with the fix:
   since the function's name is already a value ([functions_and_operators.md](functions_and_operators.md#functions-are-values)):
   `var stem = file_stem(path)`, not `var file_stem = file_stem(path)`.
 - **Never a class that hides another.** A class named like a class its code can see from a class around it
-  (`Physics.Plugin` beside a root `Plugin`), or like a class of the standard library, is an error naming both
-  ([A class name means one class](classes_and_files.md#a-class-name-means-one-class)).
+  (`Physics.Plugin` beside a root `Plugin`) is an error naming both
+  ([A class name means one class](classes_and_files.md#a-class-name-means-one-class)). One named like a class of
+  the standard library is allowed and is the program's own (`game/color.spite` is `Game.Color`, nearer than the
+  library's `Spite.Color`).
 - **Names say what they do.** The standard library follows the same rule: `append` and `prepend` rather than
   `add`, `upper_case()` rather than `upper()`, `remove_last()` rather than `pop()`.
 
@@ -329,7 +331,7 @@ class's or `String`'s storage, and `Build` and `Environment` settings.
 (`equals(other)`, `sum(other)`, `get_at(index)`), the single parameter of a setter that names a real attribute
 (`set_age(value)`), and every parameter of a template over members, a function with a parameter named by a word of
 its own name and typed `AttributeDeclaration`, `FunctionDeclaration` or `Argument`
-(`save_attribute(attribute: Spite.AttributeDeclaration)`), whose signature is the template's
+(`save_attribute(attribute: AttributeDeclaration)`), whose signature is the template's
 ([metaprogramming.md](metaprogramming.md)). A two-parameter `set_age` follows the
 ordinary rule. A function that replaces another by reopening its class keeps the parameters of the one it replaces
 ([classes_and_files.md](classes_and_files.md#reopening-a-class)), so the `_` is its one fix: the compiler writes it,

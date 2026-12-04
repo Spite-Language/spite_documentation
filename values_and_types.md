@@ -309,7 +309,7 @@ needed`.
 `common/spite/double.spite`, ...), the way `String` is. Their functions are called on a value like any class's,
 and inside one of them `this` is the number itself. Turning a number into text is `to_string()`, written in Spite in
 `common/spite/long.spite` and `common/spite/double.spite`, and it is what a text hole (`"count {count}"`) calls. A program reopens a number
-class the way it reopens any class ([packages.md](packages.md#monkey-patching-mods)), with a file named after it.
+class the way it reopens any class of the library ([packages.md](packages.md#monkey-patching-mods)), with a file named after it in the `spite/` folder beside it.
 How wide a number is comes from its class too: each one reaches its own value through `set_this` and `get_this`, as
 any class reaches an attribute through `set_x` and `get_x`, and `set_this` checks the range it holds
 (`crash value >= _smallest_value and value <= _largest_value`, with `-128` and `127` named in `Tiny`), and the
@@ -572,7 +572,7 @@ a number not a number
 
 `Statistics<Boolean>` is refused while compiling, since `Boolean` has no `greater_than`. An operator on a value read
 as a `type` of your own that requires the operator's function, `left + right` on two values read as
-`type Addable { sum: Spite.Function<Addable, Addable> }`, calls the `sum` of the left side's class, and a right side of another
+`type Addable { sum: Function<Addable, Addable> }`, calls the `sum` of the left side's class, and a right side of another
 class halts with `which is not one`. Through a `type` that does not require the operator's function, the operator
 is an error (`'+' on a value read as 'Labeled' needs the class that fits the type, which is not known while
 compiling`): take the value through a codegen value the type constrains, `generic $value_type: Addable`. `==` and
@@ -716,7 +716,7 @@ method table.
 
 A hole asks the value's own `to_string()`. A value whose class is known only as the program runs, a `T?` of a `type`
 or a value reflection reads (`"{attribute.value}"`), goes through the compiler's `type Printable { to_string:
-Spite.Function<String> }`: every class that reaches the hole must have its own `to_string()`, and a null shows `null`.
+Function<String> }`: every class that reaches the hole must have its own `to_string()`, and a null shows `null`.
 A class without one is refused where it reaches the hole: `'Crate' does not fit type 'Printable': it has no function
 'to_string'`. Match the value against a class or a `type` that has one first.
 
@@ -839,7 +839,7 @@ func AnythingNamed() {
 So a value is always used through what its place says, and the compiler optimises from that: a function taking a
 `type` is copied for each class that reaches it ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)),
 and a list of a `type` keeps each item's class beside it. Where a value is only shown or walked, the `type` names
-that: `type Shown { to_debug: Spite.Function<String> }` takes any object, since every class answers `to_debug()`,
+that: `type Shown { to_debug: Function<String> }` takes any object, since every class answers `to_debug()`,
 and says so. `Class.instances` lists the classes of the program.
 
 The language's own classes name what they hold the same way: nothing is filled by the compiler with types
@@ -860,7 +860,7 @@ A `type` or a `union` with no members says nothing of what it holds, so it is re
 
 `Nothing` is the language's own union that stays empty, declared in the library's root class `Spite`
 (`spite_standard_library/common/spite/spite.spite`), which every class falls back to, and named plainly everywhere, so no value is ever of it. A
-function with no answer answers `Nothing` (`Spite.Function<String, Nothing>`, and its declaration's `.returns` is the
+function with no answer answers `Nothing` (`Function<String, Nothing>`, and its declaration's `.returns` is the
 `Nothing` union), and a value declared `Nothing` is refused:
 
 ```diagnostic
@@ -937,8 +937,8 @@ nothing to check it against) is an error too, even when exactly one enum has tha
 is expected. `value.to_string()` is its name, `var number: Integer = value` its number, and `Part.values` lists the
 values; `var part: Bird.Part? = "tail"` and `var part: Bird.Part? = 7` read one from a name or a number through the
 enum's conversions, below. A reload
-(`--hot-reload`) of a file that declares an enum replaces the enum whole, so a value added to the list is there for the
-program that keeps running. At run time an enum value is a small
+(`--hot-reload`) of a file that declares an enum replaces the enum whole, so a value added last to the list is there for the
+program that keeps running (any other change to its values is refused: start the program again). At run time an enum value is a small
 integer.
 
 Every enum is its own class, and the compiler gives it two **conversions** written the way any class writes one
@@ -1355,16 +1355,16 @@ fits when it has each member the `type` writes, in its form and typed as the `ty
 an attribute; a function member needs a function with as many parameters, each of exactly the type asked, answering the
 type asked, or an attribute holding such a function that cannot be `null`, or a function one of the class's member
 templates makes. A parameter is matched exactly because a caller through the `type` may hand it anything the member
-takes: a `greet(friend: Cat)` does not meet `greet: Spite.Function<Named, String>` though `Cat` fits `Named`, since
-a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Spite.Function<Integer, Integer>`
+takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
+a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`
 either. A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
 `sum(other: Integer)` meets `Number`'s `sum`. Elsewhere the `type`'s own name in a member means the `type`, any value
-that fits it, never only the class being checked: in `type Component { render: Spite.Function<Component?> }`, a `Card` whose `render(): Component?`
+that fits it, never only the class being checked: in `type Component { render: Function<Component?> }`, a `Card` whose `render(): Component?`
 answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, since `Card` and `Leaf` fit
 `Component`. A `type` naming itself is settled: a class already being checked against it counts as fitting.
 
 Number classes fit by the same rule as any class: `Integer` has `to_string`, so it fits a `type` asking only for
-`to_string: Spite.Function<String>`, and `var shown: Textual = 5`, a class whose `amount: Integer` meets a member
+`to_string: Function<String>`, and `var shown: Textual = 5`, a class whose `amount: Integer` meets a member
 `amount: Textual`, and `Integer.satisfies_type(Textual)` all agree. An enum value answers only `to_string`, so it
 fits a `type` that asks for nothing else. A union fits when each of its classes does. A `T?` fits only a `type`
 `null` answers too, `to_string()` and `to_debug()`, unless what is wanted is itself a `?`: a `Component?` takes
@@ -1382,8 +1382,8 @@ $target_type()` in a generic class bound to such a `type` holds a real object, a
 written. A default is never made from `null`: `null` given to a `type`, like to any type without `?`, is a compile
 error ([functions_and_operators.md](functions_and_operators.md#null-only-goes-where-a-t-is-wanted)).
 
-A `type` may require functions as well as attributes, and a member has one form: `render: Spite.Function<Integer, String>`
-takes an `Integer` and answers a `String`, and `finish: Spite.Function<Nothing>` answers nothing. It names the types
+A `type` may require functions as well as attributes, and a member has one form: `render: Function<Integer, String>`
+takes an `Integer` and answers a `String`, and `finish: Function<Nothing>` answers nothing. It names the types
 it takes and returns, never the names of its parameters, because the name a class gives its own parameter does not
 matter to the shape. The compiler rewrites the old `render(Integer): String` to this form with a `fixed:` line.
 
@@ -1441,7 +1441,7 @@ A class with an attribute holding such a function fits as well, and `item.render
 one met it: a `type` does not care. Only an attribute can be assigned, so a program that assigns `item.render = other`
 through the `type` needs every class that fits to hold one, and a class with the function is refused (`this program
 assigns 'render' through the type, and only an attribute holding a function can be assigned`). An attribute that may
-hold nothing, `Spite.Function<Integer, String>?`, meets a member written with the `?`.
+hold nothing, `Function<Integer, String>?`, meets a member written with the `?`.
 
 A `type` can also be the element of a variadic parameter, `...items: List<Renderable>`, so a call takes any number
 of values of any classes that fit ([functions_and_operators.md](functions_and_operators.md#variadic-arguments)).

@@ -54,6 +54,8 @@ Leave the loop only when you need to:
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)),
   before you call the work done.
+- A `--hot-reload` or `--repl` build proves only locals present, never attributes (a running object may hold a
+  `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
@@ -137,7 +139,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `repo/spite/environment.spite`), which the entry loads with `load "../spite"`; a `game/spite/` inside the program
   and a root `environment.spite` or `build.spite` are moved to `../spite/` with a `fixed:` line, and the `load` added
   (refused when `../spite/` already holds that name, or when the program's folder is its repository's top: then move
-  the source down, `repo/game/game/` beside `repo/game/spite/`). Every loaded folder is a root class
+  the source down, `repo/game/game/` beside `repo/game/spite/`); a file in `spite/` that names no library class is refused, and
+  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable`, `Prompt`, `PromptPath` and `Settings`
+  are never named or reopened. Every loaded folder is a root class
   named after it (`kal/physics.spite` is `Kal.Physics`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
   named like it, `framework/framework/ui/text_field.spite`, is `Framework.Ui.TextField`, its reflected name too); the library's folders make none
@@ -171,7 +175,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
-  `describe(attribute: Spite.AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
+  `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
   `FunctionDeclaration` (`run_phase_each(phase: ...)` walks the `<phase>_each` functions its name says, called as
   `system.phase_each(...)`, which the copy for `update_each` fills to `update_each`, refused if the class also has a
@@ -194,7 +198,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
   lacks is a compile error), a declaration kept in a `var`, or a walk: `held.attributes.each(set_integers)` with
-  `set_integers(attribute: Spite.Attribute<Integer>)` reaches only the `Integer` attributes (a class, a union or a
+  `set_integers(attribute: Attribute<Integer>)` reaches only the `Integer` attributes (a class, a union or a
   `type` such as `Console.Printable` names which; a nullable attribute needs a nullable one; a walk nothing fits is an
   error), and a function reading every attribute whatever it holds takes `AttributeDeclaration`. A bare
   `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
@@ -278,8 +282,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its
   written children go (nothing declared, no `set_children`): they are made right there, so their `parent` is the
   brace's tag and `closest(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
-  and a loop counter or other block local they read is kept per tag (its type read from its declaration). See the
-  markup section of [reference.md](reference.md).
+  and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live piece
+  only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
+  refused (write in a handler). See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/Spite-Language/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
   blank lines: name the part and call it.
@@ -301,7 +306,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   elsewhere too links them, or a function that calls itself links the pair the other way one attribute deeper, the
   pair is freed by that count instead. A function that calls itself one attribute deeper each call (`pair_down(link.next, second)`) links a pair
   like any other function. An attribute whose default names its own function (`var act:
-  Spite.Function<Nothing> = rest`) is freed with its object when it is only called, narrowed or set to `null`;
+  Function<Nothing> = rest`) is freed with its object when it is only called, narrowed or set to `null`;
   `copy()` binds the copy's value to the copy. Freeing takes no stack per level: a structure a million levels deep
   frees wherever its depth is (first child, `left`, last link), so build it the way that reads best.
 - Singletons are bound once beside the attributes (`var console = Console()`), never called inline.
@@ -309,7 +314,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   error stream). Color a piece with `Console.Styled(value, look)`: on a terminal only, so output and tests stay plain.
 - An attribute the constructor fills on every path has no default (`var pet: Pet`), written below the attributes
   with one; nothing may read it before the constructor gives it (no earlier line, called function, `this` or
-  default; a default only naming a function, `var act: Spite.Function<Nothing> = rest`, reads nothing until
+  default; a default only naming a function, `var act: Function<Nothing> = rest`, reads nothing until
   something calls `act`); every other attribute has a real default, never `var pet: Pet = null` (`null` only goes where a `T?` is
   wanted).
 - Files the program carries in its executable are preloaded, never read beside it at run time: `preload "assets"`
@@ -325,11 +330,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   union of classes, a `type` of what the value is used through, or a `$name`. `Anything` is not part of Spite and
   writing it is an error naming the place (`'Anything' is not a type: say what the parameter 'held' holds, ...`); a
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
-  you use: every class answers `to_debug()`, so `type Shown { to_debug: Spite.Function<String> }` takes any object,
+  you use: every class answers `to_debug()`, so `type Shown { to_debug: Function<String> }` takes any object,
   numbers too, and a component is a `Component`. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or `to_string()` on a value of a `type` needs each class reaching it to have its own (`'Crate' does not fit type
-  'Printable': it has no function 'to_string'`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Spite.Attribute<...>`
+  'Printable': it has no function 'to_string'`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Attribute<...>`
   everywhere, in a walk or a template too: read and write the field through `.value`
   (`copy.attributes[attribute].value = price.attributes[attribute].value`); any other declaration as the key, in a
   walk too, must be of troll's own class and kept in a `var` given once, and `troll.attributes[health].value` read
@@ -388,7 +393,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - The compiler fixes what has one fix, and prints `fixed:` for each: declarations out of order, a local or parameter
   with one right spelling, a file or folder of the program with one right spelling (renamed on the disk with every
   `load` naming it: `ToolHelper.spite` becomes `tool_helper.spite`), a keyword one letter off, `import "folder"` or `require "folder"` on its own line inside a function (becomes `load "folder"`), a local or attribute that does nothing and is never read, a
-  `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
+  `load` nothing names, a `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
   Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`. A choice stays
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a

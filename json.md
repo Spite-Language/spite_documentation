@@ -387,7 +387,7 @@ from the new source, since nothing in the bytes says which class they are or wha
   one buffer and a program frames them however its transport needs.
 - **Little-endian everywhere.** It is the order of every machine Spite compiles for (x86-64, ARM64 and
   WebAssembly), so a number is one store and one load with no swapping. The format is little-endian whatever
-  orders the rest of the buffer holds, and a writer or reader never moves the buffer's `position`; a big-endian target
+  orders the rest of the buffer holds (a `Buffer` has no reading position for it to move); a big-endian target
   would swap each number's bytes, and the format would not change.
 - **Reading never trusts a count.** A text length or an element count larger than the bytes left fails the read
   before anything is allocated, so a corrupt or hostile buffer cannot make a reader allocate gigabytes.
