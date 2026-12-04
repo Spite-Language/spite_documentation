@@ -637,6 +637,7 @@ serializer or a column built from a walk is never silently incomplete; naming `_
 | `.generics` | a `Dictionary<String, Spite.Class>`: the class each `generic` line was given, keyed by its name without the `$`, in `generic`-line order; empty for a class that is not generic | `numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer` |
 | `.source_files` | a `List<File>`: every file that declares or reopens the class, in load order | `Monster.source_files.first()` |
 | `.source_directories` | a `List<Directory>`: every folder that makes the class, in load order; empty for a file's class | `Shop.source_directories.first()` |
+| `.call_declarations` | a `List<Spite.CallDeclaration>`: every construction of the class the source writes, with its arguments as written and its place ([below](#the-calls-written-in-the-source)) | `Framework.Psd.call_declarations.count()` |
 | `shares_same_generic_template(other)` | whether both classes are copies of one generic class, whatever classes each was given; `false` when either is not a copy of a generic class ([below](#whether-two-classes-are-copies-of-one-generic-class)) | `Custom<Glow>.shares_same_generic_template(Custom<Bloom>)` is `true` |
 | `satisfies_type(...)` | whether it can stand in for a type, decided while compiling, or for a named value's class from the classes listed while compiling ([below](#whether-a-class-satisfies-a-type)); a class is never compared with a type, so `$item_type == Named` is written `$item_type.satisfies_type(Named)` | `Integer.satisfies_type(Number)` is `true` |
 
@@ -1252,6 +1253,84 @@ called by: update_each
 
 Like every reflection it is answered while compiling where it can be, and a program carries the relation only when
 some code reads `.calls` or `.called_by` while running; a program that never asks has none of it in its executable.
+
+### The calls written in the source
+
+A class's `.call_declarations` answers every construction of it the program's source writes, a
+`List<Spite.CallDeclaration>`: one entry per place, not per run, so a construction inside a loop is one entry and one
+that runs a thousand times is still one. It is what the code *says* it may make, which is what a tool that cooks
+assets ahead of time needs: every path a program names for a `Psd`, before the program runs. A `CallDeclaration` is a
+call as written, apart from a `Spite.Call`, which is a call about to run, the way a `FunctionDeclaration` is apart from
+a `Function`.
+
+| Member | Answers | Example |
+|---|---|---|
+| `.name` | the function the call names: a construction names its class's constructor | `Psd` |
+| `.arguments` | a `List<Spite.CallDeclaration.Argument>`, one for each argument written, in order | `call.arguments.first()` |
+| `.source_file` | the `File` the call is written in | `call.source_file.file_name` is `level.spite` |
+| `.line` | the line it is written on, 1 for the first | `call.line` |
+
+| `Argument` member | Answers | Example |
+|---|---|---|
+| `.is_computed` | the argument is worked out while running: anything but a literal | `"levels/{number}.psd"` is computed |
+| `.value` | the literal as text: a text's content, a number as written (`-3` too), `true`, `false`, `null` or an enum value's name; reading it of a computed argument halts | `"ui/close.psd"` answers `ui/close.psd` |
+| `.class` | the class of the value passed, after it fits the parameter | `String` |
+| `.name`, `.index` | the parameter it fills, and its place, 0 for the first | `starting_path`, `0` |
+
+```gdscript title=written_calls/framework/psd.spite
+var path: String
+
+func Psd(starting_path: String) {
+    path = starting_path
+}
+```
+```gdscript title=written_calls/screens/title.spite
+var background = Framework.Psd("ui/title.psd")
+var close = Framework.Psd("ui/close.psd")
+```
+```gdscript title=written_calls/screens/level.spite
+var number: Integer
+var map: Framework.Psd
+
+func Level(starting_number: Integer) {
+    number = starting_number
+    map = Framework.Psd("levels/{number}.psd")
+}
+```
+```gdscript title=written_calls/written_calls.spite entry
+var console = Console()
+
+func WrittenCalls() {
+    var title = Screens.Title()
+    var level = Screens.Level(3)
+    Framework.Psd.call_declarations.each(cook)
+    console.print("loaded", title.background.path, title.close.path, level.map.path)
+}
+
+func cook(call: CallDeclaration) {
+    var path = call.arguments.first()
+    crash path
+    if path.is_computed {
+        console.print("computed path in", call.source_file.file_name, "line", call.line)
+    } else {
+        console.print("cook", path.value)
+    }
+}
+```
+```output
+computed path in level.spite line 6
+cook ui/title.psd
+cook ui/close.psd
+loaded ui/title.psd ui/close.psd levels/3.psd
+```
+
+The list holds the constructions written by name (`Framework.Psd(...)`, `Psd(...)`) in the program's and its
+packages' own files, never the standard library's or what the compiler writes, in the functions the program builds:
+a construction in a function nothing calls is never built, so it is not there. They come in order of their files'
+paths, then of their lines. A construction a typed copy repeats is listed once, as written.
+
+Like every reflection it is answered while compiling, and a program carries the list only when some code reads
+`.call_declarations`; a program that never asks has none of it in its executable.
 
 ## Members are lists
 

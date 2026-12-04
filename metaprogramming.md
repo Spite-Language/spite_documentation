@@ -83,6 +83,7 @@ declaration order, and every other list a reflection object has is an ordinary `
 | an enum's values, in order | `Phase.values` |
 | every folder named `part`, anywhere | `Class.instances.filter(holds_parts)`, then `folder.nested_classes` |
 | every class of the program | `Class.instances`, folders' classes included |
+| every construction of a class the source writes | `Framework.Psd.call_declarations.each(cook)`, with `cook(call: Spite.CallDeclaration)`: each argument's `.value` as written, unless it `.is_computed` ([reflection.md](reflection.md#the-calls-written-in-the-source)) |
 
 A name is selected, never built from text: `[]` takes a name written in the code, and anything else is a filter
 over the names that exist. Each of these is a constant while compiling, so a walk is unrolled and the function it
@@ -1267,7 +1268,9 @@ at compile time:
   and each function a walk calls is compiled once per member. No list of attributes, functions, classes or enum
   values exists at run time, and a program that walks nothing carries nothing.
 - **Reflection at run time** is built only where it is read, for the classes such a read can reach
-  ([reflection.md](reflection.md#known-only-at-run-time)), and a generic class such as
+  ([reflection.md](reflection.md#known-only-at-run-time)): a class's `.call_declarations`, the constructions its
+  source writes, are in a program only when something reads them
+  ([reflection.md](reflection.md#the-calls-written-in-the-source)), and a generic class such as
   [`JsonWriter` and the rest of json.md](json.md) exists only for the types a program uses it with.
 - A **generic class** exists only for the values a program gives it, and each of its functions is compiled for one
   set of values only when surviving code calls it; a [constraint](#constraining-what-a-generic-accepts) is checked
