@@ -103,7 +103,10 @@ a folder named like that root, `mods/game/monster.spite` for `Game.Monster` and 
 `Package.Monster`, or by being a folder named like that root (`load "patches/package"` after `load "package"`: any
 number of loaded folders named alike are one root): put a replacement in a folder loaded after the one it replaces,
 since the last load wins, with no error, also between two versions of one package (a member it does not declare
-stays; one file still declares each name once, `'Physics3D.World' declares 'describe' twice: ...`). A folder matches in
+stays; a replaced function still keeps its signature and an attribute its type, between versions too; one file still
+declares each name once, `'Physics3D.World' declares 'describe' twice: ...`). Load order is the order the `load` lines
+are met: the program's own folders first, then its `load`s top to bottom, each loaded folder's own `load`s right
+after it, the standard library always before all of them. A folder matches in
 either order (a patch loaded first still reopens the package's class and loses where both declare a name), a loaded
 folder named like the program reopens its classes, the entry class too, and `load "x/spite"` is refused (load `x`,
 whose `spite/` reopens the library). Two `load`s of folders one inside the other are an error
@@ -1188,7 +1191,9 @@ of the standard library or of a repository pinned to a commit is never rewritten
   and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
   it, and Gun.aim reads node.closest(Camera)`; it stays `Kind?` when the class or one above it is made by code,
   placed or removed by hand, placed by a live block, or the lookup is read while the object (or one it is placed under)
-  is made, through any function its making reaches (another object's, a function value). A proven
+  is made, through any function its making reaches (another object's, a function value); a proof that turned out
+  wrong halts at the read, `spite: 'node.closest(Camera)' was proven present by where its class is placed, but it
+  found nothing there: ...`, never a read through `null`. A proven
   `closest(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
   walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
   that still walks and why. A file declaring

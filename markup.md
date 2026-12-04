@@ -713,6 +713,13 @@ The answer stays a `Kind?`, narrowed like any other, where a placement is known 
   its tag places it. The same function called once the tag has placed the object, from the program's constructor
   after the tags, is proven.
 
+A proven lookup is still tested where it is read (a folded one at each parent step), so a proof that turned out
+wrong is never a read through `null`: the program stops naming the lookup,
+
+```
+spite: 'node.closest(Camera)' was proven present by where its class is placed, but it found nothing there: the object was read before its tag placed it, at <file>:<line> in <function>
+```
+
 A proven `closest(Kind)` whose `Kind` is the same number of parents up from every place the class is put, through a
 wrapper's brace too, reads that many parents instead of walking: above, `Gun` reads its parent for its
 `Camera` ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)).
