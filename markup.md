@@ -466,22 +466,27 @@ children `_live_passed_panel_6`, handed by `_live_hand_<n>()`. So a crash report
 
 ## A tree the language keeps
 
-A class joins a tree by declaring `var node = Node()`. Nothing else has a `node`: a class that does not declare
-it keeps `parent` and `children` as above. In a class that declares it, every tag is placed through `node`, so the
-classes its tags name declare `node` too (one that does not is the ordinary error, `... has no attribute or function
-'node'`, at the tag's line):
+A class joins a tree by declaring `var node = Node(this)`: the node is handed the object that holds it. `Node` is
+generic in the type every object of its tree is, and a program writes none: the compiler gives every `Node(this)`
+written without one the same type, `Spite.Tree.Placed` (`type Placed { node: Spite.Node<Placed> }`, which every class
+declaring such a node fits), so any of them can be placed under any other. A library that builds its own tree names
+its type, `Node<Slop.Component>(this)`, and its classes are a tree of that type. The language only asks that a class
+whose tags are placed in a tree has a `node`. Nothing else has a `node`: a class that does not declare it
+keeps `parent` and `children` as above, and a `Node` of the program's own is not this one. In a class that declares
+it, every tag is placed through `node`, so the classes its tags name declare `node` too (one that does not is the
+ordinary error, `... has no attribute or function 'node'`, at the tag's line):
 
 - a top-level tag of the constructor is placed under the component, `node.append(child)`, in the order written, and
   a tag inside another tag under that tag's object, `holder.node.append(child)`, once the child is whole; nothing is
   passed through `children`;
 - a live block's tags are put in with `holder.node.insert(child, at)`, and each run takes the last run's tags out with
-  `child.node.remove()`;
-- the object is linked to its `node` when it is made, so `node` answers the object itself.
+  `child.node.remove()`.
 
 `Node` is a class of the standard library written in plain Spite, and these are ordinary calls: the same tree
 can be built by hand, for a test or a layout box, with `append`, `insert` and `remove`. Every lookup answers the objects
-themselves, never their nodes, so `===` compares one identity, and a lookup that takes a class answers that class
-([A class compared is proven](reflection.md#a-class-compared-is-proven),
+themselves, never their nodes, so `===` compares one identity. A lookup takes a class or a `type` (its parameter is the
+union `Node.Wanted` of `Class` and `Type`), is compiled for the one written at the call, and answers it
+([A class or a type in one parameter](reflection.md#a-class-or-a-type-in-one-parameter),
 [A list of the class compared](reflection.md#a-list-of-the-class-compared)):
 
 | Member | Answers |
@@ -502,12 +507,11 @@ themselves, never their nodes, so `===` compares one identity, and a lookup that
 | `inside_tree` | whether it has a parent or children |
 | `append(child)`, `insert(child, index)`, `remove()` | write the tree by hand, as tags do; a child placed elsewhere is moved |
 
-Placing an object under itself or under one below it halts. The object a lookup answers is typed by
-`Node.Placed` (`type Placed { node: Node }`) when no class was asked for, so it is narrowed like any
-value typed by a `type`.
+Placing an object under itself or under one below it halts. What a member answers when no class or type was asked
+for is the tree's type, `Spite.Tree.Placed` for a program's tree, narrowed like any value typed by a `type`.
 
 ```gdscript title=tree_by_node/tree_by_node.spite entry
-var node = Node()
+var node = Node(this)
 
 func TreeByNode() {
     <Camera>
@@ -520,11 +524,11 @@ func TreeByNode() {
 }
 ```
 ```gdscript title=tree_by_node/camera.spite
-var node = Node()
+var node = Node(this)
 var zoom = 2
 ```
 ```gdscript title=tree_by_node/gun.spite
-var node = Node()
+var node = Node(this)
 var console = Console()
 
 func aim() {
@@ -540,28 +544,23 @@ zoom 2
 
 ```gdscript
 func TreeByNode() {
-    node._held_by(this)
-    var camera_4 = Camera()
-    var gun_5 = Gun()
-    camera_4.node.append(gun_5)
-    node.append(camera_4)
+    var camera_8 = Camera()
+    var gun_9 = Gun()
+    camera_8.node.append(gun_9)
+    node.append(camera_8)
     ...
 }
 ```
 
-where `_held_by` is the link to the object, which only the compiler writes. A file that declares `node` is read
-like one that holds tags: fixes found after building are told as errors in it, not written.
-
 ### Children made where the brace is
 
-A class that declares `set_children` places what is written inside its tag itself, and in a tree those children
-are made where it places them, not where they are written. The tag hands `set_children` a
-`Function<List<Node.Placed>>` that makes them, and a brace holding such a function, `{_passed}`, calls it and places
-each object it answers right there, as a `{list}` would be placed. So a child is made, joins the tree and gets its own
-children at the brace, and its `parent` is the object of the tag holding the brace:
+A component places what is written inside its tag where it writes `{children}`, and in a tree those children are made
+there, not where they are written: each is made, joins the tree and gets its own children at the brace, so its
+`parent` is the object of the tag holding the brace. `children` is not declared anywhere; the compiler writes what
+receives them.
 
 ```gdscript title=passed_where_placed/passed_where_placed.spite entry
-var node = Node()
+var node = Node(this)
 var glow = 1
 
 func PassedWherePlaced() {
@@ -581,25 +580,20 @@ func report() {
 }
 ```
 ```gdscript title=passed_where_placed/orbit.spite
-var node = Node()
-var _passed: Function<List<Node.Placed>>? = null
+var node = Node(this)
 
 func Orbit() {
     <Camera>
-        {_passed}
+        {children}
     </Camera>
-}
-
-func set_children(passed: Function<List<Node.Placed>>) {
-    _passed = passed
 }
 ```
 ```gdscript title=passed_where_placed/camera.spite
-var node = Node()
+var node = Node(this)
 var zoom = 2
 ```
 ```gdscript title=passed_where_placed/bloom.spite
-var node = Node()
+var node = Node(this)
 var intensity = 0
 var console = Console()
 
@@ -613,31 +607,94 @@ intensity 1 zoom 2
 intensity 3 zoom 2
 ```
 
-- **What the tag hands.** `<Orbit>` is built as `orbit_5.children = _children_of_orbit_5`, where
-  `_children_of_orbit_5()` is a function of the component that writes the tag: it makes the children as they are
-  written, gathers the top-level ones in a `List<Spite.Node.Placed>` and answers it. Props keep the writer's scope:
-  `intensity={glow}` reads the writer's `glow`, and runs again on the object made last when `glow` is written,
-  wherever it was made. A local of the constructor the children read is given again inside the function, as a live
-  piece gives it; one given inside a block (a loop's counter, a local declared in an `if`) cannot be, and is refused
-  at the tag: `the children of '<Orbit>' are made where its brace places them, and they read 'index', a local given
-  inside a block, which cannot be given again there: keep it in an attribute of 'Game'`.
+- **What the compiler writes.** In a class that keeps a node and writes `{children}` (and declares nothing named
+  `children`), the brace reads `_children_passed`, a `Function<Orbit, Spite.Tree.Placed, Spite.Tree.Placed?, List<Spite.Tree.Placed>>?` the compiler adds with the
+  setter `set_children` that writes it. The tag `<Orbit>` is built as `orbit_9.children = _children_of_orbit_9`,
+  where `_children_of_orbit_9(given_to: Orbit, placed_under, placed_before)` is a function of the component that
+  writes the tag: it makes the
+  children as they are written, gathers the top-level ones in a list of the tree's type and answers it, and the brace calls it
+  with its own object, the object it places them under and the one they follow. Props keep the writer's scope: `intensity={glow}` reads the writer's `glow`, and runs again
+  when `glow` is written, on every object made from that tag, by every brace, until its brace drops it. A local of
+  the constructor the children read is given again inside the function, as a live piece gives it.
 - **What the brace does.** A brace whose value is a function value (an attribute, parameter or local declared
   `Function<...>`) calls it and places each object it answers in its place, under the brace's tag, entry by entry.
   When it is declared `?`, it does so only while it holds one.
 - **The brace decides how many.** A brace never reached makes nothing; one in a live `if` or `while` makes them each
   time the block places its tags and drops them with it; two braces make two sets, as two tags written there would.
-  `_passed` is written after the wrapper's constructor ran, so the brace runs again then, as any brace reading an
-  attribute does.
-- **A block among them.** An `if`, `while`, `switch` or brace written among the passed children at their top level is
-  run by the function, and when what it reads is written the tag is handed the function again, so every brace makes
-  the whole set again.
-- **A class with no `set_children`** takes the children written inside its tag directly under itself, as above.
-- **Placement is proven through the brace.** `{_passed}` inside `<Camera>` places every child passed to an `Orbit`
+  The children are handed over after the wrapper's constructor ran, so the brace runs again then, as any brace
+  reading an attribute does.
+- **A block among them.** An `if`, `while` or `switch` written among the passed children at their top level is
+  run by the function, and when what it reads is written it runs again in its place in every set made so far: its
+  last run's objects leave the tree and the new ones go where they stood, between the children written before and
+  after it, while the other children of the set keep their objects and their state. The compiler keeps, for each
+  set, the wrapper it was made for, the object it is placed under and the objects it holds; a set whose brace
+  dropped it is forgotten on the next run. A live brace among them, `{rows()}`, is run the same way: when what it
+  reads is written, the objects it answered last leave each set and the new ones take their place, and the rest of
+  the set keeps its objects. A set in which the block made nothing is found from the object its brace placed it
+  after; when that object leaves the tree (another live block in the wrapper dropped it), the set is forgotten and
+  the block's next objects are not placed.
+- **A live block inside a passed tag** (`<Shelf>` with an `if` among its children, inside `<Orbit>`) runs again for
+  every `Shelf` made from that tag, by every brace, each with its own place among its own children.
+- **A class that writes no `{children}`** takes the children written inside its tag directly under itself, as above.
+- **Placement is proven through the brace.** `{children}` inside `<Camera>` places every child passed to an `Orbit`
   under a `Camera`, so `node.closest(Camera)` in `Bloom` is a `Camera` ([below](#placement-is-proven-while-compiling)),
   and an `Orbit` whose brace has no `Camera` above it is the usual error at the tag that places it. A brace inside
   another wrapper's tag passes them on, and the proof follows them there. It stays a `Camera?` when the brace is
   inside a live block, or when the children are made again because the tag stands in a live block or a block among
   them reads what is written.
+
+### A local given inside a block is kept for the children
+
+A passed child may read a local given inside a block, a loop's counter or a local declared in an `if` or `while`:
+its value is kept when the tag runs, for the object that tag made, and the function that makes the children reads it
+back when a brace of that object calls it. So each `Orbit` below gets the `index` it was written with, however late
+or however often its brace makes its children:
+
+```gdscript title=kept_for_the_children/kept_for_the_children.spite entry
+var node = Node(this)
+var console = Console()
+
+func KeptForTheChildren() {
+    var index = 0
+    while index < 2 {
+        <Orbit>
+            <Note number={index} />
+        </Orbit>
+        index = index + 1
+    }
+    var notes = node.find(Note)
+    var first = notes[0]
+    var last = notes[1]
+    crash first and last
+    console.print(first.number, last.number)
+}
+```
+```gdscript title=kept_for_the_children/orbit.spite
+var node = Node(this)
+
+func Orbit() {
+    <Camera>
+        {children}
+    </Camera>
+}
+```
+```gdscript title=kept_for_the_children/camera.spite
+var node = Node(this)
+```
+```gdscript title=kept_for_the_children/note.spite
+var node = Node(this)
+var number = 0
+```
+```output
+0 1
+```
+
+The values are kept in lists of the writer, one per local (`_given_orbit_11_index`), beside the objects they were
+kept for (`_given_orbit_11`); an entry whose object has left the tree goes the next time the tag runs. The local's
+type is read from its declaration, so one whose value says nothing of its type (`var item = items[index]`) needs it
+written (`var item: Item = items[index]`), or it is refused at the tag: `the children of '<Orbit>' are made where its
+brace places them, and they read 'item', a local given inside a block, which is kept for them only when its
+declaration says its type: write it, as 'var item: Item = ...', or keep it in an attribute of 'Game'`.
 
 ### A lookup read by a live piece runs again
 
@@ -659,7 +716,7 @@ func LiveLookup() {
 }
 ```
 ```gdscript title=live_lookup/shelf.spite
-var node = Node()
+var node = Node(this)
 var console = Console()
 
 func Shelf() {
@@ -676,10 +733,10 @@ func report() {
 }
 ```
 ```gdscript title=live_lookup/lamp.spite
-var node = Node()
+var node = Node(this)
 ```
 ```gdscript title=live_lookup/label.spite
-var node = Node()
+var node = Node(this)
 var count = 0
 ```
 ```output
@@ -748,6 +805,6 @@ those found after building, which it tells as errors instead.
 '{is_open}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children={list}'
 a tag stands only after 'return' or 'var name =', which it is built before: build it into a local there and pass the local
 '<Note>' stands on its own line in 'show', and only a constructor that takes no arguments attaches a tag written there: write it in 'Inventory()', or after 'return' or 'var name ='
-the children of '<Orbit>' are made where its brace places them, and they read 'index', a local given inside a block, which cannot be given again there: keep it in an attribute of 'Game'
+the children of '<Orbit>' are made where its brace places them, and they read 'item', a local given inside a block, which is kept for them only when its declaration says its type: write it, as 'var item: Item = ...', or keep it in an attribute of 'Game'
 '<View>' holds the statement 'if shown \{' among its children, and only a tag a constructor that takes no arguments assembles holds statements: build its children in a local list and hand it as 'children=\{list}'
 ```

@@ -1186,16 +1186,19 @@ stays in the package with no error, since another program loading it may need it
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-constructor-assembles-its-tags)
-- A class joins a tree the language keeps by declaring `var node = Node()` (a library class in plain Spite;
-  nothing gets `node` without declaring it). In a class that declares it every tag is placed through `node`, and the
+- A class joins a tree the language keeps by declaring `var node = Node(this)` (a generic library class in
+  plain Spite, handed its object; a program writes no tree type: every `Node(this)` written without one is a
+  `Node<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
+  its own, `Node<Slop.Component>(this)`; nothing gets `node` without
+  declaring it, and a program's own `Node` is not it). In a class that declares it every tag is placed through `node`, and the
   tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
   (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
-  takes the last run's out with `child.node.remove()`; the object is linked to its node when made (`node._held_by(this)`,
-  compiler-written only). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
+  takes the last run's out with `child.node.remove()`. Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
   `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
-  answer `Node.Placed` values (`type Placed { node: Node }`); `closest(Kind)` (from the parent up),
-  `find_first(Kind)` answer `Kind?`, and `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree
-  order, for a class written at the call (a class known only while running cannot make the list: error). Build a
+  answer the tree's type; `closest(Kind)` (from the parent up), `find_first(Kind)` answer `Kind?`, and
+  `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree order, for a class or a `type` written at
+  the call (they take `Node.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
+  other branch left out; a class known only while running cannot make the list: error). Build a
   tree by hand with `append(child)`, `insert(child, index)`, `remove()`; a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
   the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven"),
@@ -1205,19 +1208,22 @@ stays in the package with no error, since another program loading it may need it
   is made, through any function its making reaches (another object's, a function value). A proven
   `closest(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
   walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
-  that still walks and why. A file declaring
-  `node` gets no fix found after building (told as an error), like a file holding tags.
-- In such a tree a tag whose class declares `set_children` does not make its children: it hands `set_children` a
-  function of the writing component that makes them (`orbit_5.children = _children_of_orbit_5`, answering a
-  `List<Spite.Node.Placed>`). The wrapper keeps it (`var _passed: Function<List<Node.Placed>>? = null`,
-  `func set_children(passed: Function<List<Node.Placed>>) { _passed = passed }`) and a brace holding a function value,
-  `{_passed}`, calls it and places each object it answers there (only while it holds one, for a `?`), so the children
-  are made at the brace and their `parent` is the brace's tag. Props keep the writer's scope and re-run on the object
-  made last; a constructor local they read is given again in the function. A brace never reached makes nothing, one in
-  a live `if`/`while` makes and drops them with it, two braces make two sets; a live block or brace at the top of the
-  passed children hands the function again, so every brace makes the set again. A class with no `set_children` holds
-  its children itself. `{_passed}` inside `<Camera>` proves `closest(Camera)` for every child passed there (not from a
-  brace in a live block, nor when the tag hands them again).
+  that still walks and why.
+- In such a tree a wrapper writes `{children}` where the children written inside its tag go; `children` is declared
+  nowhere and no `set_children` is written. The compiler adds `_children_passed` (a `Function<Wrapper, Spite.Tree.Placed, Spite.Tree.Placed?, List<Spite.Tree.Placed>>?`)
+  and its setter, and the tag does not make its children: it hands a function of the writing component that makes
+  them (`orbit_9.children = _children_of_orbit_9`), and the brace calls it with its own object and places each object
+  it answers there, so the children are made at the brace and their `parent` is the brace's tag. Props keep the
+  writer's scope and re-run on every object made from the tag, by every brace (until its brace drops it); a
+  constructor local they read is given again in the function, and a local given inside a block (a loop's counter) is
+  kept per tag in lists of the writer (`_given_orbit_11_index`), its type read from its declaration (write it when the
+  value does not say it, or the tag is refused). A brace never reached makes nothing, one in a live `if`/`while` makes
+  and drops them with it, two braces make two sets; a live `if`/`while`/`switch` at the top of the passed children
+  runs again in its place in every set (the rest of each set keeps its objects), so does a live brace there
+  (`{rows()}`), and a live block inside a passed tag runs for every object made from that tag. A set in which such a
+  block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
+  `{children}` inside `<Camera>` proves `closest(Camera)` for every child passed there (not from a brace in a live
+  block, nor when the tag hands them again).
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#children-made-where-the-brace-is)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-tree-the-language-keeps)
 - `name="text"` (a text literal, with its conversions), `name='value'` (an enum value), `name={expression}`, and a bare

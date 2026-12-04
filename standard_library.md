@@ -59,7 +59,7 @@ code when a reload or a REPL line first reaches it.
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
-| `Node` | a place in a tree of objects a class joins by declaring `var node = Node()`: the tags place it, and lookups by class find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
+| `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the compiler's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
 | `Class`, `Function`, ... | reflection | [reflection.md](reflection.md) |
 
 The other files of the library are the machinery these are built from, such as the time-zone readers. They are ordinary classes a program can read and the REPL can inspect, which a program
