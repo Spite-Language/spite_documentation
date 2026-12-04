@@ -246,6 +246,8 @@ holds another object than last time, leaves the old one's list and joins the new
 object it shows. A chain is followed link by link (`item.owner.name` watches `item` for `owner` and the owner for
 `name`), and so is a list entry (`items[0].name`). A function called on the object (`item.describe()`) counts as
 reading every attribute of its class.
+This holds wherever the component's file is read: when it is read late (a class only a test class makes) and the
+object's class was already resolved, the compiler resolves that class again with its new members.
 
 ### A list a brace reads
 

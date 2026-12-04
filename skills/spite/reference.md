@@ -1164,7 +1164,8 @@ stays in the package with no error, since another program loading it may need it
   setter of each attribute of the component it reads (written where the class has none); a local it reads joins it
   with every top-level line that gave it a value before the tag. It also follows another object's attributes
   (`{item.name}`, `{item.owner.title}`: only the program's classes some piece reads get a hidden `Observer<String>`
-  their setters tell, and the piece moves its subscription when `item` holds another object), a `List` or
+  their setters tell, and the piece moves its subscription when `item` holds another object; so too in a file read
+  late, a class only `Test(Tests)` makes, whose object's class was resolved first), a `List` or
   `Dictionary` through `subscribe` (`{items.count()}`), and what a function of the class it calls reads (a computed
   attribute read by name, `shown_color` with `get_shown_color()` and no attribute, is a call of its getter). An
   attribute with no written type whose default is a list literal or a making is typed as if written (`var order =
