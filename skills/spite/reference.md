@@ -1360,14 +1360,14 @@ or a missing brace) (`crash` it when bad text is a bug), for any class, list, di
 rename attributes to match foreign JSON, and is `null` on a value of the wrong kind (`3.7` for an `Integer`
 too); an enum reads back only as one of its values' names. A read class needs a constructor without parameters
 (the reader fills it) or a conversion such as `func Version(from: String): Version?` (the reader converts what it
-reads); `BinaryReader` needs the constructor. A key that is not an attribute's name goes in the serializer's
+reads, from whatever the conversion takes, text or a number; with several conversions, the first one declared); `BinaryReader` needs the constructor. A key that is not an attribute's name goes in the serializer's
 `keys`, a map keyed by the attribute: a literal
 (`writer.keys = {Order.attributes["buy_price"]: "price"}`) is folded into the code, a map made at run time (in a
 loop, from a function) is copied when set and turned into a table by the compiler, and a map that is mixed,
 changed, held or passed on is read as the program runs (never an error); a run-time map keying anything but a public attribute holding a value halts. Writing a `Float` or `Double` that is infinity or not-a-number
 to JSON crashes showing the value and the attribute (`shown=inf	path=Order.price`): check the number first
 if `null` is wanted. **Between Spite programs, and for files a Spite program reads back, use bytes instead**:
-`BinaryWriter<T>()` with `write(value): Buffer` and
+`BinaryWriter<T>()` with `write(value): Buffer` (a `T`, never a `T?`: narrow first) and
 `BinaryReader<T>()` with `read(bytes): T?`, `null` on bytes that are not exactly one `T`; many values are one
 value, a `List<T>` or a class holding them; both are made once and reused;
 a quarter of JSON's size and more than ten times faster, with no keys, so both ends must be built from the same
@@ -1390,7 +1390,7 @@ calendar time, added to a `Date` or a `DateTime` and never to an `Instant`, and 
 `Date(year, month, day)` is a calendar date, `Time(hour, minute, second, nanosecond)` a clock reading and
 `DateTime(date, time)` both, none of them an instant. A zone only shows or
 reads a local reading: `var zones = TimeZones()`, `zones.find("America/New_York"): TimeZone?`, `zones.utc()`,
-`zones.fixed_offset(duration)`, then `instant.to_date_time_in(zone)`, `instant.to_string_in(zone)` and
+`zones.fixed_offset(duration)` (`TimeZone(identifier, offset)` makes only fixed offsets), then `instant.to_date_time_in(zone)`, `instant.to_string_in(zone)` and
 `local.to_instant_in(zone, 'compatible')` (or `'earlier'`/`'later'`, always written); `zone.identifier` is its
 IANA identifier. Text reads ISO 8601 through each type's conversion (`var read: Instant? = "2024-03-10T07:00:00Z"`,
 `Date?`, `Duration?`, ...) and `to_string()` writes it. `Date(2023, 2, 29)` halts, so read outside text
@@ -1415,21 +1415,25 @@ Game maths (docs/game_maths.md): `Vector2`, `Vector3`, `Vector4` are generic ove
 parts, `Vector3(1.0, 2.0, 3.0)` a `Vector3<Float>` and `Vector2(5, 1)` a `Vector2<Integer>` (never `Vector3i`), written
 `Vector3<Float>` where a type is named; every member answers the vector's own class (whole numbers truncate).
 Read as `x`, `y`, `z`, `w`, with `+ - * /` part by part, `scaled(factor)`,
-`dot`, `cross`, `length()`, `normalized()`, `distance_to`, `linear_interpolate(target, amount)`. `Matrix4<Float>()` and
+`dot`, `cross`, `length()`, `length_squared()`, `normalized()`, `distance_to`, `distance_squared_to`, `linear_interpolate(target, amount)`. `Matrix4<Float>()` and
 `Quaternion<Float>()` (or `<Double>`, never a whole-number class; always written, nothing infers it) are the identity and are set in place: `matrix.set_transform(translation, rotation, scale)` (the one-value setters are assignments: `matrix.translation =
 offset`, `matrix.scale = factor`, `matrix.rotation = rotation`),
 `set_perspective(field_of_view, aspect, near, far)` (Vulkan: y down, depth 0 to 1), `set_look_at`,
 `rotation.set_axis_angle(axis, angle)`, `set_euler(angles, 'xyz')`; `a * b` applies `b` first;
-`matrix.transform_point(point)`, `rotation.rotate(vector)`, `inverse()` a `Matrix4?`. Matrices are column-major,
+`set_identity()`, `set_orthographic(...)`, `matrix.transform_point(point)`, `transform_direction(direction)`,
+`project_point(point)`, `translation_part()`, `scale_part()`, `rotation_part()`, `normal_matrix()` (a `Matrix3`),
+`rotation.rotate(vector)`, `inverse()` a `Matrix4?`. `Matrix3<Float>()` has `set_identity()`, `set_rotation(quaternion)`,
+`a * b`, `transform(vector)`, `transposed()`, `determinant()` and `inverse()` (a `Matrix3?`). Matrices are column-major,
 parts `column_0_row_0` to `column_3_row_3`, and `matrix.set_at(column, row, value)` sets one (outside 0 to 3 halts). Each answer is a new object, so one step per line:
 `var moved = velocity.scaled(delta)` then `position = position + moved`. Culling and picking: `AxisAlignedBox(lowest,
 highest)`, `Plane()` with `set_point_normal`, `Frustum()` set with `frustum.from_view_projection = matrix` then
 `intersects_box`/`intersects_sphere`, and `Ray(origin, direction)` whose `hit_plane`, `hit_box` and `hit_triangle`
-answer a `Float?` distance, `null` for a miss. Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
-constructor; text becomes one only through a conversion, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
+answer a `Float?` distance, `null` for a miss; planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
+is refused). Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
+constructor (all four always: `Color(r, g, b)` is an error); text becomes one only through a conversion, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with
 `to_linear()` and `to_standard_rgb()`. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
-with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` with
+with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
 `gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,
 the same sequence for a `Long` seed on every machine and library version; `Random(null)` or `Random.Unpredictable()`
 seeds from `SecureRandom`; not for secrets, which come from `SecureRandom`) with `seed` (writing it restarts), `state`

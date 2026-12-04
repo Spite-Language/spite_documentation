@@ -780,8 +780,10 @@ library is later written in Spite, the binding is the only thing that changes.
   `db_open_v2`), whatever the library calls them; the C name appears only in the
   [declaration](#declaring-a-foreign-function), which a binding keeps private with a leading `_`.
 - **A status is a Spite enum.** A C function that answers a C enum (or a status code) answers, through the binding,
-  an enum the binding writes in Spite, with Spite names, each value given its C number with `=` (`'busy' = 5`,
-  [values_and_types.md](values_and_types.md#numbering-an-enums-values)). A number the enum does
+  an enum the binding writes in Spite, with Spite names. In a type describing the library the member answers the
+  enum itself, each value given its C number with `=` (`'busy' = 5`,
+  [values_and_types.md](values_and_types.md#numbering-an-enums-values)); a function declared in a `functions`
+  dictionary answers the number, and the binding maps it with an `if` per number ending in a bare `crash`, as below. A number the enum does
   not list crashes at the boundary, so a library that grows a new value is caught where it enters, never carried
   along as a wrong answer.
 - **Absence is a `T?`.** A null handle or a "not found" code becomes `null` through a `fallback` in the binding, never
