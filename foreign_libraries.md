@@ -190,7 +190,7 @@ that answered it, naming the C function: `spite: 'GetProcAddress' answered no fu
 
 `DynamicLibrary(file, functions)` declares, by hand, every function of a library the program calls: a dictionary from
 each Spite name to a `DynamicLibrary.FunctionDeclaration`, written where the library is bound. A call is assembled
-from a declaration and run, as a [`Spite.Call`](reflection.md#a-call-built-before-it-runs) is. It is what the type
+from a declaration and run, as a [`Call`](reflection.md#a-call-built-before-it-runs) is. It is what the type
 form writes under the hood, and what a function the type form cannot describe yet, such as one with a [room](#rooms),
 is declared with.
 

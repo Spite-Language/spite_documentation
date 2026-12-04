@@ -615,7 +615,7 @@ intensity 3 zoom 2
 
 - **What the tag hands.** `<Orbit>` is built as `orbit_5.children = _children_of_orbit_5`, where
   `_children_of_orbit_5()` is a function of the component that writes the tag: it makes the children as they are
-  written, gathers the top-level ones in a `List<Spite.Node.Placed>` and answers it. Props keep the writer's scope:
+  written, gathers the top-level ones in a `List<Node.Placed>` and answers it. Props keep the writer's scope:
   `intensity={glow}` reads the writer's `glow`, and runs again on the object made last when `glow` is written,
   wherever it was made. A local of the constructor the children read is given again inside the function, as a live
   piece gives it; one given inside a block (a loop's counter, a local declared in an `if`) cannot be, and is refused

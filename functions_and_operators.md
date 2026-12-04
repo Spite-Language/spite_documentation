@@ -37,8 +37,8 @@ operators, bits are functions on the whole numbers (`flags.bits_and(mask)`, see
 Naming a function without calling it gives a value: the function bound to the instance it was named on, so it
 runs exactly as that instance would have run it. There are no free functions and no closures. The value holds
 its owner and nothing else. Its type is written like any generic, with the return last and everything before it
-an argument: `Spite.Function<String, String>` takes a `String` and returns a `String`,
-`Spite.Function<String, Integer, Boolean>` takes a `String` and an `Integer` and returns a `Boolean`,
+an argument: `Function<String, String>` takes a `String` and returns a `String`,
+`Function<String, Integer, Boolean>` takes a `String` and an `Integer` and returns a `Boolean`,
 `Function<Boolean>` takes nothing and returns a `Boolean`, and `Function<Nothing>` takes nothing and
 returns nothing (`Nothing` is how "returns nothing" is written, so `<String>` can only mean "returns a `String`").
 Calling it is `change(text)` or `change.call_function(text)`, which are the same call, with the arguments checked
@@ -122,10 +122,10 @@ anything, and little: one small object and one indirect call. A program that hol
 cannot name a function of the class itself: `Monster.is_alive` is an error, since `Monster` as a value is its
 reflection; pass `monster.is_alive`, or use a member template such as `filter_is_alive()`.
 
-An attribute may hold a function value (`var on_press: Spite.Function<Nothing>? = null`, set later). A nullable
+An attribute may hold a function value (`var on_press: Function<Nothing>? = null`, set later). A nullable
 one is narrowed through its path like any other value before it is called: `fallback button.on_press`, then
 `button.on_press()`, and a local that only copied it is rewritten to that form. One whose
-default names its own class's function (`var act: Spite.Function<Nothing> = rest`) is bound to the object itself.
+default names its own class's function (`var act: Function<Nothing> = rest`) is bound to the object itself.
 When the program only calls it (`holder.act()`, `act.call_function()`), narrows it, clears it (`act = null`) or
 hands it to `subscribe` or `unsubscribe` of a `List`, `Dictionary` or `Observer` the class holds
 ([memory.md](memory.md#cycles-are-freed)), it holds the object without a count, so the object is freed when its last other holder goes and the value goes with
@@ -193,7 +193,7 @@ and a function nothing calls.
 
 A function value fits where another is needed when each of its parameters is the needed one or that type's nullable
 form, and its answer is the same: a function taking a `Body?` can always be given a `Body`, so it goes where a
-`Spite.Function<Body, Nothing>` is needed (spite_compiler#680). This holds for every function value, a function
+`Function<Body, Nothing>` is needed (spite_compiler#680). This holds for every function value, a function
 named in place, a setter (`_set_body` of a `Body?` attribute), one held in a local, an attribute or a list, a
 nullable one (`null` stays `null`), and a markup prop (`<Hook on_enter={_set_body} />`). The other way round is
 refused: a function taking a `Body` cannot be handed a `null`. The answer is never widened or narrowed.
@@ -345,7 +345,7 @@ value of a union passed where a `type` is wanted brings the union's members into
 members share can be called on it. An enum value answers `to_string()` (its name) and `to_debug()`, which is all a
 shape can ask of it, and `.class` read through the shape names the value's real class (`Integer`, the enum). Where a
 value is only shown, walked or kept, the `type` says so: every class answers `to_debug()`, so
-`type Shown { to_debug: Spite.Function<String> }` takes any object, numbers included.
+`type Shown { to_debug: Function<String> }` takes any object, numbers included.
 
 A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
 function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Calling `to_string()`
@@ -355,7 +355,7 @@ it needs its own, and nothing stands in for a missing one.
 
 A `T?` fits a `type` unnarrowed only when null can answer everything the `type` asks, which is `to_string()` and
 `to_debug()`: both answer `null` for it. So `console.print(found.value)` and `console.debug(found.value)` with a
-`found: Spite.Attribute<Console.Printable?>` show `null` when the attribute holds none, and so does a hole
+`found: Attribute<Console.Printable?>` show `null` when the attribute holds none, and so does a hole
 `"{found.value}"`, or one on a `T?` of a `type` that asks for `to_string()` (`var held: Shown? = null`, `"[{thing.held}]"` shows `[null]`), while `found.value.to_string()` needs it
 narrowed first. Any other `type` needs the value narrowed first, or proven present
 ([proofs.md](proofs.md#a-value-proven-present-is-a-t)): `var singer: Singer = maybe_rock` with a `Rock?` is "this value may be null (it is a

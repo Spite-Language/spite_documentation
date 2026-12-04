@@ -73,11 +73,11 @@ declaration order, and every other list a reflection object has is an ordinary `
 | To reach | Write |
 |---|---|
 | every attribute of a class | `Monster.attributes.each(show)` |
-| every class of a folder | `Shop.Tools.nested_classes.each(make)`, with `make(part: Spite.Class)` |
+| every class of a folder | `Shop.Tools.nested_classes.each(make)`, with `make(part: Class)` |
 | every value of an enum | `Phase.values.each(run)`, with `run(phase: Phase)` |
 | one function, if the class has it | `Runner.functions["run_each"]`, a `FunctionDeclaration?` narrowed by `if` or `fallback` |
 | the same function bound to an instance | `runner.functions["run_each"]`, a `Function?` |
-| a call filled argument by argument | `Spite.Call(Runner.functions["run_each"], runner)`, then `call.arguments["name"] = value` (`null` for a nullable parameter) and `call.call()` |
+| a call filled argument by argument | `Call(Runner.functions["run_each"], runner)`, then `call.arguments["name"] = value` (`null` for a nullable parameter) and `call.call()` |
 | the functions whose names end in `_each` | `Runner.functions.filter(walks_each)`, or `Runner.functions.filter_name_ends_with("_each")` to count or to ask |
 | a function's arguments | `function.arguments.each(describe_taken)` |
 | an enum's values, in order | `Phase.values` |
@@ -159,14 +159,14 @@ into a kept list (`walked.append(...)`) is an item the compiler wrote no copy fo
 ### Walking a type's members
 
 A `type` is a value of `Type` ([reflection.md](reflection.md#a-type-is-a-value-of-spitetype)), so its
-`.attributes` walks like a class's: one `Spite.AttributeDeclaration` per member the type requires, functions and
+`.attributes` walks like a class's: one `AttributeDeclaration` per member the type requires, functions and
 attributes alike, in the order the type lists them. `Shown.attributes.each(show)` and `$row_type.attributes.each(show)`
 with `$row_type` bound to a `type` are unrolled while compiling, one copy of the walker per member, as a walk over a
-class is; a `Spite.Type` held in a variable walks its `.attributes` when the program runs.
+class is; a `Type` held in a variable walks its `.attributes` when the program runs.
 
 ```gdscript title=walk_a_type/walk_a_type.spite entry
 type Shown {
-    to_debug: Spite.Function<String>
+    to_debug: Function<String>
     count: Integer
 }
 
@@ -174,12 +174,12 @@ var console = Console()
 
 func WalkAType() {
     Shown.attributes.each(show)
-    var kind: Spite.Type = Shown
+    var kind: Type = Shown
     var count = kind.attributes.count()
     console.print(kind.name, count)
 }
 
-func show(declared: Spite.AttributeDeclaration) {
+func show(declared: AttributeDeclaration) {
     console.print(declared.name, declared.class)
 }
 ```
@@ -439,7 +439,7 @@ type says what it ranges over:
 | `Argument` | the arguments of a function | the constant argument |
 
 There is no `Symbol<...>` to write: the name of the parameter is the signal, and the context says the rest.
-`show_attribute(attribute: Spite.AttributeDeclaration, monster: Monster)` answers `show_name` and `show_health`, one
+`show_attribute(attribute: AttributeDeclaration, monster: Monster)` answers `show_name` and `show_health`, one
 copy for each name a program calls. Inside, `attribute` is the constant declaration of that member (the instance
 comes as its own argument), so `attribute.class` is its type, and `monster.attributes[attribute].value` is that member
 of the `Monster` passed in, read or written, while `monster.attributes[attribute]` alone is the `Attribute`, as
@@ -464,7 +464,7 @@ The rest of the rules for which class a body means are few:
 - A nullable parameter (`Monster?`) is walked as nothing: the template answers no name.
 - A class reads its own members as `attributes[attribute].value`; `this.attributes[attribute]` is refused, as `this.name` is
   anywhere in a class.
-- Writing the class on the parameter, `attribute: Spite.AttributeDeclaration<Monster>`, is an error saying to read the
+- Writing the class on the parameter, `attribute: AttributeDeclaration<Monster>`, is an error saying to read the
   declaration on a value of `Monster` instead; `Attribute<Integer>` names the value an attribute holds, not its
   class.
 - A walk or a template sees private attributes (`_count`), and reads and writes them through the walked attribute;
@@ -690,9 +690,9 @@ call's arguments; each answer is typed by its own argument (`argument.class`), s
 `system.update_each(start, "", 0.0)`. The function is the one the plural is spread into or, inside a template over
 `FunctionDeclaration`, the function that template stands for. Written anywhere else the plural is an error that
 says to spread it into a call. A walker over arguments, called by `each`, may take a name without the word
-(`describe_taken(argument: Spite.Argument)`) or with it (`show_argument`). Without the word it is no template, so
+(`describe_taken(argument: Argument)`) or with it (`show_argument`). Without the word it is no template, so
 its plural is refused with the name to write: calling `streamed_rows(found, entity)` when only
-`streamed_row(argument: Spite.Argument, rows: List<Integer>, entity: Integer)` exists is `this class has no function
+`streamed_row(argument: Argument, rows: List<Integer>, entity: Integer)` exists is `this class has no function
 'streamed_rows': 'streamed_row' exists but is not a template, because its parameter 'argument' is not a word of its
 name: name it 'streamed_argument' and call 'streamed_arguments'`.
 
@@ -708,7 +708,7 @@ then made in that object's class and called on it. A folder's class is a `Class`
 ([reflection.md](reflection.md#known-while-compiling)). `Class.instances.each(bind)` walks every class of the
 program the same way, one copy per class, folders' classes included, and inside a copy `folder.nested_classes.each(bind)`
 is again a copy per nested class. A class written as an argument is a constant too: `window.register_classes(Theme)`
-with `func register_classes(folder: Spite.Class) { folder.nested_classes.each(register) }` makes a copy of
+with `func register_classes(folder: Class) { folder.nested_classes.each(register) }` makes a copy of
 `register_classes` for `Theme`, and its walk is a copy of `register` per class nested in `Theme`. Inside a copy
 `value.class == part` narrows `value` to the walked class.
 
@@ -724,7 +724,7 @@ empty list calls nothing.
 
 The standard library's list functions `filter_<member>()`, `sum_<member>()`, `count_<member>()` and the rest are
 templates over the element's members ([collections.md](collections.md)), written in Spite in `common/spite/list.spite`
-with a parameter `member: Spite.AttributeDeclaration`, so `item.attributes[member].value` reads a member of an element (the body
+with a parameter `member: AttributeDeclaration`, so `item.attributes[member].value` reads a member of an element (the body
 reads it on a `$element_type`, which is how it says the template ranges over that class's attributes). A generic class writes its own the same way:
 
 ```gdscript

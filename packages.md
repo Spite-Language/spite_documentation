@@ -713,8 +713,8 @@ finds the files beside it wherever it is loaded from and whatever folder the pro
 
 Those paths are on the machine that **built** the program. It is the right answer while developing, and the wrong
 one for a program shipped to someone else, whose machine has no such folder: a shipped program copies or cooks the
-files it needs into its own output and opens them from there. Asking a `Spite.Class` held in a variable
-(`kind.source_files`, with `var kind: Spite.Class = Recipe`) answers the same files when the program runs, and only a
+files it needs into its own output and opens them from there. Asking a `Class` held in a variable
+(`kind.source_files`, with `var kind: Class = Recipe`) answers the same files when the program runs, and only a
 program that asks that way carries the paths of its class objects.
 
 ## Final classes

@@ -692,12 +692,12 @@ lookup still runs again when the tree changes. What you can observe: the time.
 
 ### A read of what a class object holds is its answer
 
-`Monster.is_singleton`, `Part.Axle.outer_class`, or `described.name` on a `var described: Spite.Class = Monster`
+`Monster.is_singleton`, `Part.Axle.outer_class`, or `described.name` on a `var described: Class = Monster`
 never assigned again, is the constant the class object would hold: the compiler proves, at each build, that nothing
 changes that field once the object is made, and reads it from what it would be made with. No object is made or
 tested for it, and once nothing else reads the class object it is never made, and its making is not compiled into
 the program at all. It covers the fields that hold a text, a number, a flag, `null` or another class object, and a
-class object held by an attribute that only its class's defaults give (`var held: Spite.Class = Monster`, never
+class object held by an attribute that only its class's defaults give (`var held: Class = Monster`, never
 assigned again: `keeper.held.name` is `"Monster"`); the names and counts of `attributes` and `functions` fold too
 ([reflection.md](reflection.md#known-while-compiling)). The other dictionaries, a class object read from a list, from
 an attribute something else writes, or from a parameter of a function not compiled for one class, are read at run

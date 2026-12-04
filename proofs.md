@@ -134,7 +134,7 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   attribute, followed through everything the call reaches. A constructor's writes to its own object do not count; a
   wait writes nothing in a program in which the compiler starts no waiting work, and anything in one where it does; a call
   through a function value reaches only the functions that can flow into what it calls: the local, parameter,
-  attribute, list or generic class (an observer's `List<Spite.Function<V, Nothing>>`) it was stored in, followed
+  attribute, list or generic class (an observer's `List<Function<V, Nothing>>`) it was stored in, followed
   over the whole program, and nothing when no function ever flows there; where the compiler cannot follow the value,
   it reaches every function taken as a value with its signature (every function value only when no function is
   taken with that signature). A function value handed to a function that only calls it counts as called where it is

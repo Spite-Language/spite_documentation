@@ -164,7 +164,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
-  `describe(attribute: Spite.AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
+  `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
   `FunctionDeclaration` (`run_phase_each(phase: ...)` walks the `<phase>_each` functions its name says, called as
   `system.phase_each(...)`, which the copy for `update_each` fills to `update_each`, refused if the class also has a
@@ -187,7 +187,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
   lacks is a compile error), a declaration kept in a `var`, or a walk: `held.attributes.each(set_integers)` with
-  `set_integers(attribute: Spite.Attribute<Integer>)` reaches only the `Integer` attributes (a class, a union or a
+  `set_integers(attribute: Attribute<Integer>)` reaches only the `Integer` attributes (a class, a union or a
   `type` such as `Console.Printable` names which; a nullable attribute needs a nullable one; a walk nothing fits is an
   error), and a function reading every attribute whatever it holds takes `AttributeDeclaration`. A bare
   `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
@@ -292,7 +292,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   elsewhere too links them, or a function that calls itself links the pair the other way one attribute deeper, the
   pair is freed by that count instead. A function that calls itself one attribute deeper each call (`pair_down(link.next, second)`) links a pair
   like any other function. An attribute whose default names its own function (`var act:
-  Spite.Function<Nothing> = rest`) is freed with its object when it is only called, narrowed or set to `null`;
+  Function<Nothing> = rest`) is freed with its object when it is only called, narrowed or set to `null`;
   `copy()` binds the copy's value to the copy. Freeing takes no stack per level: a structure a million levels deep
   frees wherever its depth is (first child, `left`, last link), so build it the way that reads best.
 - Singletons are bound once beside the attributes (`var console = Console()`), never called inline.
@@ -300,7 +300,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   error stream). Color a piece with `Console.Styled(value, look)`: on a terminal only, so output and tests stay plain.
 - An attribute the constructor fills on every path has no default (`var pet: Pet`), written below the attributes
   with one; nothing may read it before the constructor gives it (no earlier line, called function, `this` or
-  default; a default only naming a function, `var act: Spite.Function<Nothing> = rest`, reads nothing until
+  default; a default only naming a function, `var act: Function<Nothing> = rest`, reads nothing until
   something calls `act`); every other attribute has a real default, never `var pet: Pet = null` (`null` only goes where a `T?` is
   wanted).
 - Files the program carries in its executable are preloaded, never read beside it at run time: `preload "assets"`
@@ -316,11 +316,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   union of classes, a `type` of what the value is used through, or a `$name`. `Anything` is not part of Spite and
   writing it is an error naming the place (`'Anything' is not a type: say what the parameter 'held' holds, ...`); a
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
-  you use: every class answers `to_debug()`, so `type Shown { to_debug: Spite.Function<String> }` takes any object,
+  you use: every class answers `to_debug()`, so `type Shown { to_debug: Function<String> }` takes any object,
   numbers too, and a component is a `Component`. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or `to_string()` on a value of a `type` needs each class reaching it to have its own (`'Crate' does not fit type
-  'Printable': it has no function 'to_string'`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Spite.Attribute<...>`
+  'Printable': it has no function 'to_string'`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Attribute<...>`
   everywhere, in a walk or a template too: read and write the field through `.value`
   (`copy.attributes[attribute].value = price.attributes[attribute].value`); any other declaration as the key, in a
   walk too, must be of troll's own class and kept in a `var` given once, and `troll.attributes[health].value` read
