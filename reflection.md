@@ -1677,6 +1677,72 @@ zoom 2
 The answer is the type asked for, not the declared one, so the caller reads it as a `Zoomed`. As for a class, one
 `return` not proven that way keeps the declared answer.
 
+### A class or a type in one parameter
+
+A parameter typed by a union of `Class` and `Type` takes either, and a call that writes one is compiled for it alone,
+as above. In the copy for a class, `wanted.class == Class` holds and `wanted.class == Type` does not; in the copy for
+a `type` it is the other way round. Both tests are decided while compiling, so the branch each rules out is left out of
+that copy, and what the call answers is read from the branch it keeps: `closest(gun, Camera)` answers a `Camera?` and
+`closest(gun, Zoomed)` a `Zoomed?`. The function is written once, with one `if` per kind.
+
+```gdscript title=class_or_type/class_or_type.spite entry
+union Wanted {
+    Class
+    Type
+}
+
+type Piece {
+    parent: Piece?
+}
+
+type Zoomed {
+    zoom: Integer
+}
+
+var console = Console()
+
+func ClassOrType() {
+    var camera = Camera()
+    var gun = Gun()
+    gun.parent = camera
+    var found = closest(gun, Camera)
+    crash found
+    console.print("lens", found.lens)
+    var zoomed = closest(gun, Zoomed)
+    crash zoomed
+    console.print("zoom", zoomed.zoom)
+}
+
+func closest(piece: Piece, wanted: Wanted): Piece? {
+    var above = piece.parent
+    while above {
+        if wanted.class == Class and above.class == wanted {
+            return above
+        }
+        if wanted.class == Type and above.class.satisfies_type(wanted) {
+            return above
+        }
+        above = above.parent
+    }
+    return null
+}
+```
+```gdscript title=class_or_type/camera.spite
+var parent: ClassOrType.Piece? = null
+var zoom = 2
+var lens = "wide"
+```
+```gdscript title=class_or_type/gun.spite
+var parent: ClassOrType.Piece? = null
+```
+```output
+lens wide
+zoom 2
+```
+
+Called with a value known only while running, the function is compiled once for both, and each test is made while it
+runs.
+
 ### A test the compiler cannot decide
 
 A test on the walked class that is not decided while compiling (it reads what only the running program has, or calls

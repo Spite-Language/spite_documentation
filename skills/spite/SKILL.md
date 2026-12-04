@@ -266,14 +266,16 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
   a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment and no
-  `map(function)`. A class that declares `var node = Node()` places its tags through `node` instead
-  (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`, `find(Kind)` and the other lookups
-  answer the objects as the class asked for; where every tag placing the class has `Kind` above it, `closest(Kind)` is
-  proven present, and where that `Kind` is always the same number of parents up it reads that many parents, no walk. In such a tree a wrapper that declares `set_children` gets its written children unmade, as a
-  `Function<List<Node.Placed>>` (`var _passed: Function<List<Node.Placed>>? = null`, `set_children(passed: ...)`
-  storing it), and its `{_passed}` brace makes them right there, so their `parent` is the brace's tag and
-  `closest(Camera)` is proven through it; props keep the writer's scope. See the markup section of
-  [reference.md](reference.md).
+  `map(function)`. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
+  such node the type `Spite.Tree.Placed`; a library names its own, `Node<Slop.Component>(this)`) places its tags
+  through `node` instead (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`,
+  `find(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
+  placing the class has `Kind` above it, `closest(Kind)` is proven present, and where that `Kind` is always the same
+  number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its
+  written children go (nothing declared, no `set_children`): they are made right there, so their `parent` is the
+  brace's tag and `closest(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
+  and a loop counter or other block local they read is kept per tag (its type read from its declaration). See the
+  markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/Spite-Language/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
   blank lines: name the part and call it.

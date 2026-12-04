@@ -682,7 +682,7 @@ compiles none of them, and their comparisons do not count as reads of the reflec
 
 `node.closest(Camera)` walks up the tree comparing classes. Where the compiler has proven the answer is there
 ([markup.md](markup.md#placement-is-proven-while-compiling)) and every tag placing the class puts the nearest
-`Camera` the same number of parents up, through a wrapper's `{_passed}` brace too, the lookup is that many parent
+`Camera` the same number of parents up, through a wrapper's `{children}` brace too, the lookup is that many parent
 reads: a `Gun` written only in `<Stand>` inside `<Camera>` reads its parent's parent, with no loop and no class test.
 The walk stays where the `Camera` is one parent up for some placements and two for others, where a placement is known
 only while running (made by code, placed or taken out by hand, placed by a live block), where the lookup is read while
