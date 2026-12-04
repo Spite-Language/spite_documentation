@@ -131,6 +131,19 @@ What the compiler fixes for you, and what it leaves as an error:
   ([programs.md](programs.md#the-standard-library-needs-no-load)). An `import "folder"` or `require "folder"` on a
   line of its own inside a function becomes `load "folder"`; anywhere else, and `import folder` with no quotes, it
   stays the error `there are no imports`.
+- **Borrowed syntax.** What another language writes and Spite has one spelling for is rewritten: `total += value`
+  becomes `total = total + value` (and `-=`, `*=`, `/=`, the value in parentheses where it needs them), `total++`
+  and `total--` on a line of their own become `total = total + 1` and `total = total - 1`, `&&`, `||` and `!` become
+  `and`, `or` and `not`, a `;` ending a line goes, `&Type` becomes `Type`, `let` and `const` become `var`, `fn` and
+  `def` become `func`, `nil` becomes `null`, `} elif` becomes `} else if`, `new Creature(` becomes `Creature(`,
+  `this.name` and `this.run()` become `name` and `run()` (unless a local or parameter of the function has that name),
+  `assert` becomes `fallback`, and `load("level")` becomes `load "level"`. A number written with an exponent is written
+  in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`) and a misplaced `_` in a number goes (`1__000` becomes
+  `1_000`). A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
+  writing it out would make the call twice.
+- **Walked attributes.** Inside a template over the attributes of a class, `value[attribute]` reads `value.get_at`
+  and not the attribute: it becomes `value.attributes[attribute].value`, reads and writes alike
+  ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)).
 - **Names.** A local or parameter with one right spelling is renamed, and a keyword one letter off is corrected. A
   file or folder of the program with one right spelling is renamed on the disk, with every `load` that names it
   ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)).

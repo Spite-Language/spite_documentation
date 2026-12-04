@@ -31,7 +31,7 @@ Words from other languages get an error that shows the Spite form, and stay usab
 | Written | Error says |
 |---|---|
 | `do` | an `if` on a value that may be null narrows it in place, `if value { ... } else { ... }` |
-| `let total = 1`, `const` | `Spite has no 'let': a variable is declared 'var name = value'` |
+| `let total = 1`, `const` | rewritten to `var total = 1` with a `fixed:` line when it starts a declaration; anywhere else `Spite has no 'let': a variable is declared 'var name = value'` |
 | `class Name {` | `there is no 'class' keyword: a file is a class, named after the file, and its attributes and functions are written at the top of that file` |
 
 Reflection gives every object a few names, so no attribute or function of yours may be called `class`,

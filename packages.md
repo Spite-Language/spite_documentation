@@ -503,14 +503,8 @@ line runs, because the line never runs.
 `load` is a keyword written without parentheses, on a line of its own, and nothing else may be named `load`: a
 function that loads something says what, `load_texture`.
 
-```gdscript title=load_parentheses_error/load_parentheses_error.spite entry error
-func LoadParenthesesError() {
-    load("level")
-}
-```
-```diagnostic
-'load' is a keyword, not a function: write it without parentheses, 'load "level"'
-```
+`load("level")` alone on its line is rewritten to `load "level"` with a `fixed:` line
+([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
 A `load` under an `if` is decided while compiling. The condition may read `Build` fields, text, whole numbers,
 `true` and `false`, joined by `==`, `!=`, `and`, `or` and `not`, and only the branch it picks is loaded:

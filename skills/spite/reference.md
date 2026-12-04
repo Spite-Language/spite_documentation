@@ -29,7 +29,7 @@ spite --check                           format and compile: the errors, if any (
 spite --build                           build .spite/build/program.exe without running it
 spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive)
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
-spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (a program class where its file sits, a class loaded from outside under its root's folder, the library's classes at the top)
+spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (desugared: tags as calls, live blocks as `_live_*` members, added setters; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
 spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
 ```
 
@@ -257,13 +257,14 @@ func is_alive(): Boolean {
   names it, and so is `first = 3` in a loop to a local read from a list item. A read anywhere in the loop, a call
   through the local, or handing it on keeps the write.
 - The words other languages use for things Spite writes differently (`none`, `nil`, `undefined`, `self`,
-  `new`, `import`, `require`, `elif`) are errors wherever they appear, naming the Spite form, so none of them
+  `new`, `import`, `require`, `elif`) are errors wherever they appear, naming the Spite form (where the Spite form is
+  the one meaning, `nil` as a value, `self.name`, `new Monster(`, `} elif`, the compiler writes it with a `fixed:` line), so none of them
   can name a variable or a parameter either: `var none: Long = 0` says to write `null`. Pick another name
   (`no_handle`, `empty`). `load` is reserved too: it always loads a package, so a function that loads something
   says what (`load_texture`). So are `type` and `singleton`, never a name even after a `.`: a kind of thing
   is `kind`, the one object is `instance`.
 - A number is plain digits with `_` between digits for reading (`1_000_000`, `0.000_01`); there is no exponent
-  (`2.5e3` is an error that writes `2_500`).
+  (`2.5e3` is rewritten to `2_500.0` with a `fixed:` line, a misplaced `_` dropped the same way).
 - `class`, `attributes`, `functions`, `instances` and `memory` never name an attribute or a function (nor a
   `get_`/`set_` one): reflection gives every object those members, and `JsonReader` and every attribute walk read
   through `value.attributes`. The error suggests the class's name in front (`table_attributes`). A local may use
@@ -1527,7 +1528,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | Written elsewhere | The compiler says | Written in Spite |
 |---|---|---|
 | `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Float.Pi() or Double.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count() == 1001`, stands as written) |
-| `a && b`, `a \|\| b`, `!a` | `Spite writes 'and' and 'or' as words` / `Spite writes 'not' as a word` | `a and b`, `a or b`, `not a` |
+| `a && b`, `a \|\| b`, `!a` | fixed for you (`fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and'`) | `a and b`, `a or b`, `not a` |
 | `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | `Spite has no '<<': bits are functions on the whole numbers` (each names its function) | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted()` |
 | `x.sqrt()`, `x.sin()`, `x.atan2(y)`, `x.pow(y)`, `x.abs()`, `a.min(b)`, `x.ceil()`, `x.isnan()`, ... | `Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated` | every name in full: `square_root()`, `sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`, `arc_tangent()`, `power(y)`, `exponential()`, `logarithm()`, `logarithm_base_2()`, `logarithm_base_10()`, `absolute()`, `minimum(b)`, `maximum(b)`, `ceiling()`, `truncate()`, `is_not_a_number()`, `is_infinite()`, `is_finite()`; `floor()`, `round()` and `clamp(low, high)` keep their names |
 | `Math.atan2(y, x)`, `atan2f(y, x)` | `'Math' is not a local, an attribute or a function of ...` | `y.arc_tangent_over(x)`: the angle of the point `(x, y)` |
@@ -1536,17 +1537,17 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `M_PI`, `f32::consts::PI`, `FLT_MAX`, `INT_MAX`, `INFINITY`, `NAN` | `'M_PI' is not a local, an attribute or a function of ...` | `Float.Pi()` (`Double.Pi()` for the 64-bit one), `Float.Largest()`, `Integer.Largest()`, `Float.Infinity()`, `Float.NotANumber()` |
 | `angle.pi` | `'Pi' is a preset of the class Float, not of a value: write 'Float.Pi()'` | `Float.Pi()` |
 | `Float.pi` | `'Float.pi' is the preset 'Float.Pi()': a special value of a class is a preset, named in PascalCase and called on the class` | `Float.Pi()` |
-| `count++`, `count += 1` | `Spite has no '++': write 'count = count + 1'` | `count = count + 1` |
+| `count++`, `count += 1` | fixed for you on a plain name or path (`fixed: Spite has no '++'; wrote 'count = count + 1'`); on anything else `Spite has no '+=': write 'count = count + value'` | `count = count + 1` |
 | `condition ? a : b` | `'?' is left over after the end of the statement: a statement is one line` | an `if` with an `else`, or a function that returns one or the other |
 | `int`, `Int`, `bool`, `Bool` | `'Int' is spelled 'Integer'`, `'int' abbreviates 'int', which could mean 'integer' or 'internal'` | `Integer`, `Boolean`: no name is abbreviated, the language's own included |
 | `x.to_int()`, `int(text)`, `Integer.parse(text)`, `Integer(text)` | `an Integer has no attribute or function 'to_int'` / `'Integer(text)' calls a conversion by name, and the compiler applies a conversion only where a value meets the class it makes` | `var number: Integer? = text`, then narrow it; `var wide: Float = count` for a number that fits |
 | `LocalDate`, `PlainDate`, `NaiveDate` | `'LocalDate' is spelled 'Date'` | `Date`, `Time`, `DateTime`: a calendar reading with no zone |
-| `let x = 1`, `const x = 1` | `Spite has no 'let': a variable is declared 'var name = value'` | `var value = 1`: every `var` has a default, and there is no `const` |
+| `let x = 1`, `const x = 1` | fixed for you (`fixed: Spite has no 'let'; wrote 'var'`) | `var value = 1`: every `var` has a default, and there is no `const` |
 | `var total: Integer` | `a variable is given its value where it is declared, so write '=' and the value` (a local); for an attribute the constructor never gives a value, `the attribute 'total' has no default, so the constructor gives it its value, but the constructor never gives it one: ...` | `var total = 0`, or an attribute the constructor gives a value on every path |
-| `new Monster()` | `there is no 'new' in Spite` | `Monster()` |
-| `this.name`, `self.name`, `this.helper()` | `a class reads its own attributes and calls its own functions by name: write 'name', not 'this.name'` | `name`, `helper()`; `this` only passes the object itself (`registry.append(this)`) |
-| `import`, `require`, `load("folder")` | `there are no imports`; `'load' is a keyword, not a function` | `load "folder"`, a keyword on its own line inside a function; `import "folder"` or `require "folder"` alone on a line inside a function is rewritten to it (`fixed:`) |
-| `elif` | `Spite writes 'else if'` | `else if` |
+| `new Monster()` | fixed for you (`fixed: there is no 'new' in Spite, ...; wrote 'Monster('`) | `Monster()` |
+| `this.name`, `self.name`, `this.helper()` | fixed for you, unless a local or parameter has the name: then `a class reads its own attributes and calls its own functions by name: write 'name', not 'this.name'` | `name`, `helper()`; `this` only passes the object itself (`registry.append(this)`) |
+| `import`, `require`, `load("folder")` | on a line of their own inside a function, fixed for you to `load "folder"`; elsewhere `there are no imports` | `load "folder"`, a keyword on its own line inside a function; `import "folder"` or `require "folder"` alone on a line inside a function is rewritten to it (`fixed:`) |
+| `elif` | fixed for you after a `}` (`fixed: Spite has no 'elif'; wrote 'else if'`) | `else if` |
 | `class Monster { }` | `there is no 'class' keyword: a file is a class` | nothing: the file *is* the class |
 | `func greet(name: String = "world")` | `a parameter is declared 'name: Type', and found '='` | a second function, or an attribute holding the value |
 | `func one() { return 1 }` | `'one' answers nothing, so 'return' takes no value` | `func one(): Integer { return 1 }` |
@@ -1566,7 +1567,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `for item in list` | `Spite has no 'for': Spite has only the 'while' loop` | `each_<member>()`, `map_`/`filter_<member>()`, or `list.each(function)` with a function of yours; `while index < list.count()` when the body needs more |
 | `break`, `continue` | `Spite has no 'break': a loop stops in its own condition` | the loop's own condition: `while index < count and not found` |
 | `list.add(x)`, `list.pop()` | `List has no method 'add', which does not say where` | `append`/`prepend`, `remove_last()`/`remove_first()` |
-| `Heap<Node>`, `&Node` | `there is no 'Heap<T>'`, `Spite has no '&Type'` | `Node`: every class is a reference already |
+| `Heap<Node>`, `&Node` | `there is no 'Heap<T>'`; `&Node` is fixed for you to `Node` | `Node`: every class is a reference already |
 | `if value do name { }` | `Spite has no 'do'` | `if value { }`: the name itself is narrowed inside |
 | `items.map(item => item * 2)` | `expected a value and found '='` | no lambdas and no `map(function)`: give the element's class a read-only attribute, `get_double()`, and write `items.map_doubles()` (the member in the plural) |
 | `value == null`, `value != null`, `value === null` | `'null' is not a value to compare against or pass around` | `if value { } else { }`, `fallback value`, `crash value`, or `switch` |
@@ -1576,7 +1577,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `timestamp + 86400000` for tomorrow | *silent*: wrong across a daylight-saving change | `instant.to_date_time_in(zone) + Period(1, 'days')`, then `tomorrow.to_instant_in(zone, 'compatible')` |
 | `text[0].unicode` | `'text[0]' may be missing, since every '[ ]' answers a 'T?'` | `crash text[0]` first (`text[0].to_string()` needs none: `null` answers it too): `text[index]` is the `Rune` of the character at that byte, `null` out of range or inside one |
 | `// comment`, `/* comment */` | `Spite has no '//': a comment is one line starting with '#' and holding a link to a heading` (`'/* */'` the same) | nothing, or `# docs/page.md#section` on its own line outside a function |
-| `;` at the end of a line | `';' is not something Spite reads` | nothing |
+| `;` at the end of a line | fixed for you (removed, with a `fixed:` line) | nothing |
 | `var memory = Memory()`, an allocator | `unknown type 'Memory'` | nothing: the compiler places memory; a container of your own is written over a `List` or a `Buffer` ([memory.md](https://github.com/Spite-Language/spite_documentation/blob/master/memory.md)) |
 | `--repl_port=4000` | `'--repl_port' is written '--repl-port'` | kebab-case flags; the `Build` field behind it stays `repl_port` |
 | `spite -- --player-count=2` | `'--' is not a separator` | `spite --player-count=2`: Build flags sit beside the compiler's |

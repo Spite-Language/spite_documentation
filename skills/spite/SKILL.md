@@ -58,6 +58,10 @@ Leave the loop only when you need to:
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
+- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`
+  prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
+  adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
+  for reading, and the printed folder builds and runs as the same program.
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
 
@@ -394,7 +398,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   with one right spelling, a file or folder of the program with one right spelling (renamed on the disk with every
   `load` naming it: `ToolHelper.spite` becomes `tool_helper.spite`), a keyword one letter off, `import "folder"` or `require "folder"` on its own line inside a function (becomes `load "folder"`), a local or attribute that does nothing and is never read, a
   `load` nothing names, a `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
-  Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`. A choice stays
+  Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`, borrowed syntax with one Spite spelling (`+=`, `++`, `&&`, `||`, `!`, a line-ending `;`, `&Type`, `let`/`const`, `fn`/`def`, `nil`, `elif`, `new X(`, `this.name`, `assert`, `load("x")`, `2.5e3`, `1__000`), and `value[attribute]` in a template over attributes (becomes `value.attributes[attribute].value`). A choice stays
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
   mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
