@@ -264,7 +264,9 @@ it builds the functions the program reaches, as a plain build does, and proves w
 version of a class that calls a function nothing called before compiles it with the reload and adds it. It skips
 the optimisations that cost compile time for run speed (inlining, functions answered while compiling, vector
 loops), inlines no call, and every call goes through a slot a reload can re-point, so it runs slower than a
-production build: speed is measured on production builds. A reload compiles with exactly the flags the
+production build: speed is measured on production builds. A save reloads by compiling the whole program again, so a
+reload, and a REPL line, takes about as long as the build that started the program: for Slop's 2D shooter sample,
+about two minutes on a busy machine, against about one and a half for a plain build. A reload compiles with exactly the flags the
 program was built with. Live reload runs on Windows.
 
 ```gdscript title=hot_counter/monster.spite
