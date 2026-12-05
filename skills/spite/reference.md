@@ -44,8 +44,10 @@ or `func` stays for later lines. Ask instead of printing (`World().player.health
 meets (privacy, no call inside an argument, a `T?` narrowed before use, names), and its error names the line as
 typed instead of a file and line: `values._swap(): error: '_swap' is private to 'Values': ...`. A line has no
 file, so it reaches a singleton by its name. A reload that
-adds, removes, renames or retypes an attribute, or changes an enum's values other than by adding new ones last (a value's number included), is
-refused, the program keeping all of its old code: end it and start it again. A `--hot-reload` build accepts every
+adds, removes, renames or retypes an attribute moves the live objects in place (refused only when a class outgrows
+the room its objects have), and one that changes a constructor's tags assembles its running components again, each
+tag taking back its object; a reload that changes an enum's values other than by adding new ones last (a value's
+number included) is refused, the program keeping all of its old code: end it and start it again. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves; a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then. A `--debug-memory` run still balances
@@ -1253,7 +1255,8 @@ of the standard library or of a repository pinned to a commit is never rewritten
   function named `render` is an ordinary one, a tag it returns an ordinary value. Children repeat with a plain
   `while` among the children, a live block matched by `key` or position; there is no `map(function)`. In a
   `--hot-reload` or `--repl` build every attribute, brace and block a constructor's tags hold is live, and a reload
-  runs them all again on the running components, so a saved `width={60}` resizes them in place. Never write a
+  runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
+  removed or wrapped assembles the running components again, each tag taking back the object it made. Never write a
   `jsx_` or `_live_` name.
 
 ## Built in classes

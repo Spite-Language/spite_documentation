@@ -338,11 +338,12 @@ Goblin roars louder
 | a function's body | the next call runs the new body; a call already running finishes the old one |
 | a new function on an existing class | the new code calls it, and so can a REPL line; it is compiled the first time code the program runs, or a line, calls it |
 | a function you deleted | whatever still holds it (a function value, the REPL) keeps its last code; the answer says `removed Greeter.old` |
-| an attribute's default value | instances made after the reload get the new default; for a number or a `Boolean` written as a literal, every object already made that still holds the old default gets the new one too, and a value the program wrote stays |
+| an attribute's default value | instances made after the reload get the new default; for a number, a `Boolean`, an enum value or a text written as a literal, every object already made that still holds the old default gets the new one too (a text is compared by content), and a value the program wrote stays |
 | a setting's default in `spite/environment.spite` | every setting is read again the way it is when the program starts: from the command line it was started with, the environment, a `.env` it loaded, or the new default |
 | an enum: a value added after the others | taken; the objects that hold the enum keep their values |
 | an enum: a value inserted before the others, removed or reordered | refused: `the reload changes the values of Gauge.Mood other than adding new ones last ... start the program again, or add the new values after the others` |
 | an enum: a value's number (`'red' = 1` saved as `'red' = 5`) | refused: `the reload changes Palette.Shade's 'red' from 1 to 5 ... start the program again, or give 'red' its number 1 back` |
+| the tags of a constructor: added, removed, moved or wrapped | every running component of the class is assembled again: each tag takes back the object it made, with its state, a new tag makes one, a removed tag's object leaves the tree ([markup.md](markup.md#a-reload-that-changes-the-tags)) |
 | a class's attributes: added, removed, renamed or retyped | every object of the class moves in place: kept attributes keep their values, new ones take their defaults; refused only when the class outgrows the room its objects have ([Changing a class's attributes](#changing-a-classs-attributes)) |
 | a file that does not compile | refused with the compiler's error, and the program keeps all of its code |
 | a function of a class the program reopens, a class of the standard library or a number (`func doubled(): Integer` in `integer.spite`) | the whole program is compiled again and every function whose code changed is swapped in, the standard library's and the compiler's helpers included |
@@ -374,8 +375,10 @@ objects already hold, so a reload keeps such a proof only when the running progr
 A save that adds, removes, renames or retypes an attribute of one of the program's classes moves every object of that
 class the program holds, in place: an attribute that kept its name and type keeps its value, a new or retyped one
 takes its default, and a removed one is gone. In a build that swaps code every object is made with room to spare for
-this, so a reference anything holds stays good. A save that changes the tags of a live block (adds, removes or moves
-a tag) is still refused, since what the old tags made would be made a second time: start the program again.
+this, so a reference anything holds stays good. A save that changes the tags of a constructor (adds, removes, moves or
+wraps a tag) assembles each running component of the class again ([markup.md](markup.md#a-reload-that-changes-the-tags));
+only a constructor that does more than place tags after its first tag keeps the refusal, since what the old tags made
+would be made a second time: start the program again.
 
 ```text
 spite> load "counter.spite"
@@ -392,8 +395,9 @@ error: the reload was refused, and the program keeps all of its code: the reload
 ```
 
 An attribute's *default value* is not a layout change: instances made after the reload get the new default, and when
-the default is a literal number or `Boolean`, every object already made that still holds the old default takes the new
-one when the reload swaps in (`var _text_size = 12` saved as `30` makes every widget still at `12` read `30`); an object
+the default is a literal number, `Boolean`, enum value or text, every object already made that still holds the old default takes the new
+one when the reload swaps in (`var _text_size = 12` saved as `30` makes every widget still at `12` read `30`, and
+`var _title = "SIGN IN"` saved as `"LOG IN"` retitles every widget whose title still equals `"SIGN IN"`); an object
 whose attribute the program set to something else keeps it. An enum: a value added after the others is taken, and
 any other change to an enum's values is refused, a changed number included (the answer names both numbers), since
 every value the program holds keeps the number it was made with.

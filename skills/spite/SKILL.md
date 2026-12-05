@@ -46,8 +46,11 @@ each change:
      `String`, numbers and `Boolean` for what you drive often.
    - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
 3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
-   attributes keep their values, new ones take their defaults. A change to the tags of a live block is still refused. A changed literal
-   number or `Boolean` default reaches every object still holding the old default. An enum's values changed other
+   attributes keep their values, new ones take their defaults. Adding, removing, moving or wrapping tags in a
+   constructor assembles its running components again: each tag takes back the object it made (by its place among
+   the tags of its name, with its state), a new tag is made, a removed one leaves the tree; only a constructor doing
+   more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
+   default reaches every object still holding the old default. An enum's values changed other
    than by adding new ones last are refused, and so is a class that gains more attributes than its objects have room
    for: the answer says to start the program again. Send `Program().exit(0)` and start it again.
 
