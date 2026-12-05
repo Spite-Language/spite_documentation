@@ -47,7 +47,7 @@ file, so it reaches a singleton by its name. A reload that
 adds, removes, renames or retypes an attribute moves the live objects in place (refused only when a class outgrows
 the room its objects have), and one that changes a constructor's tags assembles its running components again, each
 tag taking back its object; a reload that changes an enum's values other than by adding new ones last (a value's
-number included) is refused, the program keeping all of its old code: end it and start it again. A save that only changes numbers, texts or lines inside function bodies is translated alone by a compile server the run starts beside the program (`game.compile_server`), in seconds; any other save compiles the whole program. A `--hot-reload` build accepts every
+number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute is translated alone by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save compiles the whole program. The server ends with the program, however it ends. A run with nothing changed starts the last build at once. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves; a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then. A `--debug-memory` run still balances

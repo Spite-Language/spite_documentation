@@ -456,14 +456,24 @@ worked out while compiling, so the check folds away with the branch it guards.
   once the code is swapped in, so the manifest always describes the code the program runs.
 - **A changed body is translated alone.** A `--hot-reload` or REPL run that starts the program also starts a
   compile server in the background, which builds the program once and keeps what it built. A reload asks it first:
-  when the saved files changed only function bodies (the same attributes, defaults, signatures and enums), and each
-  changed function, built again, calls, reads, writes and makes the same things as before (only its numbers, texts
-  and lines differ), the server lowers just those functions and answers in seconds, with the same lines a reload
-  prints, and a line that only calls a function of the entry with literals (`shot("intro", 2)`) then runs as
-  usual. Anything else (a new call, a changed default, an added attribute, any other typed line, a file that does
-  not compile) is compiled as above, and the server then builds again what the program runs. A build without
-  `--hot-reload` or a REPL starts no server. The files beside the executable are `game.compile_server` (its port),
-  `game.compile_server.cmd` (what starts it) and `game.compile_server_stop_<id>` (written when the program ends).
+  when the saved files changed function bodies, defaults or added private attributes (the same signatures, enums
+  and other attributes), the server parses only the changed files, builds just their functions again and answers in
+  seconds, with the same lines a reload prints, and a line that only calls a function of the entry with literals
+  (`shot("intro", 2)`) then runs as usual. A changed function may call, read, write and make other things as long as
+  the program's whole-program answers stay: the same functions wait, the same singletons are locked or shared, and no
+  rebuilt function may write an attribute it could not write before. A changed default reaches the objects already
+  made as in a full reload. Anything else (a removed or retyped attribute, a changed signature or enum, a typed line
+  other than such a call, a file that does not compile) is compiled as above, and the server then builds again what
+  the program runs. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
+  `game.compile_server` (its port), `game.compile_server.cmd` (what starts it), `game.compile_server_watch.ps1`
+  (what stops it when the program ends, however it ends) and `game.compile_server_stop_<id>`.
+- **The checks run after the swap.** The server swaps code in without waiting for the proofs: right after its
+  answer it proves the program with the new code, and a refusal (a check the proofs need, a local nothing reads, a
+  conversion that may not fit) is printed at once on the program's console, `spite: the checks after the swap
+  refuse the code now running`, with the compiler's listing. The code stays swapped in until a save fixes it; the
+  next answer checks again and prints `spite: the checks after the swap pass again`.
+- **A run starts from the kept build.** Starting `spite --hot-reload` (or a REPL) again with no file changed, the
+  same compiler and the same flags runs the executable the last build left, at once, instead of building again.
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when

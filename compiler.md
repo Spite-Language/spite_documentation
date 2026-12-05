@@ -155,7 +155,9 @@ spite --check    # only check that it compiles
 A build never leaves an old executable behind. `spite` and `spite --build` first remove the executable
 an earlier build left at their path, so when the build fails, nothing is left there that still runs the old code:
 the executable at that path is always the one the last build made, or none. That holds when the program cannot be
-read too: a program with a text that never closes removes the old executable, and builds nothing.
+read too: a program with a text that never closes removes the old executable, and builds nothing. A `--hot-reload` or
+REPL run whose program, compiler and flags are unchanged since that build starts it instead of building again
+([repl.md](repl.md)); any other such run removes it first like a build.
 
 Whole-program steps (tree shaking, the constants `Build` folds, which templates are made) run on the complete
 program before any output is written, so every output describes the program that was built.
