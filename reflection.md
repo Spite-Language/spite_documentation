@@ -619,6 +619,10 @@ and a `List`'s or `Dictionary`'s attributes are its entries, named by index or b
 stores them. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
 the error names the getter that reads it. A walk over another class's attributes still sees its private ones, so a
 serializer or a column built from a walk is never silently incomplete; naming `_x` outside its class stays the error.
+Inside its class, any of its functions names a private attribute by text, `attributes["_shown"]` (or
+`other.attributes["_shown"]` on another instance of it), the same `Attribute` a walk sees; outside, `tag.attributes["_shown"]`
+is refused: the error says `_shown` is private to `Tag` and is named in `attributes["_shown"]` only inside `Tag`'s own
+functions.
 
 ### `Spite.Class`
 
