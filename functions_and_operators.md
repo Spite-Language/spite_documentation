@@ -8,16 +8,8 @@ func function_name(first: Reference, second: Value): Tiny {
 
 The return type follows a colon, `return` is always written out, and a function with no return type returns
 nothing. A function with a return type whose body can reach its end without a `return` is a compile error that names
-the path that falls off. Forgetting the colon is a parse error that shows the form:
-
-```gdscript title=missing_colon_error/missing_colon_error.spite entry error
-func add_one(value: Integer) Integer {
-    return value + 1
-}
-```
-```diagnostic
-a function's answer is written after a ':', as in 'func total(): Integer', and found 'Integer'
-```
+the path that falls off. A forgotten colon, `func add_one(value: Integer) Integer {`, is written for you with a
+`fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
 ## What a parameter shares
 
@@ -27,7 +19,7 @@ object literal, a `String`) is the very object the caller holds, so a function t
 parameter changes it for the caller too. There is nothing to write at the call or in the type. There are no value
 classes: when you want a copy, ask for it with `copy()` or `deep_copy()` ([memory.md](memory.md)).
 
-Writing `&Monster` for "by reference" is a parse error that says the type alone is enough, since every class,
+Writing `&Monster` for "by reference" is rewritten to `Monster` with a `fixed:` line, since every class,
 list and text is passed by reference already. A lone `&` anywhere else is an error too: there are no bit
 operators, bits are functions on the whole numbers (`flags.bits_and(mask)`, see
 [values_and_types.md](values_and_types.md#bitwise-functions)).
