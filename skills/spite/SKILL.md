@@ -31,7 +31,9 @@ each change:
 1. **Edit and save the file.** The watcher compiles the program again and swaps in every function whose code
    changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts;
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
-   running its old code.
+   running its old code. A save that only changes numbers, texts or lines inside function bodies swaps in within
+   seconds (a compile server started beside the program translates just those functions); any other save compiles
+   the whole program first.
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
    Every answer is one line of JSON, `{"ok":true,"value":"Goblin roars!","type":"String"}`, or `{"ok":false,"error":...}`
@@ -41,9 +43,18 @@ each change:
    - `var strongest = monsters[1]` and `func healthy(): Integer { ... }` stay for later lines.
    - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions`,
      `Program().live_allocations()`.
-3. **When a reload is refused**, read why. A change that adds, removes, renames or retypes an attribute, or
-   changes an enum's values other than by adding new ones last, is refused: the program keeps all of its old code,
-   and the answer says to start the program again. Send `Program().exit(0)` and start it again.
+   - A line that only calls a function of the entry with literals (`shot("intro", 2)`, `step(3)`) compiles nothing
+     while no file changed: it answers in the time the call takes. Give the entry small functions taking
+     `String`, numbers and `Boolean` for what you drive often.
+   - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
+3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
+   attributes keep their values, new ones take their defaults. Adding, removing, moving or wrapping tags in a
+   constructor assembles its running components again: each tag takes back the object it made (by its place among
+   the tags of its name, with its state), a new tag is made, a removed one leaves the tree; only a constructor doing
+   more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
+   default reaches every object still holding the old default. An enum's values changed other
+   than by adding new ones last are refused, and so is a class that gains more attributes than its objects have room
+   for: the answer says to start the program again. Send `Program().exit(0)` and start it again.
 
 There are no commands and no breakpoints: to see a value, send a line; to stop somewhere, add a print and save.
 

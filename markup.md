@@ -367,10 +367,53 @@ every `if`, `while` or `switch` among them that writes tags is a live piece, eve
 written, and each component that holds pieces runs all of them once more after every reload that swaps code in. So saving `width={60}` over `width={30}` resizes the running objects in place: no restart, no
 other state lost, and a tag in a live block is matched by `key` or position as on any run. The component hears the
 reload through `Reload().rebuilt`'s `subscribe`, which never keeps it alive, so a component that is let go leaves
-nothing behind. Function bodies reload as before. Such a build names a tag's local by its count in the file, not its line
-(`panel_tag_1`, `panel_tag_2`), so moving a tag to another line changes nothing the objects hold; a reload that adds or
-removes a tag, an attribute or a block of the constructor changes the component's hidden `_live_` attributes, and is
-refused as any change of attributes is ([repl.md](repl.md#what-a-reload-can-change)). Other builds make none of this.
+nothing behind. A reload never lands inside a piece: the pieces hold no check point, so a piece that is running
+finishes before the next reload swaps code in and runs the pieces again. Function bodies reload as before. Such a build names a tag's local by its path, not its line: a tag at
+the top of the constructor by its count among the tags of its name there (`panel_tag_1`, `panel_tag_2`), a tag inside
+another by the name of the one it sits in and its count among the tags of its name there
+(`panel_tag_2_caption_1`), so moving a tag to another line changes nothing the objects hold, and adding a tag changes
+the names of no tag but the later ones of the same name beside it. Other builds make none of this.
+
+### A reload that changes the tags
+
+In a `--hot-reload` or `--repl` build, a reload may add, remove, move or wrap the tags of a constructor that
+assembles: one whose statements, from its first tag on, are tags, braces, blocks that write tags, `var`s, and
+assignments to those `var`s, and which declares no `var` before its first tag. What comes before the first tag (a
+`load`, a call that fills attributes) runs once, when the object is made. Each running component of the class is
+assembled again, once, right after the reload: its own children are taken out, and the constructor's statements from
+its first tag on run again in order, each tag taking back the object the same tag (by its
+[path](#a-reload-runs-the-pieces-again)) made last time, with its own state, and writing every attribute again; a tag
+no earlier run wrote makes a new object, and an object no tag takes back any more stays out of the tree. A tag in a
+live block is matched by `key` or position as on any run. So wrapping a chat in a container, adding a caption or
+removing a field shows at once and keeps what the other tags hold:
+
+```gdscript
+func Login() {
+    <Theme.Caption text="ACCOUNT" />
+    <Ui.Container>
+        <Theme.Field value={_account} />
+    </Ui.Container>
+}
+```
+
+saved as
+
+```gdscript
+func Login() {
+    <Theme.Caption text="WELCOME" />
+    <Theme.Caption text="ACCOUNT" />
+    <Ui.Container>
+        <Theme.Field value={_account} />
+    </Ui.Container>
+}
+```
+
+keeps the running field, with what was typed into it, and shows the new caption first. The first caption takes back
+the object the first caption made, so it now reads `WELCOME`, and the second one is made. Children a parent handed
+the component (through its `children`) are handed again only when the parent is assembled again. A constructor that
+does anything else after its first tag (calls a function, writes an attribute) keeps the refusal: a reload that changes its tags changes
+the component's hidden `_live_` attributes and is refused as a change of attributes it cannot make
+([repl.md](repl.md#what-a-reload-can-change)).
 
 ## Statements among the children
 
