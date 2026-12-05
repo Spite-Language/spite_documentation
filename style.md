@@ -133,7 +133,9 @@ What the compiler fixes for you, and what it leaves as an error:
   stays the error `there are no imports`.
 - **Names.** A local or parameter with one right spelling is renamed, and a keyword one letter off is corrected. A
   file or folder of the program with one right spelling is renamed on the disk, with every `load` that names it
-  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)).
+  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)). A read of a library member
+  that was renamed is rewritten to its new name: `call.line` on a `Spite.CallDeclaration` becomes `call.source_line`
+  ([reflection.md](reflection.md#the-calls-written-in-the-source)).
 - **Placement.** A declaration out of order is moved with the comment lines above it, a comment in the wrong place
   moves to the top of the file, a `var` that a default above it reads moves above that default
   ([classes_and_files.md](classes_and_files.md#a-default-reads-only-what-is-above-it)), and a `union` or `type` two

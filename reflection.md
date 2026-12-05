@@ -1001,6 +1001,7 @@ object, so nothing in it can be called by itself.
 | `.calls` | a `List<FunctionDeclaration>`: the program's functions its own code calls directly ([below](#who-calls-whom)) | `update_each.calls.map_names()` |
 | `.called_by` | a `List<FunctionDeclaration>`: the program's functions whose own code calls it directly | `remember.called_by.count()` |
 | `.source_file` | the `File` it is written in: the reopening's file for a function a reopening declares | `alive.source_file.path` |
+| `.source_line` | the line of its `func`, 1 for the first, in that file: the version the program runs, so a reopened function names the reopening's line; a function the compiler writes itself, as a class's constructor when none is written, answers 1 | `alive.source_line` |
 | `.hole`, `.index` | in a template over functions: the text that stands in the function's name for the template's word, and its place | `phase.hole` is `update` |
 
 A declaration runs on an object through a `Call` ([above](#a-call-built-before-it-runs)), and a function value
@@ -1012,7 +1013,7 @@ An object's `.functions` is a `Dictionary<String, Function>`: each function boun
 
 | Member | Answers | Example |
 |---|---|---|
-| `.declaration` | its `FunctionDeclaration`, which answers `.arguments`, `.returns`, `.is_resumable`, `.returned_literal`, `.reads`, `.writes` and `.source_file` | `troll.functions["alive"].declaration.returns` |
+| `.declaration` | its `FunctionDeclaration`, which answers `.arguments`, `.returns`, `.is_resumable`, `.returned_literal`, `.reads`, `.writes`, `.source_file` and `.source_line` | `troll.functions["alive"].declaration.returns` |
 | `.name` | its name | `troll.functions["hurt"].name` is `hurt` |
 | `call_function()` | calls it on its owner when it takes no arguments, dropping what it answers; on one that takes arguments it halts | `troll.functions["roar"].call_function()` |
 
@@ -1270,7 +1271,8 @@ a `Function`.
 | `.name` | the function the call names: a construction names its class's constructor | `Psd` |
 | `.arguments` | a `List<Spite.CallDeclaration.Argument>`, one for each argument written, in order | `call.arguments.first()` |
 | `.source_file` | the `File` the call is written in | `call.source_file.file_name` is `level.spite` |
-| `.line` | the line it is written on, 1 for the first | `call.line` |
+| `.source_line` | the line it is written on, 1 for the first | `call.source_line` |
+| `.function_declaration` | the `Spite.FunctionDeclaration` the call calls: for a construction, the class's constructor, the one the program runs, so a reopened constructor answers the reopening's `.source_file` and `.source_line` | `call.function_declaration.source_line` |
 
 | `Argument` member | Answers | Example |
 |---|---|---|
@@ -1313,7 +1315,7 @@ func cook(call: CallDeclaration) {
     var path = call.arguments.first()
     crash path
     if path.is_computed {
-        console.print("computed path in", call.source_file.file_name, "line", call.line)
+        console.print("computed path in", call.source_file.file_name, "line", call.source_line)
     } else {
         console.print("cook", path.value)
     }
@@ -1332,7 +1334,10 @@ a construction in a function nothing calls is never built, so it is not there. T
 paths, then of their lines. A construction a typed copy repeats is listed once, as written.
 
 Like every reflection it is answered while compiling, and a program carries the list only when some code reads
-`.call_declarations`; a program that never asks has none of it in its executable.
+`.call_declarations`; a program that never asks has none of it in its executable. The same holds for each member:
+`.function_declaration` and a declaration's `.source_line` are in a program only when some code reads them. A
+program written when the member was `.line` reads `call.line`; the compiler rewrites it to `call.source_line` with a
+`fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
 ## Members are lists
 
