@@ -337,6 +337,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - An attribute's type may be left out only when its default is a literal, a list or dictionary literal, a constructor,
   a preset, or a chain of calls on one of those whose functions declare their answers (`var base = Thing().size(2)`
   with `func size(given: Integer): Thing`); otherwise write it, `var base: Thing = ...`.
+- `JsonWriter<T>()` writes a value by calling its `to_json()`, which every type answers (a class without one answers
+  the object of its attributes; declare `func to_json(): String` to write it your way), so a union whose members all
+  answer it is written too, `Json.Value` included: `JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()`
+  read.
 - A `[` on a new line starts a list literal, never an index into the line above: `[Root].each(registry.register)`
   is a statement of its own.
 - Every place names what it holds: an attribute, a parameter, an answer, a local and a generic's value are a class, a

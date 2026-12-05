@@ -1077,7 +1077,8 @@ signature is dictated from outside, and one of a function that replaces another 
 
 Some functions are never called by the program's own code: the compiler calls them itself. `drop()` runs when the
 last reference to an object goes ([memory.md](memory.md)), `to_string()` wherever an object is used as text,
-`to_debug()` wherever it is shown for debugging, and `equals`, `less_than` and `greater_than` for `==`, `<` and
+`to_debug()` wherever it is shown for debugging, `to_json()` wherever `JsonWriter` writes it
+([json.md](json.md#every-type-answers-to_json)), and `equals`, `less_than` and `greater_than` for `==`, `<` and
 `>`. Each has a signature the compiler enforces, and declaring one with another is an error that writes the one
 it must have, since a `drop` with a parameter could never run, an `equals` with two would leave `==` comparing
 identity, and a `to_debug` answering a number would be shown as text; the parameter of `equals`, `less_than` and
@@ -1089,6 +1090,7 @@ identity, and a `to_debug` answering a number would be shown as text; the parame
 | `to_string` | `func to_string(): String` |
 | `equals` | `func equals(other: Class): Boolean` |
 | `to_debug` | `func to_debug(): String` |
+| `to_json` | `func to_json(): String` |
 | `less_than` | `func less_than(other: Class): Boolean` (`<` and `>=`) |
 | `greater_than` | `func greater_than(other: Class): Boolean` (`>` and `<=`) |
 ```gdscript title=drop_with_parameter/handle.spite
