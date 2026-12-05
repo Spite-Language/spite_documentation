@@ -31,6 +31,10 @@ that only formats: `--check` formats and checks without building ([compiler.md](
 - A UTF-8 byte order mark (the bytes EF BB BF, which some Windows editors and PowerShell's `Set-Content -Encoding utf8`
   write) at the very start of a file is read past and removed, with a `fixed:` line. One anywhere else is an error:
   `a byte order mark (U+FEFF) is not something Spite reads here: ...`.
+- A file is UTF-8 text. A byte that is no part of a UTF-8 character, such as a Latin-1 `é` (the one byte E9) from a
+  script or editor that saved in another encoding, is an error at its line that names the byte, its offset in the
+  file (counted from 0) and its column in the line, so you can find it and save the file again as UTF-8:
+  `this file is not UTF-8 text: the byte 0xE9 at byte offset 72 of the file (column 20 of this line) is not part of a UTF-8 character: save the file as UTF-8`.
 - K&R braces: `func name() {`, `} else {`, `} else if other {`. An empty body is `{ }`, and an empty `else` is
   dropped. An `else` holding nothing but an `if` with no `else` of its own is joined into the chain:
   `} else { if other { ... } }` becomes `} else if other { ... }`.
