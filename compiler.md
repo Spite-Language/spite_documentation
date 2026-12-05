@@ -401,6 +401,9 @@ function for its children), a live block as the `_live_*` attributes and functio
 attribute a live block watches with the setter the compiler adds (`set_shown`, which writes the storage and runs
 `_live_0()`), and a reopening merged into its class, each member under the link to the file that supplied it, so a
 monkey patch shows which file replaced what. There is no second option for it: `--final-classes` is the desugared view.
+The members generated for tags and live blocks are printed to be read: they name the tree type the compiler writes
+(`Spite.Tree.Placed`) and keep parameters the rules would refuse in written code, so such a printed folder does not
+compile as written yet; a program without tags or live blocks prints a folder that builds and runs as the same program.
 
 What is written is what the program **ends up with**, not what was written down: the classes come from the
 generator after it has run, so a class the generator never made is not there, and a generic template the program

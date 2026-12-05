@@ -61,7 +61,8 @@ Leave the loop only when you need to:
 - To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`
   prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
   adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
-  for reading, and the printed folder builds and runs as the same program.
+  for reading. A program without tags or live blocks prints a folder that builds and runs as the same program; the
+  members the compiler generates for tags and live blocks are printed to read, and do not compile as written yet.
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
 
