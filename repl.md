@@ -454,6 +454,16 @@ worked out while compiling, so the check folds away with the branch it guards.
   functions), `removed Greeter.old` for a function that is gone, or `no code the program runs changed, so nothing
   was rebuilt`. The next manifest is written as `game.reload_pending`, and takes the place of `game.reload_host`
   once the code is swapped in, so the manifest always describes the code the program runs.
+- **A changed body is translated alone.** A `--hot-reload` or REPL run that starts the program also starts a
+  compile server in the background, which builds the program once and keeps what it built. A reload asks it first:
+  when the saved files changed only function bodies (the same attributes, defaults, signatures and enums), and each
+  changed function, built again, calls, reads, writes and makes the same things as before (only its numbers, texts
+  and lines differ), the server lowers just those functions and answers in seconds, with the same lines a reload
+  prints, and a line that only calls a function of the entry with literals (`shot("intro", 2)`) then runs as
+  usual. Anything else (a new call, a changed default, an added attribute, any other typed line, a file that does
+  not compile) is compiled as above, and the server then builds again what the program runs. A build without
+  `--hot-reload` or a REPL starts no server. The files beside the executable are `game.compile_server` (its port),
+  `game.compile_server.cmd` (what starts it) and `game.compile_server_stop_<id>` (written when the program ends).
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when
