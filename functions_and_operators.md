@@ -1002,19 +1002,21 @@ func sum(other: Money): Money {
     return Money(cents + other.cents)
 }
 ```
-```gdscript title=operator_by_name/operator_by_name.spite entry error
+```gdscript title=operator_by_name/operator_by_name.spite entry
 var console = Console()
+var _wallet_cents = 150
+var _found_cents = 50
 
 func OperatorByName() {
-    var wallet = Money(150)
-    var found = Money(50)
+    var wallet = Money(_wallet_cents)
+    var found = Money(_found_cents)
     var total = wallet.sum(found)
     console.print(total.cents)
 }
 ```
-```diagnostic
-'sum' is what '+' calls: write 'wallet + found'
-```
+The compiler writes the operator: `fixed: 'sum' is what an operator calls, so 'wallet.sum(found)' is written 'wallet +
+found'; rewrote it`. Where no operator form can be written for it (`set_at` by name, a call inside a template copy),
+it stays the error `'sum' is what '+' calls: write 'wallet + found'`.
 
 **The one exception is the function used as a value**, where no operator can stand in: `run_callback(point.get_x)`
 hands over the function itself, so it is written by name. Declaring the function stays as it is: `func

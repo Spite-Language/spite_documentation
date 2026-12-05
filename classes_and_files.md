@@ -402,7 +402,7 @@ var held = 0
 
 func Holder() { }
 ```
-```gdscript title=empty_constructor_error/empty_constructor_error.spite entry error
+```gdscript title=empty_constructor_error/empty_constructor_error.spite entry
 var console = Console()
 
 func EmptyConstructorError() {
@@ -410,9 +410,10 @@ func EmptyConstructorError() {
     console.print(holder.held)
 }
 ```
-```diagnostic
-'Holder' has an empty constructor: delete it, since a class without one is made from its defaults
-```
+
+The compiler deletes it: `fixed: 'Holder' had an empty constructor, and a class without one is made from its
+defaults; removed it`. A constructor that takes parameters and does nothing with them stays the error, `'Holder'
+has an empty constructor: delete it`.
 
 Every `var` is written with its default, so an object made with no arguments is already complete: a fresh
 `Member()` has every field at its declared default. There is no `null` for anything but a `T?`

@@ -141,6 +141,28 @@ What the compiler fixes for you, and what it leaves as an error:
   in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`) and a misplaced `_` in a number goes (`1__000` becomes
   `1_000`). A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
   writing it out would make the call twice.
+- **Old and abbreviated spellings.** A class written the way it used to be spelled, `Int`, `UnsignedInt`, `Bool`,
+  `LocalDate`, `LocalTime` and `LocalDateTime`, becomes `Integer`, `UnsignedInteger`, `Boolean`, `Date`, `Time` and
+  `DateTime`, unless the program declares a class of that name. A maths function called by its abbreviation on a
+  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root()`, `abs` becomes `absolute`), text's
+  `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
+  An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
+- **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, and a
+  type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
+  operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
+  4`, `names[0]`, `-this`); `set_at` by name stays the error. A getter or setter called by name becomes the read or
+  the write (`get_turns()` becomes `turns`, `set_turns(3)` on a line of its own becomes `turns = 3`). `creature ==
+  Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
+  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes. An empty
+  constructor taking no parameters goes, since a class without one is made from its defaults, and an
+  `is_singleton()` that returns `true` becomes the `singleton` line.
+- **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name` becomes
+  `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`, and a local
+  declared only to be returned on the next line is returned itself.
+- **Member names across files.** An attribute, function or enum value whose name has one snake_case spelling
+  (`calcTotal`, `hit__count`, `strike_`, `Knight`) is renamed everywhere the program names it, its own files and
+  every other file of the root, unless another declaration already has the new name; a type or enum named in the
+  wrong case stays the error.
 - **Walked attributes.** Inside a template over the attributes of a class, `value[attribute]` reads `value.get_at`
   and not the attribute: it becomes `value.attributes[attribute].value`, reads and writes alike
   ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)).
@@ -194,7 +216,7 @@ errors, each with the fix:
 - **Names say what they do.** The standard library follows the same rule: `append` and `prepend` rather than
   `add`, `upper_case()` rather than `upper()`, `remove_last()` rather than `pop()`.
 
-```gdscript title=lint_error/lint_error.spite entry error
+```gdscript title=lint_error/lint_error.spite entry
 var console = Console()
 var msg = ""
 
@@ -202,11 +224,9 @@ func LintError() {
     console.print(msg)
 }
 ```
-```diagnostic
-'msg' abbreviates: write 'message' instead of 'msg'
-```
-
-A local or a parameter with one right spelling is renamed in its function instead, and the compiler says so: `itemCount` to
+The compiler renames it everywhere the program names it: `fixed: 'msg' abbreviates; renamed it 'message'
+everywhere`. An attribute, function or enum value with one right spelling is renamed in every file of the program,
+unless another declaration already has that name. A local or a parameter with one right spelling is renamed in its function, and the compiler says so: `itemCount` to
 `item_count`, `total__price` to `total_price`, `item_cnt` to `item_count` (`fixed: 'item_cnt' abbreviated, and Spite has no abbreviations
 outside its own keywords; renamed it 'item_count'`). A name that is already taken stays an error, and so does one that would
 become a word of the language. A word that could mean several things stays an error, and you write the one
