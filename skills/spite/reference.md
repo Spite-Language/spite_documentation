@@ -1042,7 +1042,7 @@ stays in the package with no error, since another program loading it may need it
   `person.age` / `person.age = 3`; inside the class a bare `set_turns(3)` or `_set_open(true)` is refused the same
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.
   Functions the compiler calls have fixed shapes: `func drop()`, `func to_string(): String`, `func to_debug():
-  String`, `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
+  String`, `func to_json(): String` (what `JsonWriter` writes), `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
   signature is an error that writes the one it must have.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
@@ -1378,7 +1378,7 @@ to make a system that breaks its rule a compile error
 ([metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#asking-a-question-while-compiling)).
 `JsonWriter<T>()` made once, then `write(value): String`, writes JSON, and `JsonReader<T>()`, then
 `read(text): T?`, reads it (the class `Json` only holds `Json.Value`, below; `read` is `null` on text that is not one whole value, `{} x`
-or a missing brace) (`crash` it when bad text is a bug), for any class, list, dictionary, enum, number, `Boolean`, `String` or `T?`;
+or a missing brace) (`crash` it when bad text is a bug), for any class, list, dictionary, enum, number, `Boolean`, `String` or `T?`; `JsonWriter` writes each value by calling its `to_json()`, which every type answers (a class that declares none answers the object of its attributes, written by the compiler; one that declares `func to_json(): String` is written by it everywhere, a list element or an attribute included), so it also writes any union whose members all answer it, `Json.Value` included (`JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()` read), and an enum value's `to_json()` is its quoted name ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json));
 `read` skips unknown keys, keeps defaults for missing ones, reads a camelCase or PascalCase key (`buyPrice`,
 `BuyPrice`) into its snake_case attribute (`buy_price`) when no attribute has the key's exact name, so never
 rename attributes to match foreign JSON, and is `null` on a value of the wrong kind (`3.7` for an `Integer`
@@ -1390,7 +1390,7 @@ reads, from whatever the conversion takes, text or a number; with several conver
 (`writer.keys = {Order.attributes["buy_price"]: "price"}`) is folded into the code, a map made at run time (in a
 loop, from a function) is copied when set and turned into a table by the compiler, and a map that is mixed,
 changed, held or passed on is read as the program runs (never an error); a run-time map keying anything but a public attribute holding a value halts. Writing a `Float` or `Double` that is infinity or not-a-number
-to JSON crashes showing the value and the attribute (`shown=inf	path=Order.price`): check the number first
+to JSON crashes in that number's `to_json()`, showing the value (`this=inf`): check the number first
 if `null` is wanted. **Between Spite programs, and for files a Spite program reads back, use bytes instead**:
 `BinaryWriter<T>()` with `write(value): Buffer` (a `T`, never a `T?`: narrow first) and
 `BinaryReader<T>()` with `read(bytes): T?`, `null` on bytes that are not exactly one `T`; many values are one
@@ -1401,8 +1401,8 @@ different classes, write `writer.schema()` (a `Long` the compiler works out from
 the start of a file or connection and compare it with `reader.schema()` before reading. Attributes named `_...`
 and attributes holding a singleton are left out of both. A JSON key that is not an attribute's name comes from a map
 given to the serializer, keyed by the attribute (`{MeshRecord.attributes["minimum_level_of_detail"]: "min_lod"}`);
-a class never declares `json_key_<attribute>()`, which is an error. A union, a `type` or a function value anywhere in what they see is a compile error at
-the line that makes the writer or reader (`JsonWriter cannot write 'Owner': 'Owner.pet' is the union Pet, ...`):
+a class never declares `json_key_<attribute>()`, which is an error; a writer given `keys` walks the class's attributes itself, so the class's own `to_json()` is not used by it. A `type` or a function value anywhere in what they see, a union for the readers and `BinaryWriter`, and for `JsonWriter` a union with a member that answers no `to_json()`, is a compile error at
+the line that makes the writer or reader (`JsonReader cannot read 'Owner': 'Owner.pet' is the union Pet, ...`, `... 'Holder.pets' is the union Pet, and its member Dog answers no to_json(): ...`):
 keep what they see to the kinds above ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
 Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two
