@@ -41,9 +41,15 @@ each change:
    - `var strongest = monsters[1]` and `func healthy(): Integer { ... }` stay for later lines.
    - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions`,
      `Program().live_allocations()`.
-3. **When a reload is refused**, read why. A change that adds, removes, renames or retypes an attribute, or
-   changes an enum's values other than by adding new ones last, is refused: the program keeps all of its old code,
-   and the answer says to start the program again. Send `Program().exit(0)` and start it again.
+   - A line that only calls a function of the entry with literals (`shot("intro", 2)`, `step(3)`) compiles nothing
+     while no file changed: it answers in the time the call takes. Give the entry small functions taking
+     `String`, numbers and `Boolean` for what you drive often.
+   - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
+3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
+   attributes keep their values, new ones take their defaults. A change to the tags of a live block is still refused. A changed literal
+   number or `Boolean` default reaches every object still holding the old default. An enum's values changed other
+   than by adding new ones last are refused, and so is a class that gains more attributes than its objects have room
+   for: the answer says to start the program again. Send `Program().exit(0)` and start it again.
 
 There are no commands and no breakpoints: to see a value, send a line; to stop somewhere, add a print and save.
 
