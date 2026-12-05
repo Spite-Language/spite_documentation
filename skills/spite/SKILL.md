@@ -295,7 +295,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its
   written children go (nothing declared, no `set_children`): they are made right there, so their `parent` is the
   brace's tag and `closest(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
-  and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live piece
+  and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live
+  `if`/`while` among them matches its tags by `key` or position in each set, like any live block, and a `var`
+  written among them before it is a local it reads. A live piece
   only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
   refused (write in a handler). See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
