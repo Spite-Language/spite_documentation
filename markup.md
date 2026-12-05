@@ -365,7 +365,8 @@ every `if`, `while` or `switch` among them that writes tags is a live piece, eve
 written, and each component that holds pieces runs all of them once more after every reload that swaps code in. So saving `width={60}` over `width={30}` resizes the running objects in place: no restart, no
 other state lost, and a tag in a live block is matched by `key` or position as on any run. The component hears the
 reload through `Reload().rebuilt`'s `subscribe`, which never keeps it alive, so a component that is let go leaves
-nothing behind. Function bodies reload as before. Such a build names a tag's local by its path, not its line: a tag at
+nothing behind. A reload never lands inside a piece: the pieces hold no check point, so a piece that is running
+finishes before the next reload swaps code in and runs the pieces again. Function bodies reload as before. Such a build names a tag's local by its path, not its line: a tag at
 the top of the constructor by its count among the tags of its name there (`panel_tag_1`, `panel_tag_2`), a tag inside
 another by the name of the one it sits in and its count among the tags of its name there
 (`panel_tag_2_caption_1`), so moving a tag to another line changes nothing the objects hold, and adding a tag changes
