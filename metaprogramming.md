@@ -83,6 +83,7 @@ declaration order, and every other list a reflection object has is an ordinary `
 | an enum's values, in order | `Phase.values` |
 | every folder named `part`, anywhere | `Class.instances.filter(holds_parts)`, then `folder.nested_classes` |
 | every class of the program | `Class.instances`, folders' classes included |
+| every construction of a class the source writes | `Framework.Psd.call_declarations.each(cook)`, with `cook(call: Spite.CallDeclaration)`: each argument's `.value` as written, unless it `.is_computed` ([reflection.md](reflection.md#the-calls-written-in-the-source)) |
 
 A name is selected, never built from text known only while running: `[]` takes a name written in the code, and anything else is a filter
 over the names that exist. Each of these is a constant while compiling, so a walk is unrolled and the function it
@@ -1267,7 +1268,9 @@ at compile time:
   and each function a walk calls is compiled once per member. No list of attributes, functions, classes or enum
   values exists at run time, and a program that walks nothing carries nothing.
 - **Reflection at run time** is built only where it is read, for the classes such a read can reach
-  ([reflection.md](reflection.md#known-only-at-run-time)), and a generic class such as
+  ([reflection.md](reflection.md#known-only-at-run-time)): a class's `.call_declarations`, the constructions its
+  source writes, are in a program only when something reads them
+  ([reflection.md](reflection.md#the-calls-written-in-the-source)), and a generic class such as
   [`JsonWriter` and the rest of json.md](json.md) exists only for the types a program uses it with.
 - A **generic class** exists only for the values a program gives it, and each of its functions is compiled for one
   set of values only when surviving code calls it; a [constraint](#constraining-what-a-generic-accepts) is checked
@@ -1285,10 +1288,9 @@ at compile time:
 
 This is tree shaking over the program's own model.
 
-A `--development` build keeps every function and class the program generated instead of only the ones reachable from
-the entry constructor, and every inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps
-the run-time tables of every class; a build that swaps code builds a function the first time a reload or a REPL line
-reaches it
+Every inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) builds the functions reachable from
+the entry constructor, as a plain build does, and keeps the run-time tables of every class; a build that swaps code
+builds a function the first time a reload or a REPL line reaches it
 ([compiler.md](compiler.md#development-builds-and-tree-shaking)). What is decided while compiling is decided there
 too: templates are still generated only for the names called, and conditions on codegen values still fold. Every optimisation the compiler makes on its own, and the builds it applies in, is listed in
 [optimizations.md](optimizations.md).

@@ -130,6 +130,14 @@ console.print(monsters.count()): error: 'monsters.count()' is called inside an a
 
 - **A line that does not compile** prints the compiler's error, and nothing changes: the session and the program
   are as they were before the line.
+- **A line that only calls a function answers at once.** `shot("intro", 2)`, `step(3)` or `total()`: a call of one of
+  the program's own functions, handed only literals (text, whole numbers, decimals, `true` or `false`), whose
+  parameters are all `String`, `Integer`, `Long`, `Float`, `Double` or `Boolean`, compiles nothing while no file of
+  the program changed: the call runs straight away and prints what the function answers. Any other line, or the
+  same call after a save the program has not taken yet, compiles as described below.
+- **A line never rewrites a file of the program.** A line can reach code the program never ran before, where the
+  compiler finds something it would fix in the file (a check that proves nothing); the line compiles with the file as
+  it is, and the fix waits for the next build.
 
 Questions about the program itself are lines of Spite too, answered by reflection
 ([reflection.md](reflection.md)):
@@ -242,8 +250,9 @@ an AI driving this: send one line per `spite --connect=4000 --command="..."` cal
 `--hot-reload` builds a program that can take new code while it runs. Save a file of the program, and the program
 is compiled again; the functions whose machine code changed are copied into the running program and swapped in
 the next time it waits or ends a pass of a loop, the same moments a REPL line runs at. Objects, singletons
-and everything a line changed stay as they were: only functions change, and `Environment` reads its settings
-again when a save gives one a new default. Every function sits in a slot so it can
+and everything a line changed stay as they were: functions change, objects whose class gained or lost attributes
+move to the new ones, a changed literal default reaches the objects still holding the old one, and `Environment`
+reads its settings again when a save gives one a new default. Every function sits in a slot so it can
 be swapped, which makes the build slower; measure performance only with a production build
 ([Measure only a production build](compiler.md#measure-only-a-production-build)).
 
@@ -260,14 +269,14 @@ you ask: the slots cost every call a jump.
 
 **A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a plain build accepts:
 it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. A new
-version of a class that calls a function nothing called before compiles it with the reload and adds it. It skips
-the optimisations that cost compile time for run speed (inlining, functions answered while compiling, vector
-loops), inlines no call, and every call goes through a slot a reload can re-point, so it runs slower than a
-production build: speed is measured on production builds. A save reloads by compiling the whole program again, so a
-reload, and a REPL line, takes about as long as the build that started the program: for Slop's 2D shooter sample,
-about two minutes on a busy machine, against about one and a half for a plain build; for a program whose tags
-write very large constructors (the Theseus UI mockup), twelve to fifteen minutes. A reload compiles with exactly the flags the
-program was built with. Live reload runs on Windows.
+version of a class that calls a function nothing called before compiles it with the reload and adds it. It runs no
+optimisation pass over the machine code at all, inlines no call, and every call goes through a slot a reload can
+re-point, so it runs slower than a production build: speed is measured on production builds. A save compiles the
+program again but writes only the functions whose code changed; a REPL line that only calls a function of the
+program with literals compiles nothing and answers in the time the call takes. For the Theseus UI mockup, a program
+whose tags write very large constructors, the program answers its port about two minutes after it starts, a call
+such as `tour()` answers in a quarter of a second, and a save reaches the next picture in one and a half to two and
+a half minutes on a busy machine. A reload compiles with exactly the flags the program was built with. Live reload runs on Windows.
 
 ```gdscript title=hot_counter/monster.spite
 var name: String
@@ -329,12 +338,13 @@ Goblin roars louder
 | a function's body | the next call runs the new body; a call already running finishes the old one |
 | a new function on an existing class | the new code calls it, and so can a REPL line; it is compiled the first time code the program runs, or a line, calls it |
 | a function you deleted | whatever still holds it (a function value, the REPL) keeps its last code; the answer says `removed Greeter.old` |
-| an attribute's default value | instances made after the reload get the new default |
+| an attribute's default value | instances made after the reload get the new default; for a number, a `Boolean`, an enum value or a text written as a literal, every object already made that still holds the old default gets the new one too (a text is compared by content), and a value the program wrote stays |
 | a setting's default in `spite/environment.spite` | every setting is read again the way it is when the program starts: from the command line it was started with, the environment, a `.env` it loaded, or the new default |
 | an enum: a value added after the others | taken; the objects that hold the enum keep their values |
 | an enum: a value inserted before the others, removed or reordered | refused: `the reload changes the values of Gauge.Mood other than adding new ones last ... start the program again, or add the new values after the others` |
 | an enum: a value's number (`'red' = 1` saved as `'red' = 5`) | refused: `the reload changes Palette.Shade's 'red' from 1 to 5 ... start the program again, or give 'red' its number 1 back` |
-| a class's attributes: added, removed, renamed or retyped | refused: `the reload changes the attributes of Counter (total is new), and the objects the program holds keep the attributes they were made with: start the program again to take the new attributes` |
+| the tags of a constructor: added, removed, moved or wrapped | every running component of the class is assembled again: each tag takes back the object it made, with its state, a new tag makes one, a removed tag's object leaves the tree ([markup.md](markup.md#a-reload-that-changes-the-tags)) |
+| a class's attributes: added, removed, renamed or retyped | every object of the class moves in place: kept attributes keep their values, new ones take their defaults; refused only when the class outgrows the room its objects have ([Changing a class's attributes](#changing-a-classs-attributes)) |
 | a file that does not compile | refused with the compiler's error, and the program keeps all of its code |
 | a function of a class the program reopens, a class of the standard library or a number (`func doubled(): Integer` in `spite/integer.spite`) | the whole program is compiled again and every function whose code changed is swapped in, the standard library's and the compiler's helpers included |
 | nothing the program runs | `unchanged`, or, when a file changed but no code the program runs did, `no code the program runs changed, so nothing was rebuilt`; the saved file still counts as loaded, so later lines compile against it |
@@ -362,19 +372,35 @@ objects already hold, so a reload keeps such a proof only when the running progr
 
 ### Changing a class's attributes
 
-A reload swaps functions. It does not move the objects the running program holds to a new layout, so a save that adds,
-removes, renames or retypes an attribute of a class is refused as a whole, the program keeps all of its code, and the
-answer names the class and the attributes:
+A save that adds, removes, renames or retypes an attribute of one of the program's classes moves every object of that
+class the program holds, in place: an attribute that kept its name and type keeps its value, a new or retyped one
+takes its default, and a removed one is gone. In a build that swaps code every object is made with room to spare for
+this, so a reference anything holds stays good. A save that changes the tags of a constructor (adds, removes, moves or
+wraps a tag) assembles each running component of the class again ([markup.md](markup.md#a-reload-that-changes-the-tags));
+only a constructor that does more than place tags after its first tag keeps the refusal, since what the old tags made
+would be made a second time: start the program again.
 
 ```text
 spite> load "counter.spite"
-error: the reload was refused, and the program keeps all of its code: the reload changes the attributes of Counter (total is new), and the objects the program holds keep the attributes they were made with: start the program again to take the new attributes
+spite> counter.total
+0
 ```
 
-Start the program again to take the new attributes. An attribute's *default value* is not a layout change: instances
-made after the reload get the new default, and the ones already made keep what they hold. An enum is the same: a value
-added after the others is taken, and any other change to an enum's values is refused, a changed number included
-(the answer names both numbers), since every value the program holds keeps the number it was made with.
+A class that gains more attributes than its objects have room for is refused as a whole, and the program keeps all of
+its code:
+
+```text
+spite> load "counter.spite"
+error: the reload was refused, and the program keeps all of its code: the reload changes the attributes of Counter (a is new, b is new, ...), and its objects have no room left for them: start the program again to take the new attributes
+```
+
+An attribute's *default value* is not a layout change: instances made after the reload get the new default, and when
+the default is a literal number, `Boolean`, enum value or text, every object already made that still holds the old default takes the new
+one when the reload swaps in (`var _text_size = 12` saved as `30` makes every widget still at `12` read `30`, and
+`var _title = "SIGN IN"` saved as `"LOG IN"` retitles every widget whose title still equals `"SIGN IN"`); an object
+whose attribute the program set to something else keeps it. An enum: a value added after the others is taken, and
+any other change to an enum's values is refused, a changed number included (the answer names both numbers), since
+every value the program holds keeps the number it was made with.
 
 ### Knowing what a reload rebuilt
 
@@ -428,6 +454,31 @@ worked out while compiling, so the check folds away with the branch it guards.
   functions), `removed Greeter.old` for a function that is gone, or `no code the program runs changed, so nothing
   was rebuilt`. The next manifest is written as `game.reload_pending`, and takes the place of `game.reload_host`
   once the code is swapped in, so the manifest always describes the code the program runs.
+- **A changed body is translated alone.** A `--hot-reload` or REPL run that starts the program also starts a
+  compile server in the background, which builds the program once and keeps what it built. A reload asks it first:
+  when the saved files changed function bodies, defaults or added private attributes (the same signatures, enums
+  and other attributes), the server parses only the changed files, builds just their functions again and answers in
+  seconds, with the same lines a reload prints, and a line that only calls a function of the entry with literals
+  (`shot("intro", 2)`) then runs as usual. A changed function may call, read, write and make other things as long as
+  the program's whole-program answers stay: the same functions wait, the same singletons are locked or shared, and no
+  rebuilt function may write an attribute it could not write before. A changed default reaches the objects already
+  made as in a full reload. A typed line is answered by the server the same way (its `run_line` is a changed body),
+  unless it keeps a `var` for later lines, adds a typed function or loads a file. Only the functions whose built code
+  changed are lowered again. Anything else (a removed or retyped attribute, a changed signature or enum, such a typed
+  line, a file that does not compile) is compiled as above, and the server then builds again what
+  the program runs. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
+  `game.compile_server` (its port), `game.compile_server.cmd` (what starts it), `game.compile_server_watch.ps1`
+  (what stops it when the program ends, however it ends) and `game.compile_server_stop_<id>`.
+- **The checks run after the swap.** The server swaps code in without waiting for the proofs: right after its
+  answer it proves the program with the new code, and a refusal (a check the proofs need, a local nothing reads, a
+  conversion that may not fit) is printed at once on the program's console, `spite: the checks after the swap
+  refuse the code now running`, with the compiler's listing. The code stays swapped in until a save fixes it; the
+  next answer checks again and prints `spite: the checks after the swap pass again`. A newer save or line does not
+  wait for them: the server stops the checks, answers it, and checks the newer code after.
+- **A run starts from the kept build.** Starting `spite --hot-reload` (or a REPL) again with no file changed, the
+  same compiler and the same flags runs the executable the last build left, at once, instead of building again.
+  Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
+  is no kept build, the compiler changed, the flags differ, or the first file that changed).
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when

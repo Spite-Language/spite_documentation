@@ -165,7 +165,9 @@ spite --check    # only check that it compiles
 A build never leaves an old executable behind. `spite` and `spite --build` first remove the executable
 an earlier build left at their path, so when the build fails, nothing is left there that still runs the old code:
 the executable at that path is always the one the last build made, or none. That holds when the program cannot be
-read too: a program with a text that never closes removes the old executable, and builds nothing.
+read too: a program with a text that never closes removes the old executable, and builds nothing. A `--hot-reload` or
+REPL run whose program, compiler and flags are unchanged since that build starts it instead of building again
+([repl.md](repl.md)); any other such run removes it first like a build.
 
 Whole-program steps (tree shaking, the constants `Build` folds, which templates are made) run on the complete
 program before any output is written, so every output describes the program that was built.
@@ -315,12 +317,10 @@ branch, a template exists only for the names called, and reflection only where i
 ([metaprogramming.md](metaprogramming.md#tree-shaking)).
 
 An **inspectable build** (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every attribute in its
-declared place and the singletons that hold nothing, such as `Build`, as ordinary objects. A `--development` build
-also keeps every generated function, every function of your classes compiled even when nothing calls it (one that
-takes a member a walk hands it, a `AttributeDeclaration`, `Attribute`, `FunctionDeclaration`, `Argument` or `Class`,
-is compiled for each member walked). A build that swaps code (`--hot-reload`, `--repl`, `--repl-port`) builds the
-functions a plain build builds and proves what a plain build proves, so it accepts every program a plain build
-accepts: a reload or a REPL line that calls a function the running program lacks compiles it and adds it
+declared place and the singletons that hold nothing, such as `Build`, as ordinary objects. Every inspectable
+build, `--development` alone included, builds the functions a plain build builds and proves what a plain build
+proves, so it accepts every program a plain build accepts; a build that swaps code (`--hot-reload`, `--repl`,
+`--repl-port`) compiles a function the running program lacks when a reload or a REPL line first calls it, and adds it
 ([repl.md](repl.md#live-reload---hot-reload)). A `false` form (`--development=false`) does not
 make a build inspectable, and `--optimized` together with a REPL flag is still an inspectable build. Every other
 build is a production build, where unused things are tree-shaken, down to the classes nothing reachable uses. Conditions on
@@ -357,8 +357,8 @@ A production build compiles them after the functions the program reaches and the
 the executable is exactly the one the reached functions make: a class only they make, a copy function, a shape they
 fill or the order objects are numbered in never reaches it. The rules a function is built against refuse in every
 function; the proofs that need the whole program (that a value is present, that an attribute is read) prove the
-reached functions. A `--development` build keeps the unreached functions in the executable instead; a build that
-swaps code does as a production build does, and a reload or REPL line that reaches one builds it then. A function that takes
+reached functions. Every inspectable build does the same, and in a build that swaps code a reload or REPL line that
+reaches one builds it then. A function that takes
 a reflection object a walk or a constant argument hands it (a `Class`, a folder's included, or a declaration) is
 checked in the copies made for what it is handed, never on its own.
 

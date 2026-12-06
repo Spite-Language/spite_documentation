@@ -133,7 +133,9 @@ What the compiler fixes for you, and what it leaves as an error:
   stays the error `there are no imports`.
 - **Names.** A local or parameter with one right spelling is renamed, and a keyword one letter off is corrected. A
   file or folder of the program with one right spelling is renamed on the disk, with every `load` that names it
-  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)).
+  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)). A read of a library member
+  that was renamed is rewritten to its new name: `call.line` on a `Spite.CallDeclaration` becomes `call.source_line`
+  ([reflection.md](reflection.md#the-calls-written-in-the-source)).
 - **Placement.** A declaration out of order is moved with the comment lines above it, a comment in the wrong place
   moves to the top of the file, a `var` that a default above it reads moves above that default
   ([classes_and_files.md](classes_and_files.md#a-default-reads-only-what-is-above-it)), and a `union` or `type` two
@@ -472,12 +474,14 @@ token.spite:3: error: 'get_name' only answers 'owner.name': remove it, and write
 ```
 
 A `get_` function that reads another object's attribute is refused under any name too, so renaming it does not help.
-Three things are not an alias, and stay:
+Four things are not an alias, and stay:
 
 - **The attribute is private with no getter**, so there is no other way in: `Tcp.Client.read_line` over `_connection`.
   Keep a thing to yourself by naming it `_connection`, and wrap what you choose to show.
 - **The name adds something**: `is_atomic` over `atomic_singletons.contains(key)` is a question with a name of its own.
 - **The call passes something else**: `rack.scale(size, 2)`, or the parameters in another order.
+- **The language calls it by name**: `to_json()` answering `text.to_json()` in `Json.Text` is how `JsonWriter`
+  writes a `Json.Text` ([json.md](json.md#every-type-answers-to_json)), and no caller writes it out.
 
 "The whole body" is one statement: `return` of the member, or the call alone, with or without `return`; a `get_name`
 answers `name`, so `get_name` returning `owner.name` or `owner.get_name()` is the same alias. An attribute a caller

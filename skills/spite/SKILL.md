@@ -31,7 +31,12 @@ each change:
 1. **Edit and save the file.** The watcher compiles the program again and swaps in every function whose code
    changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts;
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
-   running its old code.
+   running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
+   seconds (a compile server started beside the program translates just those functions), and so does a typed line
+   that keeps no `var`; any other save or line compiles the whole program first. The server proves the new code right after the swap: a refusal is printed on the
+   program's console (`spite: the checks after the swap refuse the code now running`) and stays until a save fixes
+   it. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
+   says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
    Every answer is one line of JSON, `{"ok":true,"value":"Goblin roars!","type":"String"}`, or `{"ok":false,"error":...}`
@@ -41,9 +46,18 @@ each change:
    - `var strongest = monsters[1]` and `func healthy(): Integer { ... }` stay for later lines.
    - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions`,
      `Program().live_allocations()`.
-3. **When a reload is refused**, read why. A change that adds, removes, renames or retypes an attribute, or
-   changes an enum's values other than by adding new ones last, is refused: the program keeps all of its old code,
-   and the answer says to start the program again. Send `Program().exit(0)` and start it again.
+   - A line that only calls a function of the entry with literals (`shot("intro", 2)`, `step(3)`) compiles nothing
+     while no file changed: it answers in the time the call takes. Give the entry small functions taking
+     `String`, numbers and `Boolean` for what you drive often.
+   - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
+3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
+   attributes keep their values, new ones take their defaults. Adding, removing, moving or wrapping tags in a
+   constructor assembles its running components again: each tag takes back the object it made (by its place among
+   the tags of its name, with its state), a new tag is made, a removed one leaves the tree; only a constructor doing
+   more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
+   default reaches every object still holding the old default. An enum's values changed other
+   than by adding new ones last are refused, and so is a class that gains more attributes than its objects have room
+   for: the answer says to start the program again. Send `Program().exit(0)` and start it again.
 
 There are no commands and no breakpoints: to see a value, send a line; to stop somewhere, add a print and save.
 
@@ -184,7 +198,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `system.update_each(made_arguments(row))`); the body says which class. A class's `.name` is always its short name
   (a generic copy's with its classes, `Custom<Glow>`, which is also its key in `Class.instances`; the bare
   generic `Custom` is no class there, so any copy is matched with `kind.shares_same_generic_template(Custom<Glow>)`) and `.name_with_outer_classes` the dotted one; `.outer_class` is the folder's class it sits in (`null` at the root),
-  `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it. Find classes by walking,
+  `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it; `.call_declarations` lists every construction of it the source writes, each with its arguments as written (`.value`, unless `.is_computed`) and its `.source_file`, `.source_line` and `.function_declaration` (the constructor it calls, whose `.source_file` and `.source_line` name the version the program runs), so an asset cook walks `Framework.Psd.call_declarations`. Find classes by walking,
   never by registering them: `Class.instances.each(bind)` (folders' classes included), `Theme.nested_classes.each(bind)` and
   `window.register_classes(Theme)` each make a copy of the walker per class, where the class is a type
   (`Binding<part>()`, `value.class == part` narrows). That proof is followed through the call: `closest(this, Camera)`,
@@ -282,7 +296,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its
   written children go (nothing declared, no `set_children`): they are made right there, so their `parent` is the
   brace's tag and `closest(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
-  and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live piece
+  and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live
+  `if`/`while` among them matches its tags by `key` or position in each set, like any live block, and a `var`
+  written among them before it is a local it reads. A live piece
   only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
   refused (write in a handler). See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
@@ -324,6 +340,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - An attribute's type may be left out only when its default is a literal, a list or dictionary literal, a constructor,
   a preset, or a chain of calls on one of those whose functions declare their answers (`var base = Thing().size(2)`
   with `func size(given: Integer): Thing`); otherwise write it, `var base: Thing = ...`.
+- `JsonWriter<T>()` writes a value by calling its `to_json()`, which every type answers (a class without one answers
+  the object of its attributes; declare `func to_json(): String` to write it your way), so a union whose members all
+  answer it is written too, `Json.Value` included: `JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()`
+  read.
 - A `[` on a new line starts a list literal, never an index into the line above: `[Root].each(registry.register)`
   is a statement of its own.
 - Every place names what it holds: an attribute, a parameter, an answer, a local and a generic's value are a class, a

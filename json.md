@@ -69,7 +69,7 @@ Ada "the" first shipped tea 2
   value, and writes `null` for an empty `T?`. One writer writes any number of values, one call each: every
   attribute has a type the compiler knows. Attributes are written in
   the order the class declares them. The one thing it cannot write is a `Float` or `Double` that is infinity or
-  not-a-number, which JSON cannot hold, and there it crashes naming the attribute and the value
+  not-a-number, which JSON cannot hold, and there it crashes showing the value
   ([below](#infinity-and-not-a-number)).
 - `JsonReader<T>()` names the type it makes and takes nothing, and `read(text: String): T?` answers `null` when the
   text is not JSON, or not this class's JSON; one reader reads any number of texts. Narrow it like any other `T?`: `crash` when bad input is a bug, `fallback` when the program should carry on,
@@ -288,11 +288,11 @@ Infinity and not-a-number are ordinary bytes: only JSON cannot hold them, so `Bi
 ### Infinity and not-a-number
 
 JSON (RFC 8259) holds neither, and a float becomes one through a division by zero or an overflow the program did not
-guard. `JsonWriter` does not write `null` in its place or a made-up number: it crashes, showing the value and the
-attribute it was in, `Class.attribute`, with `[index]` or `["key"]` after it for a list element or a dictionary entry:
+guard. `JsonWriter` does not write `null` in its place or a made-up number: the number's own `to_json()` crashes,
+showing the value, and the frames below it lead to the `write` that met it:
 
 ```text
-spite: the program stopped at spite_standard_library://common/spite/json_writer.spite:115 in JsonWriter_of_Double.written_decimal, site fce94c28 (shown=inf, path=Order.prices["cup"])
+spite: the program stopped at spite_standard_library://common/spite/double.spite:227 in Double.to_json, site da1e53dd (written=inf)
 ```
 
 Negative infinity is `-inf` and not-a-number `nan`, in a `Float` as in a `Double`. A program that wants `null` there
@@ -346,21 +346,23 @@ point fails, since bytes are left over.
 | `Long`, `UnsignedLong`, `Double` | a number | 8 bytes, little-endian (`Double` as its IEEE 754 bits) |
 | `Boolean` | `true` or `false` | 1 byte, `1` or `0` |
 | an enum | its value's name, as text | its index in the enum, in 1 byte for up to 256 values, 2 up to 65 536, else 4 |
-| a class | an object, one key per attribute | its attributes, one after another in declaration order, with nothing around them |
+| a class | an object, one key per attribute, or what its own `to_json()` answers | its attributes, one after another in declaration order, with nothing around them |
 | `List<T>` | an array | its count as a count, then each element |
 | `Dictionary<Key, Value>` | an object, one key per entry; a number key as the number in quotes, an enum key as its name | its count as a count, then each key as its type is written (a `String`, or the whole number) and its value |
 | `T?` | `null`, or what `T` becomes | 1 byte, `0` for empty or `1` followed by what `T` becomes |
+| a union | what the member it holds becomes | refused |
 | `Buffer` | | its byte count as a count, then its bytes |
 
 A **count** is an unsigned LEB128 varint: seven bits per byte, low bits first, the top bit set on every byte but
 the last, so a count below 128 is one byte.
 
 Anything else a class holds (another class, a list of lists, a dictionary of classes) is one of these again,
-so each writer and reader goes as deep as the class does. A `union`, a `type` or a function
-value anywhere in what they see has no form in either, and making one is a compile error at your line, naming the
-attribute: `JsonWriter cannot write 'Owner': 'Owner.pet' is the union Pet, and JSON does not say which member a
-value is`, or `BinaryReader cannot read 'Owner': 'Owner.pet' is the union Pet, and the bytes do not say which
-member a value is`. A `type` or a function value is refused the same way, with a reason that ends
+so each writer and reader goes as deep as the class does. A `type` or a function value anywhere in what they see
+has no form in either, and neither has a `union` for the readers and `BinaryWriter`, which could not say which member
+a value is; making one is a compile error at your line, naming the attribute: `JsonReader cannot read 'Owner':
+'Owner.pet' is the union Pet, and JSON does not say which member a value is`, or `BinaryReader cannot read 'Owner':
+'Owner.pet' is the union Pet, and the bytes do not say which member a value is`. `JsonWriter` writes a union whose
+members all answer `to_json()` ([below](#every-type-answers-to_json)) and names the member that does not. A `type` or a function value is refused the same way, with a reason that ends
 `has no JSON form` or `has no binary form`. The compiler looks everywhere the walk goes (through a `T?`, a list's
 elements, a dictionary's values and every attribute of every class it reaches) and names the attribute that holds the
 trouble, `Owner.pet`, so a union inside a list is found where the list is. Keep what they see to the types in this
@@ -374,6 +376,78 @@ the rest in `_` attributes, or the program sends a smaller class that holds only
 **So are attributes holding a singleton** (`var console = Console()`): a singleton is state the whole program
 shares, so writing it out would publish it and reading it would let whoever wrote the input replace it. Such an
 attribute is neither written nor read, and it is not part of the [schema hash](#the-schema-hash) either.
+
+## Every type answers `to_json()`
+
+`JsonWriter` writes a value by asking it for its JSON: `write(value)` answers `null` for an empty `T?` and
+`value.to_json()` for anything else, and every type answers `func to_json(): String`. That one call is the whole
+writer, for every type:
+
+- `String` answers itself quoted, escaped as [above](#write-and-read-a-class); every number class answers its
+  `to_string()`, and `Float` and `Double` stop the program on infinity or not-a-number, which JSON cannot hold
+  ([below](#infinity-and-not-a-number)); `Boolean` answers `true` or `false`, and `Null` answers `null`.
+- An enum value answers its name, quoted; `List<T>` answers its elements' JSON in `[ ]` and `Dictionary<Key, Value>`
+  its entries' in `{ }`, a missing element or value written `null`.
+- A class answers its own `to_json()` when it declares one, and JsonWriter uses it wherever the class is met: written
+  alone, as an attribute, in a list or in a union. A class that declares none answers the object of its attributes
+  (public ones that hold no singleton, in declaration order): the compiler writes that `to_json()` for it, and
+  only for the classes a program writes, as it writes `to_debug()`. It is declared exactly `func to_json(): String`,
+  since JsonWriter calls it by name ([functions_and_operators.md](functions_and_operators.md#functions-the-compiler-calls-by-name)).
+- **A union is written by `union.to_json()`**, the call every member of a union answers
+  ([values_and_types.md](values_and_types.md#unions)), with nothing special about it. `Json.Value` is one: a
+  `Json.Number` answers its text as it was written, a `Json.Text` its text quoted, a `Json.Flag` `true` or
+  `false`, a `Json.Array` and a `Json.Object` their items and members, so `JsonWriter<Json.Value>()` writes back what
+  `JsonReader<Json.Value>()` read. A union of your own is written the same way, each value as the member it holds.
+
+```gdscript title=json_to_json/circle.spite
+var radius = 1.5
+
+func to_json(): String {
+    return "\{\"circle\":{radius}}"
+}
+```
+```gdscript title=json_to_json/square.spite
+var side = 2
+```
+```gdscript title=json_to_json/json_to_json.spite entry
+union Shape {
+    Circle
+    Square
+}
+
+var console = Console()
+
+func JsonToJson() {
+    var shapes = List<Shape>()
+    var circle = Circle()
+    shapes.append(circle)
+    var square = Square()
+    shapes.append(square)
+    var writer = JsonWriter<List<Shape>>()
+    var written = writer.write(shapes)
+    console.print(written)
+    var reader = JsonReader<Json.Value>()
+    var document = reader.read("\{\"id\":7,\"tags\":[\"a\",true,null]}")
+    var any_writer = JsonWriter<Json.Value>()
+    var again = any_writer.write(document)
+    console.print(again)
+}
+```
+```output
+[{"circle":1.5},{"side":2}]
+{"id":7,"tags":["a",true,null]}
+```
+
+A union with a member that answers no `to_json()` is refused at the line that makes the writer, naming the member
+and why: a member that declares none and holds a function value or a `type` has no object of attributes to answer,
+`JsonWriter cannot write 'Holder': 'Holder.pets' is the union Pet, and its member Dog answers no to_json(): 'Dog.on_fetch' is a Spite.Function<Nothing>, which has no JSON form`.
+Calling `pet.to_json()` on such a union yourself is refused at the call, naming the member: `an Shelter.Dog has no
+attribute or function 'to_json'`. Reading is another matter:
+JSON does not say which member a value is, so `JsonReader` and both binary classes still refuse a union, `Json.Value`
+alone excepted for `JsonReader`.
+
+A writer given [`keys`](#a-key-that-is-not-an-attributes-name) writes the class's attributes itself, under the
+keys it was given, so a class's own `to_json()` is not used by that writer.
 
 ## The binary format
 
@@ -644,10 +718,12 @@ with one; what it allocates is the buffer, a small writer for each nested value,
 All four are ordinary Spite, and reading them is the best way to learn the two metaprogramming forms they rest on
 ([metaprogramming.md](metaprogramming.md)):
 
-- `if $value_type == List { }` asks at compile time what `T` is, and `JsonWriter<$value_type.element_type>()`
-  makes the writer for its elements, once per list: each element is given in turn to its `write(element)`. Only the
-  branch that fits `T` is compiled.
-- A class is written by a walk over the value's attributes: `write_attributes(shown)` calls `write_attribute` once
+- `JsonWriter<T>` asks the value: `write` narrows an empty `T?` to `null` and hands the rest to `shown.to_json()`,
+  and each type's own `to_json()` does the rest ([above](#every-type-answers-to_json)). `List<T>` asks
+  `$element_type == Null` at compile time, so only the branch that fits its element is compiled: a `T?` element
+  is narrowed first, anything else asked its `to_json()` at once.
+- A class that declares no `to_json()` is written by a walk over the value's attributes, the `to_json()` the
+  compiler writes for it calling `JsonWriter`'s `written_object(this)`: `write_attributes(shown)` calls `write_attribute` once
   for each attribute of the value's class ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). The walk
   is unrolled while compiling into one call per attribute, and each call is compiled for its attribute, so
   `shown.attributes[attribute].value` has the attribute's own type and the questions on the attribute fold away. It
@@ -659,13 +735,11 @@ func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
     fallback not name.starts_with("_")
     fallback not attribute.class.is_singleton
     var attribute_json = JsonWriter<attribute.class>()
-    var class_name = $value_type.name
-    attribute_json.path = "{class_name}.{name}"
     var attribute_text = attribute_json.write(shown.attributes[attribute].value)
     var given = keys[attribute]
     var key = "\"{name}\""
     if given and not keys.is_empty() {
-        key = quoted(given)
+        key = given.to_json()
     }
     var member = "{key}:{attribute_text}"
     crash _members

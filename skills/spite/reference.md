@@ -45,8 +45,10 @@ or `func` stays for later lines. Ask instead of printing (`World().player.health
 meets (privacy, no call inside an argument, a `T?` narrowed before use, names), and its error names the line as
 typed instead of a file and line: `values._swap(): error: '_swap' is private to 'Values': ...`. A line has no
 file, so it reaches a singleton by its name. A reload that
-adds, removes, renames or retypes an attribute, or changes an enum's values other than by adding new ones last (a value's number included), is
-refused, the program keeping all of its old code: end it and start it again. A `--hot-reload` build accepts every
+adds, removes, renames or retypes an attribute moves the live objects in place (refused only when a class outgrows
+the room its objects have), and one that changes a constructor's tags assembles its running components again, each
+tag taking back its object; a reload that changes an enum's values other than by adding new ones last (a value's
+number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute is translated alone by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save compiles the whole program. The server ends with the program, however it ends. A run with nothing changed starts the last build at once. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves; a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then. A `--debug-memory` run still balances
@@ -972,7 +974,7 @@ stays in the package with no error, since another program loading it may need it
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
   `.arguments.count()`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.source_file`
-  (the `File` a function or an attribute is written in); `Loader.is_stateful`,
+  (the `File` a function or an attribute is written in) and `.source_line` (a function's, the line of its `func`; for a reopened function the reopening's file and line, the version the program runs); a class's `.call_declarations` (a `List<Spite.CallDeclaration>`, every construction of it the program's own source writes in a function it builds, one per place, ordered by file path then line, never the standard library's: `.name`, `.source_file`, `.source_line` (`call.line` is rewritten to it with a `fixed:` line), `.function_declaration` (the `FunctionDeclaration` it calls, for a construction the constructor the program runs, a reopening's included) and `.arguments`, each a `Spite.CallDeclaration.Argument` with `.name`, `.index`, `.class`, `.is_computed` and `.value`, the literal as text, which halts when computed; `Framework.Psd.call_declarations.each(cook)` lists every PSD path a program names; a `CallDeclaration` is a call as written, never run, apart from `Spite.Call`; carried only when read); `Loader.is_stateful`,
   `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
   `Dictionary<String, Class>` of its `generic` lines by name without the `$`
@@ -1041,7 +1043,7 @@ stays in the package with no error, since another program loading it may need it
   `person.age` / `person.age = 3`; inside the class a bare `set_turns(3)` or `_set_open(true)` is refused the same
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.
   Functions the compiler calls have fixed shapes: `func drop()`, `func to_string(): String`, `func to_debug():
-  String`, `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
+  String`, `func to_json(): String` (what `JsonWriter` writes), `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
   signature is an error that writes the one it must have.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
@@ -1226,7 +1228,9 @@ stays in the package with no error, since another program loading it may need it
   kept per tag in lists of the writer (`_given_orbit_11_index`), its type read from its declaration (write it when the
   value does not say it, or the tag is refused). A brace never reached makes nothing, one in a live `if`/`while` makes
   and drops them with it, two braces make two sets; a live `if`/`while`/`switch` at the top of the passed children
-  runs again in its place in every set (the rest of each set keeps its objects), so does a live brace there
+  runs again in its place in every set (the rest of each set keeps its objects), its tags matched by `key` or
+  position to that set's last objects as in a live block, and a `var` written among the passed children before it
+  is a local it reads, given again on each run; so does a live brace there
   (`{rows()}`), and a live block inside a passed tag runs for every object made from that tag. A set in which such a
   block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
   `{children}` inside `<Camera>` proves `closest(Camera)` for every child passed there (not from a brace in a live
@@ -1270,7 +1274,8 @@ stays in the package with no error, since another program loading it may need it
   function named `render` is an ordinary one, a tag it returns an ordinary value. Children repeat with a plain
   `while` among the children, a live block matched by `key` or position; there is no `map(function)`. In a
   `--hot-reload` or `--repl` build every attribute, brace and block a constructor's tags hold is live, and a reload
-  runs them all again on the running components, so a saved `width={60}` resizes them in place. Never write a
+  runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
+  removed or wrapped assembles the running components again, each tag taking back the object it made. Never write a
   `jsx_` or `_live_` name.
 
 ## Built in classes
@@ -1376,7 +1381,7 @@ to make a system that breaks its rule a compile error
 ([metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#asking-a-question-while-compiling)).
 `JsonWriter<T>()` made once, then `write(value): String`, writes JSON, and `JsonReader<T>()`, then
 `read(text): T?`, reads it (the class `Json` only holds `Json.Value`, below; `read` is `null` on text that is not one whole value, `{} x`
-or a missing brace) (`crash` it when bad text is a bug), for any class, list, dictionary, enum, number, `Boolean`, `String` or `T?`;
+or a missing brace) (`crash` it when bad text is a bug), for any class, list, dictionary, enum, number, `Boolean`, `String` or `T?`; `JsonWriter` writes each value by calling its `to_json()`, which every type answers (a class that declares none answers the object of its attributes, written by the compiler; one that declares `func to_json(): String` is written by it everywhere, a list element or an attribute included), so it also writes any union whose members all answer it, `Json.Value` included (`JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()` read), and an enum value's `to_json()` is its quoted name ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#every-type-answers-to_json));
 `read` skips unknown keys, keeps defaults for missing ones, reads a camelCase or PascalCase key (`buyPrice`,
 `BuyPrice`) into its snake_case attribute (`buy_price`) when no attribute has the key's exact name, so never
 rename attributes to match foreign JSON, and is `null` on a value of the wrong kind (`3.7` for an `Integer`
@@ -1388,7 +1393,7 @@ reads, from whatever the conversion takes, text or a number; with several conver
 (`writer.keys = {Order.attributes["buy_price"]: "price"}`) is folded into the code, a map made at run time (in a
 loop, from a function) is copied when set and turned into a table by the compiler, and a map that is mixed,
 changed, held or passed on is read as the program runs (never an error); a run-time map keying anything but a public attribute holding a value halts. Writing a `Float` or `Double` that is infinity or not-a-number
-to JSON crashes showing the value and the attribute (`shown=inf	path=Order.price`): check the number first
+to JSON crashes in that number's `to_json()`, showing the value (`this=inf`): check the number first
 if `null` is wanted. **Between Spite programs, and for files a Spite program reads back, use bytes instead**:
 `BinaryWriter<T>()` with `write(value): Buffer` (a `T`, never a `T?`: narrow first) and
 `BinaryReader<T>()` with `read(bytes): T?`, `null` on bytes that are not exactly one `T`; many values are one
@@ -1399,8 +1404,8 @@ different classes, write `writer.schema()` (a `Long` the compiler works out from
 the start of a file or connection and compare it with `reader.schema()` before reading. Attributes named `_...`
 and attributes holding a singleton are left out of both. A JSON key that is not an attribute's name comes from a map
 given to the serializer, keyed by the attribute (`{MeshRecord.attributes["minimum_level_of_detail"]: "min_lod"}`);
-a class never declares `json_key_<attribute>()`, which is an error. A union, a `type` or a function value anywhere in what they see is a compile error at
-the line that makes the writer or reader (`JsonWriter cannot write 'Owner': 'Owner.pet' is the union Pet, ...`):
+a class never declares `json_key_<attribute>()`, which is an error; a writer given `keys` walks the class's attributes itself, so the class's own `to_json()` is not used by it. A `type` or a function value anywhere in what they see, a union for the readers and `BinaryWriter`, and for `JsonWriter` a union with a member that answers no `to_json()`, is a compile error at
+the line that makes the writer or reader (`JsonReader cannot read 'Owner': 'Owner.pet' is the union Pet, ...`, `... 'Holder.pets' is the union Pet, and its member Dog answers no to_json(): ...`):
 keep what they see to the kinds above ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
 Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two

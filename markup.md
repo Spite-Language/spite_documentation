@@ -367,10 +367,56 @@ every `if`, `while` or `switch` among them that writes tags is a live piece, eve
 written, and each component that holds pieces runs all of them once more after every reload that swaps code in. So saving `width={60}` over `width={30}` resizes the running objects in place: no restart, no
 other state lost, and a tag in a live block is matched by `key` or position as on any run. The component hears the
 reload through `Reload().rebuilt`'s `subscribe`, which never keeps it alive, so a component that is let go leaves
-nothing behind. Function bodies reload as before. Such a build names a tag's local by its count in the file, not its line
-(`panel_tag_1`, `panel_tag_2`), so moving a tag to another line changes nothing the objects hold; a reload that adds or
-removes a tag, an attribute or a block of the constructor changes the component's hidden `_live_` attributes, and is
-refused as any change of attributes is ([repl.md](repl.md#what-a-reload-can-change)). Other builds make none of this.
+nothing behind. A reload never lands inside a piece: the pieces hold no check point, so a piece that is running
+finishes before the next reload swaps code in and runs the pieces again. Function bodies reload as before. Such a build names a tag's local by its path, not its line: a tag at
+the top of the constructor by its count among the tags of its name there (`panel_tag_1`, `panel_tag_2`), a tag inside
+another by the name of the one it sits in and its count among the tags of its name there
+(`panel_tag_2_caption_1`), so moving a tag to another line changes nothing the objects hold, and adding a tag changes
+the names of no tag but the later ones of the same name beside it. Other builds make none of this.
+
+### A reload that changes the tags
+
+In a `--hot-reload` or `--repl` build, a reload may add, remove, move or wrap the tags of a constructor that
+assembles: one whose statements, from its first tag on, are tags, braces, blocks that write tags, `var`s, and
+assignments to those `var`s, and which declares no `var` before its first tag. What comes before the first tag (a
+`load`, a call that fills attributes) runs once, when the object is made. Each running component of the class is
+assembled again, once, right after the reload: its own children are taken out, and the constructor's statements from
+its first tag on run again in order, each tag taking back the object the same tag (by its
+[path](#a-reload-runs-the-pieces-again)) made last time, with its own state, and writing every attribute again; a tag
+no earlier run wrote makes a new object, and an object no tag takes back any more stays out of the tree. A tag in a
+live block is matched by `key` or position as on any run. So wrapping a chat in a container, adding a caption or
+removing a field shows at once and keeps what the other tags hold:
+
+```gdscript
+func Login() {
+    <Theme.Caption text="ACCOUNT" />
+    <Ui.Container>
+        <Theme.Field value={_account} />
+    </Ui.Container>
+}
+```
+
+saved as
+
+```gdscript
+func Login() {
+    <Theme.Caption text="WELCOME" />
+    <Theme.Caption text="ACCOUNT" />
+    <Ui.Container>
+        <Theme.Field value={_account} />
+    </Ui.Container>
+}
+```
+
+keeps the running field, with what was typed into it, and shows the new caption first. The first caption takes back
+the object the first caption made, so it now reads `WELCOME`, and the second one is made. Children a parent handed
+the component (through its `children`) are handed again only when the parent is assembled again. The children a
+constructor writes inside a wrapper's tag are not taken back by its assembly: the wrapper's brace makes them
+([below](#children-made-where-the-brace-is)), each time it runs, so a reload builds and checks them as any other
+build does. A constructor that
+does anything else after its first tag (calls a function, writes an attribute) keeps the refusal: a reload that changes its tags changes
+the component's hidden `_live_` attributes and is refused as a change of attributes it cannot make
+([repl.md](repl.md#what-a-reload-can-change)).
 
 ## Statements among the children
 
@@ -627,8 +673,11 @@ intensity 3 zoom 2
   reading an attribute does.
 - **A block among them.** An `if`, `while` or `switch` written among the passed children at their top level is
   run by the function, and when what it reads is written it runs again in its place in every set made so far: its
-  last run's objects leave the tree and the new ones go where they stood, between the children written before and
-  after it, while the other children of the set keep their objects and their state. The compiler keeps, for each
+  tags are matched to the objects that set's last run made, by `key` or position, as in a live block
+  ([below](#a-tag-in-a-block-among-passed-children-is-matched)), the objects no tag takes back leave the tree, and the
+  run's objects go where the block's stood, between the children written before and after it, while the other
+  children of the set keep their objects and their state. A `var` written among the passed children before it is
+  a local the block reads ([below](#a-local-among-the-passed-children)). The compiler keeps, for each
   set, the wrapper it was made for, the object it is placed under and the objects it holds; a set whose brace
   dropped it is forgotten on the next run. A live brace among them, `{rows()}`, is run the same way: when what it
   reads is written, the objects it answered last leave each set and the new ones take their place, and the rest of
@@ -697,6 +746,125 @@ type is read from its declaration, so one whose value says nothing of its type (
 written (`var item: Item = items[index]`), or it is refused at the tag: `the children of '<Orbit>' are made where its
 brace places them, and they read 'item', a local given inside a block, which is kept for them only when its
 declaration says its type: write it, as 'var item: Item = ...', or keep it in an attribute of 'Game'`.
+
+### A tag in a block among passed children is matched
+
+A tag in an `if`, `while` or `switch` among a wrapper's passed children is matched like a tag in a live block
+([above](#a-tag-in-a-live-block-is-matched)): when the block runs again, each of its tags takes back the object it
+made in that set's last run, the one with the same `key`, or the next one in order, so a kept object keeps its own
+state and gets every attribute the tag writes again. Each set keeps its own objects: two braces, or two wrappers made
+from one tag, never take each other's. An object no tag takes back leaves the tree.
+
+```gdscript title=matched_among_passed/matched_among_passed.spite entry
+var node = Node(this)
+var console = Console()
+var shown = true
+var size = 2
+
+func MatchedAmongPassed() {
+    <Orbit>
+        if shown {
+            <Bloom />
+        }
+        var index = 0
+        while index < size {
+            <Bloom key="row {index}" />
+            index = index + 1
+        }
+    </Orbit>
+    var before = node.find(Bloom)
+    var lit = before[0]
+    var second = before[2]
+    crash lit and second
+    lit.intensity = 5
+    size = 3
+    var after = node.find(Bloom)
+    var kept = after[0]
+    var still = after[2]
+    crash kept and still
+    var total = after.count()
+    console.print(kept === lit, kept.intensity, still === second, total)
+    shown = false
+    size = 1
+    var fewer = node.find(Bloom)
+    var first = fewer[0]
+    crash first
+    var left = fewer.count()
+    console.print(first.key, left)
+}
+```
+```gdscript title=matched_among_passed/orbit.spite
+var node = Node(this)
+
+func Orbit() {
+    <Camera>
+        {children}
+    </Camera>
+}
+```
+```gdscript title=matched_among_passed/camera.spite
+var node = Node(this)
+```
+```gdscript title=matched_among_passed/bloom.spite
+var node = Node(this)
+var key = ""
+var intensity = 0
+```
+```output
+true 5 true 4
+row 0 1
+```
+
+The objects are kept per tag and per set in lists of the writer (`_set_helds_bloom_9` for the `<Bloom />` on line
+9), beside the set's wrapper, and a set whose brace dropped it forgets them on the next run.
+
+### A local among the passed children
+
+A `var` written among a wrapper's passed children, at their top level, is a local of the children written after it:
+a block among them reads it, on its first run and on every run again, as a block among a plain tag's children does.
+Each run gives it again from what is written, its `var` and the assignments to it among the children before the
+block, so a counter starts again from `0` each time the block runs.
+
+```gdscript title=local_among_passed/local_among_passed.spite entry
+var node = Node(this)
+var console = Console()
+var size = 2
+
+func LocalAmongPassed() {
+    <Orbit>
+        var line = 0
+        while line < size {
+            <Bloom intensity={line} />
+            line = line + 1
+        }
+    </Orbit>
+    size = 3
+    var blooms = node.find(Bloom)
+    var last = blooms[2]
+    crash last
+    var count = blooms.count()
+    console.print(count, last.intensity)
+}
+```
+```gdscript title=local_among_passed/orbit.spite
+var node = Node(this)
+
+func Orbit() {
+    <Camera>
+        {children}
+    </Camera>
+}
+```
+```gdscript title=local_among_passed/camera.spite
+var node = Node(this)
+```
+```gdscript title=local_among_passed/bloom.spite
+var node = Node(this)
+var intensity = 0
+```
+```output
+3 2
+```
 
 ### A lookup read by a live piece runs again
 
