@@ -201,13 +201,12 @@ setter of every attribute it reads, `set_label` and `set_count`, writing those s
 (`attributes["label"].value = value`, then the call). A local the brace reads joins it: `_live_0` makes `shown` again
 before it assigns, so a local is never a stale copy. Nothing else in the constructor runs again.
 
-Only what can be followed is live: an attribute of the class with a type the desugar can read (a declared type, or
-a default that is a number, a `Boolean`, a text, a making or a `List`), the locals the brace reads, what another
-object it reaches holds, the changes of a list or dictionary it reads, and what a function of the class it calls
-reads. An attribute with no written type whose default is a list literal or a making is given that type, exactly as
-if it were written: `var order = ["red", "green"]` is `var order: List<String> = ["red", "green"]` and `var size =
-Vector3<Float>(1.0, 1.0, 1.0)` is `var size: Vector3<Float> = ...`, so it gets the same setter, and writing it runs the
-pieces that read it. An `if`, `while` or `switch` that writes tags is a live block of its own
+Only what can be followed is live: an attribute of the class, the locals the brace reads, what another object it
+reaches holds, the changes of a list or dictionary it reads, and what a function of the class it calls reads. An
+attribute with no written type gets the same setter as one with a type, and its setter takes the type the attribute
+has, read from its default ([classes_and_files.md](classes_and_files.md#an-attribute-takes-the-type-of-its-default)):
+`var order = ["red", "green"]` is a `List<String>`, `var size = Vector3<Float>(1.0, 1.0, 1.0)` a `Vector3<Float>`
+and `var full = Thing.Full()` what `Full` answers, so writing it runs the pieces that read it. An `if`, `while` or `switch` that writes tags is a live block of its own
 ([below](#a-live-block-among-the-children)).
 
 ### A local given again

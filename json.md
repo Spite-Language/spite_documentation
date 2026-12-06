@@ -288,12 +288,17 @@ Infinity and not-a-number are ordinary bytes: only JSON cannot hold them, so `Bi
 ### Infinity and not-a-number
 
 JSON (RFC 8259) holds neither, and a float becomes one through a division by zero or an overflow the program did not
-guard. `JsonWriter` does not write `null` in its place or a made-up number: the number's own `to_json()` crashes,
-showing the value, and the frames below it lead to the `write` that met it:
+guard. `JsonWriter` does not write `null` in its place or a made-up number: it crashes, showing the value and where
+it is held, the attribute and the `[ ]` that lead to it, and the frames below it lead to the `write` that met it:
 
 ```text
-spite: the program stopped at spite_standard_library://common/spite/double.spite:227 in Double.to_json, site da1e53dd (written=inf)
+spite: the program stopped at spite_standard_library://common/spite/json_writer.spite:46 in JsonWriter_of_Double.written_decimal, site fce94c28 (shown=inf, path=Order.prices["cup"])
+spite.frame	json_infinity_in_a_dictionary/order.spite:1	JsonInfinityInADictionary.Order	to_json
+spite.frame	json_infinity_in_a_dictionary/json_infinity_in_a_dictionary.spite:9	JsonInfinityInADictionary	JsonInfinityInADictionary
 ```
+
+The `to_json()` the compiler writes for a class is named in the frames by its class's file and line 1. A direct
+`price.to_json()` on such a number crashes in the number's own `to_json()` instead (`written=inf`).
 
 Negative infinity is `-inf` and not-a-number `nan`, in a `Float` as in a `Double`. A program that wants `null` there
 checks the number first.
@@ -381,7 +386,9 @@ attribute is neither written nor read, and it is not part of the [schema hash](#
 
 `JsonWriter` writes a value by asking it for its JSON: `write(value)` answers `null` for an empty `T?` and
 `value.to_json()` for anything else, and every type answers `func to_json(): String`. That one call is the whole
-writer, for every type:
+writer, for every type but four: a `List`, a `Dictionary`, a `Float` and a `Double` are walked by the writer itself,
+writing the same text their `to_json()` answers, so that it knows where a number JSON cannot hold is
+([above](#infinity-and-not-a-number)):
 
 - `String` answers itself quoted, escaped as [above](#write-and-read-a-class); every number class answers its
   `to_string()`, and `Float` and `Double` stop the program on infinity or not-a-number, which JSON cannot hold

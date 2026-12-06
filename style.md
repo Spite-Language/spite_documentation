@@ -480,8 +480,11 @@ Four things are not an alias, and stay:
   Keep a thing to yourself by naming it `_connection`, and wrap what you choose to show.
 - **The name adds something**: `is_atomic` over `atomic_singletons.contains(key)` is a question with a name of its own.
 - **The call passes something else**: `rack.scale(size, 2)`, or the parameters in another order.
-- **The language calls it by name**: `to_json()` answering `text.to_json()` in `Json.Text` is how `JsonWriter`
-  writes a `Json.Text` ([json.md](json.md#every-type-answers-to_json)), and no caller writes it out.
+- **The language calls it by name**: `to_string()`, `to_debug()` and `to_json()` are called by the language wherever
+  an object is used as text, shown for debugging or written by `JsonWriter`
+  ([functions_and_operators.md](functions_and_operators.md#functions-the-compiler-calls-by-name)), and no caller
+  writes them out, so `to_json()` answering `text.to_json()` in `Json.Text`, or a `to_string()` answering
+  `title.to_string()`, stays.
 
 "The whole body" is one statement: `return` of the member, or the call alone, with or without `return`; a `get_name`
 answers `name`, so `get_name` returning `owner.name` or `owner.get_name()` is the same alias. An attribute a caller
