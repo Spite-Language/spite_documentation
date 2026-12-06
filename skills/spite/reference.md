@@ -1227,7 +1227,9 @@ stays in the package with no error, since another program loading it may need it
   kept per tag in lists of the writer (`_given_orbit_11_index`), its type read from its declaration (write it when the
   value does not say it, or the tag is refused). A brace never reached makes nothing, one in a live `if`/`while` makes
   and drops them with it, two braces make two sets; a live `if`/`while`/`switch` at the top of the passed children
-  runs again in its place in every set (the rest of each set keeps its objects), so does a live brace there
+  runs again in its place in every set (the rest of each set keeps its objects), its tags matched by `key` or
+  position to that set's last objects as in a live block, and a `var` written among the passed children before it
+  is a local it reads, given again on each run; so does a live brace there
   (`{rows()}`), and a live block inside a passed tag runs for every object made from that tag. A set in which such a
   block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
   `{children}` inside `<Camera>` proves `closest(Camera)` for every child passed there (not from a brace in a live
