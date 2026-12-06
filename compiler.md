@@ -376,8 +376,11 @@ the file).
 project's own folder structure: a class of the program is written where its file sits in the program's folder
 (`game/game.spite` at `game.spite`, `game/ui/button.spite` at `ui/button.spite`, a loaded `game/libs/kit/` at
 `libs/kit/`), a class loaded from outside the program's folder under its root's folder (`load "../kit"` at
-`kit/tools/hammer.spite`), and the standard library's classes at the top (`string.spite`, `spite/class.spite`), where
-the printed program reopens them. A class merged from several files is written once, where its first file of the
+`kit/tools/hammer.spite`). A class of the standard library is printed whole under `library/` (`library/string.spite`,
+`library/spite/class.spite`), as the program ends up with it, for reading: that folder holds its own `.final-classes`
+file, so it is never part of the printed program, which reads the library itself. What the program supplied to a
+library class (a reopening, a monkey patch) is printed again at the top (`string.spite`), where the printed program
+reopens the class with exactly those members. A class merged from several files is written once, where its first file of the
 program sits. It is useful after a `load` or a reopening: the file holds the declarations that won, so reopening
 stops being invisible. What it writes is a program, not a report: running the printed
 entry file runs the same program. `Build` is printed with the defaults it
@@ -385,12 +388,25 @@ was declared with (the program's own `spite/build.spite` included), not the valu
 printed program takes its flags again. A repository loaded at two commits is one library, so each of its classes
 is printed once, as the commits merged it ([packages.md](packages.md#two-versions-of-one-repository)).
 
-Each attribute and function is marked with one comment line linking the `.spite` file that supplied it: the
-program's own file, a file it loads, or the reopening that replaced it, as a path relative to the printed
-file. The folder holds a `.final-classes` file, which is what lets a comment there link a `.spite` file
+Each function is marked with one comment line above it linking the `.spite` file that supplied it, and the files
+that supplied the attributes are linked once each at the top of the file, where a comment about the class belongs:
+the program's own file, a file it loads, or the reopening that replaced it, as a path relative to the printed file.
+The files are printed by the one printer the formatter uses, so compiling the printed folder rewrites nothing. The
+folder holds a `.final-classes` file, which is what lets a comment there link a `.spite` file
 ([style.md](style.md#comments-are-links)), so the printed program compiles with its links checked like any other.
 A folder holding that file is never part of the program around it: printed into the program's own folder
 (`--final-classes=final`), the classes are not read as the program's source the next time it compiles.
+
+The classes are printed **desugared**: nothing the program runs is hidden behind the sugar it was written with. A
+tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append(twin_6)`, a `_children_of_twin_6`
+function for its children), a live block as the `_live_*` attributes and functions that keep it current, an
+attribute a live block watches with the setter the compiler adds (`set_shown`, which writes the storage and runs
+`_live_0()`), and a reopening merged into its class, each member under the link to the file that supplied it, so a
+monkey patch shows which file replaced what. There is no second option for it: `--final-classes` is the desugared view.
+The members generated for tags and live blocks are printed as code that compiles: `Node<Spite.Tree.Placed>` written
+in a file makes the compiler write that tree type again, and a parameter a generated function never reads is printed
+with its `_` (`_given_to`), so a printed folder of a program with tags and live blocks builds and runs as the same
+program too.
 
 What is written is what the program **ends up with**, not what was written down: the classes come from the
 generator after it has run, so a class the generator never made is not there, and a generic template the program

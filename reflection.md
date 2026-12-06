@@ -228,8 +228,10 @@ field. There the walked `attribute` is known in each copy ([Known while compilin
 declaration does that: another one used as the key in the same copy, such as
 `var other = Monster.attributes["name"]`, indexes as it would anywhere else, and a declaration parameter is refused for
 the same reason it is outside a walk. There is no shorter
-form: `troll[attribute]` is `troll.get_at(attribute)` here too, as every `[ ]` is, so a class that declares no
-`get_at` refuses it: "indexing a 'Monster' needs it to define 'get_at(index)'". An instance's attributes are
+form: `troll[attribute]` is `troll.get_at(attribute)` here too, as every `[ ]` is, so the compiler rewrites it in a
+template over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
+`troll.attributes[attribute].value`, with a `fixed:` line. Where it cannot (inside a text's `{}` hole) the error names
+the read: "its body reads 'troll[attribute]', which is 'troll.get_at(attribute)' on the value itself". An instance's attributes are
 never replaced, so a walk copies a field through `.value`:
 
 ```gdscript
@@ -617,6 +619,10 @@ and a `List`'s or `Dictionary`'s attributes are its entries, named by index or b
 stores them. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
 the error names the getter that reads it. A walk over another class's attributes still sees its private ones, so a
 serializer or a column built from a walk is never silently incomplete; naming `_x` outside its class stays the error.
+Inside its class, any of its functions names a private attribute by text, `attributes["_shown"]` (or
+`other.attributes["_shown"]` on another instance of it), the same `Attribute` a walk sees; outside, `tag.attributes["_shown"]`
+is refused: the error says `_shown` is private to `Tag` and is named in `attributes["_shown"]` only inside `Tag`'s own
+functions.
 
 ### `Spite.Class`
 

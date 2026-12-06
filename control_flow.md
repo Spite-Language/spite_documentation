@@ -816,7 +816,7 @@ That compiles, with `fixed: this statement came after a 'return', so it never ra
 `return` already makes its value the function's result type, checking a number that would not fit as any
 assignment does. So a local declared only to be returned on the next line says nothing the `return` does not:
 
-```gdscript title=returned_local_error/returned_local_error.spite entry error
+```gdscript title=returned_local_error/returned_local_error.spite entry
 var console = Console()
 
 func ReturnedLocalError() {
@@ -829,11 +829,8 @@ func doubled(amount: Integer): Long {
     return twice
 }
 ```
-```diagnostic
-'twice' is declared only to be returned on the next line: write 'return amount * 2', since 'return' already makes the value the function's Long
-```
-
-Write `return amount * 2`. A local whose type differs from the function's (a narrower number, or a `T` in a
+The compiler returns the value itself: `fixed: 'twice' was declared only to be returned on the next line; wrote
+'return amount * 2'`, since `return` already makes the value the function's `Long`. A local whose type differs from the function's (a narrower number, or a `T` in a
 function that answers `T?`) is a different conversion, and is left alone. So is a local that narrows a decimal
 into a whole number or a `Double` into a `Float`: that narrowing is written only on its own line and declared
 `T?` ([values_and_types.md](values_and_types.md#a-number-that-may-not-fit-is-narrowed)), so `return` could not

@@ -131,6 +131,41 @@ What the compiler fixes for you, and what it leaves as an error:
   ([programs.md](programs.md#the-standard-library-needs-no-load)). An `import "folder"` or `require "folder"` on a
   line of its own inside a function becomes `load "folder"`; anywhere else, and `import folder` with no quotes, it
   stays the error `there are no imports`.
+- **Borrowed syntax.** What another language writes and Spite has one spelling for is rewritten: `total += value`
+  becomes `total = total + value` (and `-=`, `*=`, `/=`, the value in parentheses where it needs them), `total++`
+  and `total--` on a line of their own become `total = total + 1` and `total = total - 1`, `&&`, `||` and `!` become
+  `and`, `or` and `not`, a `;` ending a line goes, `&Type` becomes `Type`, `let` and `const` become `var`, `fn` and
+  `def` become `func`, `nil` becomes `null`, `} elif` becomes `} else if`, `new Creature(` becomes `Creature(`,
+  `this.name` and `this.run()` become `name` and `run()` (unless a local or parameter of the function has that name),
+  `assert` becomes `fallback`, and `load("level")` becomes `load "level"`. A number written with an exponent is written
+  in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`) and a misplaced `_` in a number goes (`1__000` becomes
+  `1_000`). A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
+  writing it out would make the call twice.
+- **Old and abbreviated spellings.** A class written the way it used to be spelled, `Int`, `UnsignedInt`, `Bool`,
+  `LocalDate`, `LocalTime` and `LocalDateTime`, becomes `Integer`, `UnsignedInteger`, `Boolean`, `Date`, `Time` and
+  `DateTime`, unless the program declares a class of that name. A maths function called by its abbreviation on a
+  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root()`, `abs` becomes `absolute`), text's
+  `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
+  An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
+- **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, and a
+  type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
+  operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
+  4`, `names[0]`, `-this`); `set_at` by name stays the error. A getter or setter called by name becomes the read or
+  the write (`get_turns()` becomes `turns`, `set_turns(3)` on a line of its own becomes `turns = 3`). `creature ==
+  Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
+  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes. An empty
+  constructor taking no parameters goes, since a class without one is made from its defaults, and an
+  `is_singleton()` that returns `true` becomes the `singleton` line.
+- **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name` becomes
+  `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`, and a local
+  declared only to be returned on the next line is returned itself.
+- **Member names across files.** An attribute, function or enum value whose name has one snake_case spelling
+  (`calcTotal`, `hit__count`, `strike_`, `Knight`) is renamed everywhere the program names it, its own files and
+  every other file of the root, unless another declaration already has the new name; a type or enum named in the
+  wrong case stays the error.
+- **Walked attributes.** Inside a template over the attributes of a class, `value[attribute]` reads `value.get_at`
+  and not the attribute: it becomes `value.attributes[attribute].value`, reads and writes alike
+  ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)).
 - **Names.** A local or parameter with one right spelling is renamed, and a keyword one letter off is corrected. A
   file or folder of the program with one right spelling is renamed on the disk, with every `load` that names it
   ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)). A read of a library member
@@ -183,7 +218,7 @@ errors, each with the fix:
 - **Names say what they do.** The standard library follows the same rule: `append` and `prepend` rather than
   `add`, `upper_case()` rather than `upper()`, `remove_last()` rather than `pop()`.
 
-```gdscript title=lint_error/lint_error.spite entry error
+```gdscript title=lint_error/lint_error.spite entry
 var console = Console()
 var msg = ""
 
@@ -191,11 +226,9 @@ func LintError() {
     console.print(msg)
 }
 ```
-```diagnostic
-'msg' abbreviates: write 'message' instead of 'msg'
-```
-
-A local or a parameter with one right spelling is renamed in its function instead, and the compiler says so: `itemCount` to
+The compiler renames it everywhere the program names it: `fixed: 'msg' abbreviates; renamed it 'message'
+everywhere`. An attribute, function or enum value with one right spelling is renamed in every file of the program,
+unless another declaration already has that name. A local or a parameter with one right spelling is renamed in its function, and the compiler says so: `itemCount` to
 `item_count`, `total__price` to `total_price`, `item_cnt` to `item_count` (`fixed: 'item_cnt' abbreviated, and Spite has no abbreviations
 outside its own keywords; renamed it 'item_count'`). A name that is already taken stays an error, and so does one that would
 become a word of the language. A word that could mean several things stays an error, and you write the one
@@ -274,7 +307,8 @@ An attribute nothing reads is an error the same way, and goes from the file the 
 exception, since only its own class can read it. Writing an attribute is not reading it, so one that is only
 assigned is still unused. A read is anything that takes the attribute's value: its name in the class's own
 functions, `thing.world` from another class, `x.attributes[attribute].value` in a template or a walk (which is how the JSON
-and binary writers and `to_debug()` read), and a union's members or a `type` a class is admitted to. A walk that only looks
+and binary writers and `to_debug()` read), a name written in `attributes["..."]` (`Tag.attributes["label"]`, or
+`attributes["_open"]` in the class itself, which names that attribute in the code), and a union's members or a `type` a class is admitted to. A walk that only looks
 at `attribute.name` or `attribute.class` reads the attribute's description, not the attribute, so an attribute
 kept only as a marker for such a walk is an error, and so is one kept only for what its constructor starts
 (`var server = Server()` that nothing reads), whatever its name:

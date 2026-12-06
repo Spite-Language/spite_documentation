@@ -31,7 +31,7 @@ Words from other languages get an error that shows the Spite form, and stay usab
 | Written | Error says |
 |---|---|
 | `do` | an `if` on a value that may be null narrows it in place, `if value { ... } else { ... }` |
-| `let total = 1`, `const` | `Spite has no 'let': a variable is declared 'var name = value'` |
+| `let total = 1`, `const` | rewritten to `var total = 1` with a `fixed:` line when it starts a declaration; anywhere else `Spite has no 'let': a variable is declared 'var name = value'` |
 | `class Name {` | `there is no 'class' keyword: a file is a class, named after the file, and its attributes and functions are written at the top of that file` |
 
 Reflection gives every object a few names, so no attribute or function of yours may be called `class`,
@@ -415,7 +415,7 @@ var held = 0
 
 func Holder() { }
 ```
-```gdscript title=empty_constructor_error/empty_constructor_error.spite entry error
+```gdscript title=empty_constructor_error/empty_constructor_error.spite entry
 var console = Console()
 
 func EmptyConstructorError() {
@@ -423,9 +423,10 @@ func EmptyConstructorError() {
     console.print(holder.held)
 }
 ```
-```diagnostic
-'Holder' has an empty constructor: delete it, since a class without one is made from its defaults
-```
+
+The compiler deletes it: `fixed: 'Holder' had an empty constructor, and a class without one is made from its
+defaults; removed it`. A constructor that takes parameters and does nothing with them stays the error, `'Holder'
+has an empty constructor: delete it`.
 
 Every `var` is written with its default, so an object made with no arguments is already complete: a fresh
 `Member()` has every field at its declared default. There is no `null` for anything but a `T?`
