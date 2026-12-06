@@ -54,8 +54,9 @@ freely, and the outputs combine: one compile can build the executable and write 
 marks a release build: `Build.optimized` is true, which the program's own code can read. A production build is
 optimised the same way with it or without it, so `--optimized` does not make the program faster. `--optimized=false` stays allowed and switches it off even where
 the program's `spite/build.spite` says `true`. `--target-operating-system=linux` (or `windows`, or `mac`) sets
-`Build.target_operating_system`, which a program reads to choose its own code; the executable is a Windows x64 one
-whatever it says. There is no `--mode`, no `--output` and no `--format`: each is an unknown flag.
+`Build.target_operating_system`, which a program reads to choose its own code, and with `linux` the executable is a
+static ELF64 Linux one ([Linux builds](#linux-builds)); `mac` writes a Windows x64 one still. There is no `--mode`,
+no `--output` and no `--format`: each is an unknown flag.
 
 How the compiler is built from source, and how it is put together, is in
 [spite_compiler](https://github.com/Spite-Language/spite_compiler)'s
@@ -206,6 +207,39 @@ called it ([failure.md](failure.md)); without the file it prints only the fault 
 `<name>.crashes` too, one line per `crash` and `fallback` site, which a crash report's identity is looked up in
 ([failure.md](failure.md#what-a-crash-reports)).
 
+## Linux builds
+
+`--target-operating-system=linux` builds a static ELF64 executable for x86-64 Linux: no C library, no loader and no
+shared library, so it runs on any x86-64 Linux kernel as it is. The file keeps the name a Windows build has
+(`<name>.exe` unless `--executable-path` names another) and `<name>.functions` and `<name>.crashes` are written beside
+it the same way. Its code uses the System V calling convention, and it asks the kernel for everything with system
+calls: memory with `mmap` and `munmap`, the console with `write` and `read`, the end of the program with `exit_group`.
+The program and the standard library are compiled from the library's `linux` folder, which reopens `common` as
+`windows` does ([below](#where-the-standard-library-comes-from)).
+
+What a Linux build runs today is the plain language: arithmetic, classes, lists, dictionaries, text, the console, the
+command line and the environment (`Program.arguments` and the `Environment` settings), `Program.exit`, `sleep`, the
+`Clock`, and a `crash` with its words on the error stream and its exit code (the low 8 bits of the code, as Linux
+keeps). It runs on one thread: the work the compiler spreads over the processors runs on the thread that hands it
+over, and a thread of its own (the alarm of a wait with a time limit) is refused. What is not built yet is refused
+while compiling, naming what is missing, never left to fail while running:
+
+- files, folders and file watching, sockets (TCP, UDP, WebSocket, HTTP), child processes, time zones, secure random
+  numbers and reading a decimal number from text are refused by the library's `linux` folder
+  with `'crash build._files_are_built_for_linux' always halts ...` (or `_sockets_`, `_processes_`, ...), in the
+  library function the program reached;
+- a foreign library (`DynamicLibrary`, `ForeignCallback`) is refused, since a static executable has no loader to open
+  one: only the C library's functions that are one system call each (`write`, `read`, `open`, `close`, `mmap` and the
+  rest the library's `linux` folder names, from `libc.so.6`) are compiled, as that system call;
+- `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
+  on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
+
+None of it has run on Linux yet: the executables are checked byte by byte on Windows, and the first run on a Linux
+machine is still to come (spite_compiler#210).
+
+A crash that is a native fault (a null read, a stack overflow) is not reported by a Linux build yet: the kernel stops
+the program with its signal.
+
 ## Build options
 
 Every option is a `Build` field with a literal default, declared by the standard library's `Build`:
@@ -226,7 +260,7 @@ Every option is a `Build` field with a literal default, declared by the standard
 | `hot_reload` | `false` | swaps changed classes into the running program; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
 | `debug_memory` | `false` | counts allocations and frees and prints them when the program ends ([below](#counting-memory---debug-memory)) |
 | `trace_fallbacks` | `false` | writes each `fallback` taken of the program to the error stream as it fails, not only in a crash's report ([failure.md](failure.md#what-a-crash-reports)) |
-| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; the executable is a Windows x64 one whatever it says; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
+| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `linux` writes a static ELF64 Linux executable ([Linux builds](#linux-builds)), the others a Windows x64 one; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
 | `operating_system` | `windows` | cannot be given, nor declared in `spite/build.spite`: the compiler supplies the system it runs on |
 | `standard_library_path` | `spite_standard_library://` | the folder holding the standard library; the default is the copy inside the compiler ([above](#where-the-standard-library-comes-from)) |
 | `program` | the folder named | cannot be given: it is the folder on the command line |
