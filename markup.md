@@ -413,7 +413,8 @@ the object the first caption made, so it now reads `WELCOME`, and the second one
 the component (through its `children`) are handed again only when the parent is assembled again. The children a
 constructor writes inside a wrapper's tag are not taken back by its assembly: the wrapper's brace makes them
 ([below](#children-made-where-the-brace-is)), each time it runs, so a reload builds and checks them as any other
-build does. A constructor that
+build does, and the brace takes back the objects it made there last time
+([below](#a-reload-keeps-the-passed-children)). A constructor that
 does anything else after its first tag (calls a function, writes an attribute) keeps the refusal: a reload that changes its tags changes
 the component's hidden `_live_` attributes and is refused as a change of attributes it cannot make
 ([repl.md](repl.md#what-a-reload-can-change)).
@@ -817,6 +818,20 @@ row 0 1
 
 The objects are kept per tag and per set in lists of the writer (`_set_helds_bloom_9` for the `<Bloom />` on line
 9), beside the set's wrapper, and a set whose brace dropped it forgets them on the next run.
+
+### A reload keeps the passed children
+
+In a `--hot-reload` or `--repl` build, a reload makes the wrapper's brace run again (the writer's reload hands its
+children again, the wrapper's runs its brace again, an assembly runs both), and each tag among the passed children
+takes back the object it made last time in the same set instead of making a new one: a tag at the top of the
+children takes back the object it made for the same place (the object the brace put under it, taken out by the
+brace's new run), a tag inside another takes back the one it made inside the object its holder took back. So a
+stateful child keeps its state across reloads of the writer and of the wrapper, as a tag the constructor writes
+directly does, and gets every attribute the tag writes again; a tag no earlier run made makes a new object. Before
+an assembly runs a wrapper again, the children each of its braces placed are taken out of the tags that are taken
+back, so a wrapper assembled again holds its children once. Tags in a block among the passed children are matched
+as [above](#a-tag-in-a-block-among-passed-children-is-matched). Other builds make each passed tag once per run of
+the brace, as before.
 
 ### A local among the passed children
 
