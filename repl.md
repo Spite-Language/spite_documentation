@@ -473,7 +473,9 @@ worked out while compiling, so the check folds away with the branch it guards.
   was rebuilt`. The next manifest is written as `game.reload_pending`, and takes the place of `game.reload_host`
   once the code is swapped in, so the manifest always describes the code the program runs.
 - **A changed body is translated alone.** A `--hot-reload` or REPL run that starts the program also starts a
-  compile server in the background, which builds the program once and keeps what it built. A reload asks it first:
+  compile server in the background, which builds the program once and keeps what it built. The running program asks
+  it itself, over the server's port on `127.0.0.1`, with no compiler started per save, so a save or a line keeps
+  reloading after the window the program was started from is closed. A reload asks it first:
   when the saved files changed function bodies, defaults or added private attributes (the same signatures, enums
   and other attributes), the server parses only the changed files, builds just their functions again and answers in
   seconds, with the same lines a reload prints, and a line that only calls a function of the entry with literals
