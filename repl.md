@@ -462,8 +462,10 @@ worked out while compiling, so the check folds away with the branch it guards.
   (`shot("intro", 2)`) then runs as usual. A changed function may call, read, write and make other things as long as
   the program's whole-program answers stay: the same functions wait, the same singletons are locked or shared, and no
   rebuilt function may write an attribute it could not write before. A changed default reaches the objects already
-  made as in a full reload. Anything else (a removed or retyped attribute, a changed signature or enum, a typed line
-  other than such a call, a file that does not compile) is compiled as above, and the server then builds again what
+  made as in a full reload. A typed line is answered by the server the same way (its `run_line` is a changed body),
+  unless it keeps a `var` for later lines, adds a typed function or loads a file. Only the functions whose built code
+  changed are lowered again. Anything else (a removed or retyped attribute, a changed signature or enum, such a typed
+  line, a file that does not compile) is compiled as above, and the server then builds again what
   the program runs. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
   `game.compile_server` (its port), `game.compile_server.cmd` (what starts it), `game.compile_server_watch.ps1`
   (what stops it when the program ends, however it ends) and `game.compile_server_stop_<id>`.
@@ -471,7 +473,8 @@ worked out while compiling, so the check folds away with the branch it guards.
   answer it proves the program with the new code, and a refusal (a check the proofs need, a local nothing reads, a
   conversion that may not fit) is printed at once on the program's console, `spite: the checks after the swap
   refuse the code now running`, with the compiler's listing. The code stays swapped in until a save fixes it; the
-  next answer checks again and prints `spite: the checks after the swap pass again`.
+  next answer checks again and prints `spite: the checks after the swap pass again`. A newer save or line does not
+  wait for them: the server stops the checks, answers it, and checks the newer code after.
 - **A run starts from the kept build.** Starting `spite --hot-reload` (or a REPL) again with no file changed, the
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
   Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
