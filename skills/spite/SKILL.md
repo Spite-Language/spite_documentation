@@ -32,10 +32,11 @@ each change:
    changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts;
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
    running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
-   seconds (a compile server started beside the program translates just those functions); any other save compiles
-   the whole program first. The server proves the new code right after the swap: a refusal is printed on the
+   seconds (a compile server started beside the program translates just those functions), and so does a typed line
+   that keeps no `var`; any other save or line compiles the whole program first. The server proves the new code right after the swap: a refusal is printed on the
    program's console (`spite: the checks after the swap refuse the code now running`) and stays until a save fixes
-   it. Starting the program again with nothing changed runs the last build at once.
+   it. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
+   says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
    Every answer is one line of JSON, `{"ok":true,"value":"Goblin roars!","type":"String"}`, or `{"ok":false,"error":...}`
