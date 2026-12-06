@@ -259,6 +259,7 @@ list a proven `[]` reads, or anything its index reads), the proof is gone and th
 it provably cannot, the proof stands and nothing more is written. There is no `const` to declare: the compiler
 reads the code. The call counts however its answer is used: in a `var`, or inside a `fallback`, a `crash`, an `if`, a `while` or a `switch`. What the
 list refusal says: `'items[0]' was proven before line 9, where 'trim(...)' may shrink what it reads, so this read may fall outside it: prove 'items[0]' again after that line`.
+A call that shrinks through other functions is followed by them: `'item_outer_height(...)', through 'Game.counted' and 'Game.trim', may shrink what it reads`.
 A list proof watches everything that may be the same list: a shrink through a local given the list (`var alias = items`,
 `alias.clear()`) or through a parameter, a call or a write that may give the attribute another list
 (`shelf.renew()` assigning `items`), and a count kept in a `var` before such a call all undo it. A list the function

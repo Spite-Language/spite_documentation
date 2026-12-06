@@ -152,6 +152,10 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   (`var total = items.count()`, then `trim()`, then `while index < total`). A list made in the function, or a `copy()`,
   is not counted until it is stored or passed. A proven read that still finds its list changed
   halts (see [a proven read halts outside its list](#a-proven-read-halts-outside-its-list)).
+  When the call shrinks the list through other functions, the refusal names them, shortest chain first, so a
+  package's loop refused only beside some program names the program code that undoes it:
+  `'item_outer_height(...)', through 'Game.counted' and 'Game.trim', inside this loop may shrink what it reads, ...`.
+  Remove or change what the chain names and the proof stands again.
 - **Buys**: no re-check after a harmless call, and a call that may null what was proven is never read past.
 - **Falls back**: refused: `'keeper.target' was proven before line 12, where 'forget(...)' may assign 'target'
   again, so this read would use what the call left there, unproven: prove 'keeper.target' again after that line`.
