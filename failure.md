@@ -1234,10 +1234,10 @@ spite.frame	a_crash_through_a_written_constructor_names_its_class/box.spite:1	AC
 spite.frame	a_crash_through_a_written_constructor_names_its_class/a_crash_through_a_written_constructor_names_its_class.spite:4	ACrashThroughAWrittenConstructorNamesItsClass	ACrashThroughAWrittenConstructorNamesItsClass
 ```
 
-Markup's own lines are written after the end of the file; a crash, a frame or a `.crashes` entry inside them names
-the line of the file they were written for, never one past its end. The place is only what a report shows: the
-compiler optimises such a function as it did before it had one, so two of them with the same code are still one
-function, named by the place of the one kept.
+Markup's own lines are written after the end of the file; a crash, a frame, a `.crashes` entry or a drop place
+([compiler.md](compiler.md#read-what-was-not-optimised)) inside them names the line of the file they were written
+for, never one past its end. The place is only what a report shows: the compiler optimises such a function as it did
+before it had one, so two of them with the same code are still one function, named by the place of the one kept.
 
 ### A crash names the same file on every machine
 
