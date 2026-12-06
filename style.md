@@ -160,7 +160,7 @@ What the compiler fixes for you, and what it leaves as an error:
   `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
   An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
 - **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
-  declaration and in a call (`Garnish.Pepper.Topping()` becomes `Pepper.Topping()`), and a
+  declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and a
   type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
   operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
   4`, `names[0]`, `-this`), through a `type` or a union too, and `shelf.set_at(0, 3)` on a line of its own becomes

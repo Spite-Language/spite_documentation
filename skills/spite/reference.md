@@ -151,7 +151,7 @@ no `Volume` reads. A preloaded folder leaves out names starting with `.`.
 A name that resolves to no class is `unknown type 'X'`, with `did you mean
 'Component.Eye'?` when a class ends the same way: an environment's folder (`server/`) is not part of the name. With
 exactly one such class, the compiler writes it in your file for you (`fixed:`), in a type and in a call
-(`Garnish.Pepper.Topping()` becomes `Pepper.Topping()`).
+(`Server.Component.Eye()` becomes `Component.Eye()`); in a loaded folder's file, which is never rewritten, it stays the error.
 A program's settings and arguments reach it as typed, from bash, PowerShell or `cmd` alike:
 `/Game/Legacy/` stays `/Game/Legacy/`, so do not work around Git for Windows' path rewriting.
 
