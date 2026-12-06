@@ -200,8 +200,9 @@ func Slot() {
 setter of every attribute it reads, `set_label` and `set_count`, writing those setters where the class has none
 (`attributes["label"].value = value`, then the call). A local the brace reads joins it: `_live_0` makes `shown` again
 before it assigns, so a local is never a stale copy. Nothing else in the constructor runs again. In a build that
-swaps code (`--hot-reload`, the REPL) the compiler writes the setter of every attribute it can follow, read or not,
-so an edit that stops or starts reading one keeps the class's functions and reloads as a body edit.
+swaps code (`--hot-reload`, the REPL) the compiler writes the setter of every public attribute it can follow, read or
+not, and each setter runs the pieces through one `_live_written(name)`, so an edit that stops or starts reading a public
+attribute keeps the class's functions and reloads as a body edit.
 
 Only what can be followed is live: an attribute of the class with a type the desugar can read (a declared type, or
 a default that is a number, a `Boolean`, a text, a making or a `List`), the locals the brace reads, what another

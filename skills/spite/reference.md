@@ -1279,8 +1279,8 @@ stays in the package with no error, since another program loading it may need it
   runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
   removed or wrapped assembles the running components again, each tag taking back the object it made, and a reload
   that runs a wrapper's brace again (the writer's save, the wrapper's save or its assembly) has each passed tag take
-  back the object it made in that set, so passed children keep their state too; every followed attribute has its
-  setter there, read or not, so a body that stops reading one still reloads as a body. Never write a `jsx_`, `_live_` or
+  back the object it made in that set, so passed children keep their state too; every followed public attribute has
+  its setter there, read or not, so a body that stops reading one still reloads as a body. Never write a `jsx_`, `_live_` or
   `_passed_` name.
 
 ## Built in classes
