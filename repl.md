@@ -150,6 +150,24 @@ spite> Monster.attributes.count()
 `Monster.attributes` and `Monster.functions` describe a class, and `Program().live_allocations()` and
 `live_bytes()` answer what the heap holds ([memory.md](memory.md)).
 
+### A line waits for what it reads
+
+A line can arrive while the constructor is still building the program. It runs at a check point only when every
+attribute of the program it reads is set there: an attribute declared with a value other than `null` is set from
+the start; one that may be `null` and is declared with `null` or without a value is set once it holds a value. The
+compiler finds what a line reads, through the program's own functions it calls, and a line reading none of those
+runs at once. A line that reads one still unset waits for the next check point, and lines sent after it wait
+behind it. If the constructor has returned and it is still unset, the line answers, as an error, instead of
+running:
+
+```text
+'snapshot' is not set yet at this point
+```
+
+So `shot_path("first", 2)` sent while the constructor is still loading runs once `snapshot` is made, and never
+against a half-built program. A line that only reads attributes declared with a value, or nothing of the program
+(`1 + 1`), runs where it arrives.
+
 ### Input and ending
 
 While the REPL is open, everything you type is the REPL's. A `Console.read_line()` in the program answers `null`,
