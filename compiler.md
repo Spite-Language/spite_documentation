@@ -33,6 +33,16 @@ statement in the high representation, and each `function` line, ends the same wa
 in braces, `{name=x ...}`, a list of values `[{...}, {...}]`, a block `{statements=3 statements line=12 ...}`, a type
 its name, a function its key, and a missing one `null`.
 
+Every drop, free and retain also ends with ` | site: ` and where it comes from: the name it lets go (a local, a
+parameter, an attribute, or `a made Badge` for a value nothing names), the line, and why it happens there, for example
+`` site: `badge` at line 26: the end of its scope ``. The reasons are the end of a scope, the function returning, an
+overwrite, a name hidden by a new declaration, the last use of a value nothing keeps, a holder that is freed (its
+attributes, at the line that declares them), or the proof that frees it: a back reference that holds no count (D755),
+a pair whose closing slot is cleared first (D2595), a function value holding its object back (D2690), and a value
+handed to the cycle collector as a suspect or a drop point where it looks at them. A drop a proof removed is listed
+after the function's blocks as `proven, no drop written: ...`: an object that lives in registers or the frame, a
+value handed uncounted to the place that keeps it, and a store into an unreached holder, which closes no cycle.
+
 An arithmetic operation in the high representation shows what the compiled code does with it. One the compiler
 worked out while compiling is its number with the source after it, `(6 folded from cut subtract 1)`: the program
 holds `6`, not a subtraction. One proven never to overflow says so, `(index add 1, proven to fit)`, and a division
@@ -507,6 +517,11 @@ The report has one section per optimisation, with how many places it lists:
   ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)) or on every write, and why
   (`` the calls of `set_amount` run on every write: the loop reads what the setter's calls write ``). An inspectable
   build fills nothing here.
+- **Drop places**: every place the built program lets a value go, in the program's own files, as a table: the place
+  (a link to the line), what goes (`` `badge` ``, `` the attribute `tags` ``, `` a made `Badge` ``) and why, with the
+  same reasons as `--low-ir`'s ` | site: ` above, and the places a proof frees with no drop written (`` no drop is
+  written: ... lives in the frame, uncounted, and goes with it ``). Only a build fills this section; `--check` lowers
+  nothing and says so.
 
 A line looks like this, its link relative to the report's folder so it opens from wherever the file is read:
 
