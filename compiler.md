@@ -224,13 +224,14 @@ keeps). It runs on one thread: the work the compiler spreads over the processors
 over, and a thread of its own (the alarm of a wait with a time limit) is refused. What is not built yet is refused
 while compiling, naming what is missing, never left to fail while running:
 
-- files, folders and file watching, sockets (TCP, UDP, WebSocket, HTTP), child processes, time zones, secure random
-  numbers and reading a decimal number from text are refused by the library's `linux` folder
+- files, folders and file watching, sockets (TCP, UDP, WebSocket, HTTP), child processes, time zones and secure
+  random numbers are refused by the library's `linux` folder
   with `'crash build._files_are_built_for_linux' always halts ...` (or `_sockets_`, `_processes_`, ...), in the
   library function the program reached;
 - a foreign library (`DynamicLibrary`, `ForeignCallback`) is refused, since a static executable has no loader to open
   one: only the C library's functions that are one system call each (`write`, `read`, `open`, `close`, `mmap` and the
-  rest the library's `linux` folder names, from `libc.so.6`) are compiled, as that system call;
+  rest the library's `linux` folder names, from `libc.so.6`) are compiled, as that system call, so reading a
+  decimal number from text (`Double(text)`, which reads it with the C library's `strtod`) is refused by `--build`;
 - `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
 
