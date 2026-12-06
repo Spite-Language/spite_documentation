@@ -474,6 +474,8 @@ worked out while compiling, so the check folds away with the branch it guards.
   next answer checks again and prints `spite: the checks after the swap pass again`.
 - **A run starts from the kept build.** Starting `spite --hot-reload` (or a REPL) again with no file changed, the
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
+  Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
+  is no kept build, the compiler changed, the flags differ, or the first file that changed).
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when
