@@ -895,20 +895,25 @@ true 2 0
 ```
 
 A singleton is bound once, as an attribute beside the others, and used through that name, so every singleton a
-class uses is visible at the top of its file. Binding it as a local inside a function is an error, `'Build' is a
-singleton, bound here as a local: bind it once beside the attributes`. The one exception is a class that is a
+class uses is visible at the top of its file. A binding written as a local inside a function is moved there for you
+(`fixed: 'Build()' is a singleton, and was bound here as a local; bound it once beside the attributes, 'var build =
+Build()'`), unless its name is taken by something else, which stays the error `'Build' is a singleton, bound here as
+a local: bind it once beside the attributes`. The one exception is a class that is a
 value, `String`, the numbers, `List`, `Dictionary` and `Buffer`: an attribute there would be carried by every text, list or buffer,
 so a function you add to one of them binds the singleton as a local `var`. It is made the first time that `var`
 runs, like any singleton the first time it is asked for, and every later run of the line finds the same one. A generic singleton whose codegen values come from the
 function's own metaprogramming (`Query<argument.class>()`) stays a local too, since no attribute can name that type.
 
-Reading or calling a member on the constructor call itself is an error, and so is passing it (`greet(Console())`),
-returning it, assigning it, using it in an operation, writing it as a statement of its own (a bare `Console()`) or
-storing it anywhere but a `var` of its own. The error names the fix. It covers a generic singleton such as
-`Column<Health>()` the same way. The error is given in a function nothing calls too. A binding nothing reads is an error everywhere, a loaded package included: `the attribute 'world' is never
+Reading or calling a member on the constructor call itself, passing it (`greet(Console())`), returning it,
+assigning it, using it in an operation, writing it as a statement of its own (a bare `Console()`) or storing it
+anywhere but a `var` of its own has one fix, so the compiler makes it: it binds the singleton once beside the
+attributes, named for its class in snake_case (`var console = Console()`), and uses that name in place of the call.
+A generic singleton such as `Column<Health>()` is bound the same way (`var column = Column<Health>()`). When the name
+is already taken by something else (another attribute, a function, a parameter or a local of the class), it stays
+an error naming the binding to write, in a function nothing calls too. A binding nothing reads is an error everywhere, a loaded package included: `the attribute 'world' is never
 read: remove it`.
 
-```gdscript title=singleton_inline_error/singleton_inline_error.spite entry error
+```gdscript title=singleton_inline_error/singleton_inline_error.spite entry
 var console = Console()
 
 func SingletonInlineError() {
@@ -916,7 +921,7 @@ func SingletonInlineError() {
 }
 ```
 ```diagnostic
-'Build' is a singleton: bind it once beside the attributes, 'var build = Build()', and use 'build.target_operating_system'
+fixed: 'Build()' is a singleton, and was made here; bound it once beside the attributes, 'var build = Build()', and used 'build'
 ```
 
 Singletons may bind each other in a circle, `var grid = Grid()` in the singleton `Flow` and `var flow = Flow()` in the

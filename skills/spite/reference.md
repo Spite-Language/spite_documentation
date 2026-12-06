@@ -212,7 +212,9 @@ func is_alive(): Boolean {
   `'Bundle.CounterButton(screen.id)' is constructed inside an argument of 'world.create_entity_from_bundle': a
   constructor call is never an argument, so make it first on a line of its own, 'var counter_button =
   Bundle.CounterButton(screen.id)', and pass 'counter_button'`. That goes for `Label(Font())` and
-  `buffers.set(List<String>())` too. A constructor read at once is fine (`JsonWriter<Order>().write(order)`).
+  `buffers.set(List<String>())` too. A constructor read at once is fine (`JsonWriter<Order>().write(order)`). Passed
+  directly as an argument of a statement, the compiler makes it first itself, named for its class (`fixed:`), unless
+  that name is taken in the function or the class.
 - The two branches of an `if`/`else` never compute the same call (`'measure(2)' is computed in both branches`):
   compute it once before the `if`.
 - An `if`/`else` never sits directly inside a branch of another `if`/`else`: move the inner decision into a
@@ -230,7 +232,7 @@ func is_alive(): Boolean {
   never `var file_stem = file_stem(path)` (`the variable 'file_stem' has the name of a function of this class`).
 - `snake_case` for variables, attributes, parameters, functions and enum values; `PascalCase` for classes,
   enums, unions and types; never a single letter except the axis names `x`, `y`, `z`, `w`; never an abbreviation
-  (`message` not `msg`, `index` not `idx`, `value` not `val`). A local or parameter with one right spelling is renamed in the file (`fixed: 'msg' abbreviated, ...; renamed it 'message'`, `myValue` to `my_value`); the rest are errors: `the variable 'n' is a single letter`,
+  (`message` not `msg`, `index` not `idx`, `value` not `val`). An enum, union or type named in the wrong case (`enum job_kind`) is renamed `JobKind` in its file. A local or parameter with one right spelling is renamed in the file (`fixed: 'msg' abbreviated, ...; renamed it 'message'`, `myValue` to `my_value`); the rest are errors: `the variable 'n' is a single letter`,
   `'temp_file' abbreviates 'temp', which could mean 'temporary' or 'temperature': write the word you mean`. The language's own
   type names follow the rule: `Integer`, `Boolean`, never `Int`, `Bool`. File and folder names are snake_case too: one of the program's own with one right spelling is renamed on the disk with every `load` naming it (`fixed: the folder 'BadFolder' was not named in snake_case, ...; renamed it 'bad_folder'`, `ToolHelper.spite` to `tool_helper.spite`); capitals in a row are one word, so `HTTPHelper.spite` becomes `http_helper.spite` and `x_y_plot.spite` (class `XYPlot`) becomes `xy_plot.spite`, and `XYPlot` written names the class of `xy_plot.spite` (`XyPlot`); a taken new name (compared without case), a library or pinned file, or a `load` that only runs through the folder stays the error.
 - A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's attribute under any name. An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language calls by name (`to_string`, `to_debug`, `to_json` answering `title.to_string()`) are allowed.
@@ -345,7 +347,7 @@ stays in the package with no error, since another program loading it may need it
   preset (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other presets or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `SecureRandom` at each call). Anything with a `to_string()` (numbers, `Boolean`, enums, a class that declares one) casts to text wherever a
   `String` is wanted: `label.text = clicks`, `show(clicks)`, `return clicks`, `names[badge]` on a `Dictionary<String, V>` (a whole number given as its key is cast to its text: `scores[7]` is
   `scores["7"]`). So a
-  text of one hole and nothing else, `"{clicks}"`, is an error naming the direct form; elsewhere write
+  text of one hole and nothing else, `"{clicks}"`, is rewritten to the direct form (`fixed:`); elsewhere it becomes
   `clicks.to_string()`. Arithmetic is done in the left side's type, so write the wider operand first: `total * count` with a `Long`
   `total`, never `count * total`, which is an error (so is an `Integer` plus a `Float`); a literal on the right that
   fits is fine. A constant that overflows `Integer` (`65536 * 65536`) is an error: write the number. A comparison is
@@ -533,7 +535,7 @@ stays in the package with no error, since another program loading it may need it
   one member typed with it: `posts.filter_published()` keeps the posts whose `stage == 'published'`. Two members
   whose enums list the value, or a member of that name, is an error. A question member `is_alive` may be asked as
   `filter_alive()`, `count_alive()` and so on when the class has no member `alive`. `map_` takes the plural
-  (`map_names`; `map_name` is an error), the plural `pluralize()` spells (`map_people` for `person`, never
+  (`map_names`; a call to `map_name` is rewritten `map_names` for you, `fixed:`), the plural `pluralize()` spells (`map_people` for `person`, never
   `map_persons`), and two members with one plural are an error: rename one. A template of your own answering
   `List<member.class>` is declared in the plural too (`collect_members(member: ...)`). Over a list of a union, a name that
   is both a member class and an attribute every member has (`count_wheels`) is an error: rename one.
@@ -546,8 +548,8 @@ stays in the package with no error, since another program loading it may need it
   pass more than the element, or walk state. Only one statement between reading the element and stepping is
   recognised, so `var label = item.name` then `labels.append(label)` is left alone: write `items.map_names()` yourself.
 - A template sees only the element and the list, never your class: `names.each_say_hello()` looks for a member
-  `say_hello` of each name, and says `a template reads a member of each element, never a function of this class,
-  so pass this class's 'say_hello' instead: 'each(say_hello)'`. To call a function of yours with each element, pass it: `names.each(say_hello)`,
+  `say_hello` of each name; with this class's `say_hello` there, the compiler rewrites it `names.each(say_hello)`
+  (`fixed:`). To call a function of yours with each element, pass it: `names.each(say_hello)`,
   `names.filter(is_short)`, and `any`, `all`, `count`, `find` (the first element it is true
   for, a `T?`), `sort_by` and `sum_by` the same way (`sum_by` totals in the number class its function answers,
   `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
@@ -740,7 +742,7 @@ stays in the package with no error, since another program loading it may need it
   apply to my code" first: where a proof does not hold, you write the check yourself.
 - A `switch` is over a union, a `T?`, an enum or a `Boolean`, and names every member or value: there is no `_:`,
   so a member added later is an error at every switch until it has a case. A member is its whole class, not its last name: a union holding `First.Item` and `Second.Item` needs both cases (`this switch over 'Held' has no case for Second.Item: ...`). Cases may share a one-line body
-  (`Cat: walk()` and `Dog: walk()`); when all but one share it, write `if value.class == Fish { swim() } else { walk() }`, unless the shared body reads the switched value, which stays a `switch`.
+  (`Cat: walk()` and `Dog: walk()`); when all but one share it, the compiler writes `if value.class == Fish { swim() } else { walk() }` for you (`fixed:`), unless the shared body reads the switched value, which stays a `switch`. A case written twice with the same body loses the second (`fixed:`); with different bodies it is an error. Old code with `_:` is rewritten where one form fits: one case returning `true` and `_:` returning `false` becomes `return value.class == Fish`, one case and `_:` that both return an `if` returning early, then what `_:` did; any other `_:` is an error.
   Value cases are `'red': return 30` or `true:`/`false:`, and a `Boolean` needs both (`this switch over 'count > 2' has no case for false: ...`); for one of them write an `if`. A `switch` over a number or a text is an error: choose with
   `if`s. A case is one statement (a call, an assignment, a `return` or a `crash`), on its line or alone in `{ }`; two
   statements are `this case runs 2 statements: ... move them into a function named for what they do`, and a case is one line, so it opens no `if`, `while` or `switch` with lines inside (`the 'if' this case opens spans several lines: a case is one line, so move the 'if' into a function named for what it does and call it here`). A switch over
@@ -1116,9 +1118,10 @@ stays in the package with no error, since another program loading it may need it
   singleton whose constructor takes arguments has one instance per literal argument list: `Channel(1)` is the same
   object everywhere, `Channel(2)` a second one, and a non-literal argument is an error. A singleton is bound as an attribute (`var journal = Journal()` beside the
   others) and used through the name. `Journal().record(entry)`, `Build().program`, `keep(Console())` and
-  `return Console()` are errors (`'Console' is a singleton: bind it once beside the attributes`), and so are a
-  binding nothing reads, even in a loaded package, and a binding inside a function (`'Build' is a singleton, bound
-  here as a local`), except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
+  `return Console()` are fixed for you (`fixed:`): the compiler binds it once beside the attributes, `var console =
+  Console()`, and uses that name, unless the name is taken by something else, which stays the error (`'Console' is a
+  singleton: bind it once beside the attributes`); a binding inside a function (`var build = Build()`) moves beside
+  the attributes the same way. A binding nothing reads is an error, even in a loaded package, except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
   binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
   shares a singleton one of them writes. Singletons whose attributes bind each other, even through an ordinary object
   (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are allowed while no default or
@@ -1536,16 +1539,16 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 |---|---|---|
 | `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Float.Pi() or Double.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count() == 1001`, stands as written) |
 | `a && b`, `a \|\| b`, `!a` | fixed for you (`fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and'`) | `a and b`, `a or b`, `not a` |
-| `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | `Spite has no '<<': bits are functions on the whole numbers` (each names its function) | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted()` |
+| `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | fixed for you (`fixed:`) when two plain operands make the whole value of a `var`, an assignment or a `return`; elsewhere `Spite has no '<<': bits are functions on the whole numbers` (each names its function) | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted()` |
 | `x.sqrt()`, `x.sin()`, `x.atan2(y)`, `x.pow(y)`, `x.abs()`, `a.min(b)`, `x.ceil()`, `x.isnan()`, ... | `Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated` | every name in full: `square_root()`, `sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`, `arc_tangent()`, `power(y)`, `exponential()`, `logarithm()`, `logarithm_base_2()`, `logarithm_base_10()`, `absolute()`, `minimum(b)`, `maximum(b)`, `ceiling()`, `truncate()`, `is_not_a_number()`, `is_infinite()`, `is_finite()`; `floor()`, `round()` and `clamp(low, high)` keep their names |
 | `Math.atan2(y, x)`, `atan2f(y, x)` | `'Math' is not a local, an attribute or a function of ...` | `y.arc_tangent_over(x)`: the angle of the point `(x, y)` |
 | `Math.sqrt(x)`, `Math.PI` | `'Math' is not a local, an attribute or a function of ...` | `x.square_root()`, `Float.Pi()` |
 | `sqrt(x)`, `sqrtf(x)`, `pow(x, y)` | `this class has no function 'sqrt'` | `x.square_root()`, `x.power(y)` |
 | `M_PI`, `f32::consts::PI`, `FLT_MAX`, `INT_MAX`, `INFINITY`, `NAN` | `'M_PI' is not a local, an attribute or a function of ...` | `Float.Pi()` (`Double.Pi()` for the 64-bit one), `Float.Largest()`, `Integer.Largest()`, `Float.Infinity()`, `Float.NotANumber()` |
-| `angle.pi` | `'Pi' is a preset of the class Float, not of a value: write 'Float.Pi()'` | `Float.Pi()` |
-| `Float.pi` | `'Float.pi' is the preset 'Float.Pi()': a special value of a class is a preset, named in PascalCase and called on the class` | `Float.Pi()` |
+| `angle.pi` | fixed for you on a plain name (`fixed: ... wrote it`); otherwise `'Pi' is a preset of the class Float, not of a value: write 'Float.Pi()'` | `Float.Pi()` |
+| `Float.pi`, `Float.pi()` | fixed for you (`fixed:`); where it cannot be rewritten `'Float.pi' is the preset 'Float.Pi()': a special value of a class is a preset, named in PascalCase and called on the class` | `Float.Pi()` |
 | `count++`, `count += 1` | fixed for you on a plain name or path (`fixed: Spite has no '++'; wrote 'count = count + 1'`); on anything else `Spite has no '+=': write 'count = count + value'` | `count = count + 1` |
-| `condition ? a : b` | `'?' is left over after the end of the statement: a statement is one line` | an `if` with an `else`, or a function that returns one or the other |
+| `condition ? a : b` | written as an `if` for you (`fixed:`) when `a` and `b` are plain values making the whole value of a `var`, an assignment or a `return`; elsewhere `'?' is left over after the end of the statement: a statement is one line` | an `if` with an `else`, or a function that returns one or the other |
 | `int`, `Int`, `bool`, `Bool` | `'Int' is spelled 'Integer'`, `'int' abbreviates 'int', which could mean 'integer' or 'internal'` | `Integer`, `Boolean`: no name is abbreviated, the language's own included |
 | `x.to_int()`, `int(text)`, `Integer.parse(text)`, `Integer(text)` | `an Integer has no attribute or function 'to_int'` / `'Integer(text)' calls a conversion by name, and the compiler applies a conversion only where a value meets the class it makes` | `var number: Integer? = text`, then narrow it; `var wide: Float = count` for a number that fits |
 | `LocalDate`, `PlainDate`, `NaiveDate` | `'LocalDate' is spelled 'Date'` | `Date`, `Time`, `DateTime`: a calendar reading with no zone |
