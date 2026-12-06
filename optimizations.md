@@ -663,6 +663,13 @@ writable section to the program's memory in full when it starts; a read-only one
 touched and shared by every copy of the program running, so a program that never crashes never pays for its crash
 words. A hot-reload build keeps one writable section, since a reload writes into it.
 
+### Each text a crash report reads is written once
+
+A crash's words, the place of every piece of code and the lines of every call's frames are written once per
+distinct text, and every place that reads one points at that copy: a function the compiler copied into a thousand
+callers no longer carries its crash words a thousand times. The executable is smaller; what a program prints and
+what a crash reports are the same.
+
 ### A reflection field nothing reads has no slot
 
 The classes that describe your program (`Class`, `Function`, ...) take every field in their constructors. A
