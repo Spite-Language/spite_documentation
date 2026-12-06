@@ -482,7 +482,8 @@ As with `/` on a float, nothing here halts: the square root of `-1` is not-a-num
 A number that means something is given a name: a private attribute whose default is the number
 (`var _days_in_400_years = 146097`), read by name where it is used. Written bare inside a function, a whole number
 of three or more digits that is neither a power of ten nor a power of two is an error asking for that attribute,
-and so is a decimal that is a library preset (`3.14159` names `Float.Pi()`); an attribute's default, the body of a
+and so is a decimal that is a library preset (`3.14159` names `Float.Pi()`), which the compiler rewrites to the preset
+when it is that preset digit for digit in the class it is built as (`3.1415927` as a `Float` becomes `Float.Pi()`); an attribute's default, the body of a
 preset, a number compared inside a `crash` in a test (`crash total == 1001` in `test_...`), numbers of one or two
 digits and text are left alone. The rule and its exact message are in
 [style.md](style.md#a-number-gets-a-name). A named number costs nothing: an attribute nothing writes is read as

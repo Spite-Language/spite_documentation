@@ -132,7 +132,9 @@ What the compiler fixes for you, and what it leaves as an error:
   named anywhere (`Test(Pkg.Tests)`) counts as naming it, and so does a name that starts inside it and does not resolve
   ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)).
 - **Loads.** A `load` of the standard library the program is compiled with is removed, since every program has it
-  ([programs.md](programs.md#the-standard-library-needs-no-load)). An `import "folder"` or `require "folder"` on a
+  ([programs.md](programs.md#the-standard-library-needs-no-load)). A `load` of an absolute path becomes the path
+  relative to its file (one on another drive stays the error), and of two loads in one block where one folder lies
+  inside the other, the inner one goes. An `import "folder"` or `require "folder"` on a
   line of its own inside a function becomes `load "folder"`; anywhere else, and `import folder` with no quotes, it
   stays the error `there are no imports`.
 - **Borrowed syntax.** What another language writes and Spite has one spelling for is rewritten: `total += value`
@@ -143,7 +145,13 @@ What the compiler fixes for you, and what it leaves as an error:
   `this.name` and `this.run()` become `name` and `run()` (unless a local or parameter of the function has that name),
   `assert` becomes `fallback`, and `load("level")` becomes `load "level"`. A number written with an exponent is written
   in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`) and a misplaced `_` in a number goes (`1__000` becomes
-  `1_000`). A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
+  `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and a
+  `generic` line inside a function, or a function's `<$a, $b>` list, becomes `generic` lines at the top of the file.
+  A bit operator between two plain operands that make the whole value of a `var`, an assignment or a `return`
+  becomes its function (`value << 3` becomes `value.shifted_left(3)`, `**` `power`, `&` `bits_and`, `|`
+  `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted()`), and so does `a ? b : c` with plain `b`
+  and `c` there, written as an `if` (`var cold = wait > 10 ? "long" : "short"` becomes `var cold = "short"` and an
+  `if` setting `"long"`); anywhere else they stay errors. A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
   writing it out would make the call twice.
 - **Old and abbreviated spellings.** A class written the way it used to be spelled, `Int`, `UnsignedInt`, `Bool`,
   `LocalDate`, `LocalTime` and `LocalDateTime`, becomes `Integer`, `UnsignedInteger`, `Boolean`, `Date`, `Time` and
@@ -151,22 +159,53 @@ What the compiler fixes for you, and what it leaves as an error:
   number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root()`, `abs` becomes `absolute`), text's
   `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
   An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
-- **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, and a
+- **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
+  declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and a
   type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
   operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
-  4`, `names[0]`, `-this`); `set_at` by name stays the error. A getter or setter called by name becomes the read or
-  the write (`get_turns()` becomes `turns`, `set_turns(3)` on a line of its own becomes `turns = 3`). `creature ==
+  4`, `names[0]`, `-this`), through a `type` or a union too, and `shelf.set_at(0, 3)` on a line of its own becomes
+  `shelf[0] = 3`. A getter or setter called by name becomes the read or the write (`get_turns()` becomes `turns`,
+  `set_turns(3)` on a line of its own becomes `turns = 3`, `count.get_this()` becomes `count`, `count.set_this(4)` on
+  a line of its own `count = 4`), and so does
+  `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. In a
+  number's own class, `_memory` becomes `this`. `creature ==
   Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
-  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes. An empty
+  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes, and so does
+  `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
   constructor taking no parameters goes, since a class without one is made from its defaults, and an
   `is_singleton()` that returns `true` becomes the `singleton` line.
 - **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name` becomes
   `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`, and a local
-  declared only to be returned on the next line is returned itself.
+  declared only to be returned on the next line is returned itself. A text of one value and nothing else, `"{count}"`,
+  becomes the value where the place converts it (assigned, declared, returned, passed, a key, joined to text: `var
+  shown: String = count`) and `count.to_string()` anywhere else; a call in the hole stays the error where it would
+  become an argument or a key, since a call is never inside another. A constructor passed as an argument is made first on
+  a line of its own, named for its class (`screen.add(CounterButton(3))` becomes `var counter_button =
+  CounterButton(3)` and `screen.add(counter_button)`), unless that name is taken in the function or the class, the
+  class is a singleton, or one argument may be a conversion by name of a class that declares one.
+- **Switches with one plain form.** A switch that only asks whether its value is one case, `Fish: return true`
+  `_: return false`, becomes `return creature.class == Fish`; one case and `_:` that both return become an `if` on
+  that case returning early, then what `_:` did; a switch whose cases all do the same but one becomes `if` on the
+  exception with the rest in its `else`. A `_:` after cases that already name every member or value answers for
+  nothing and goes. Three `if`s or more that each compare one enum value with its values and return become one
+  `switch` ([control_flow.md](control_flow.md#switch-over-values)) when they name every value (a `return` or `crash`
+  after them goes, since nothing reaches it), or when one statement after them, or their `else`, becomes the case of
+  every value they leave out; otherwise they stay the error. A case written twice with the same body loses the second, and an enum value,
+  a union member or a dictionary entry listed twice the same loses the second; two with different bodies or values
+  stay the error, since keeping one is a choice.
+- **Loops a template says.** A `while` that only does what a template does
+  ([collections.md](collections.md#member-templates-loops-you-do-not-write)) becomes that template's line: its counter
+  goes, so does the empty list or `0` it started from, and so does the `return` after it that the template now
+  answers (`var total = items.sum_price()`, `return items.any_in_stock()`, `items.each_restock()`). In a generic class
+  or a walk it stays the error.
+- **Singletons.** A singleton bound as a local or made inline (`Console().print(...)`, `greet(Console())`) is bound
+  once beside the attributes, `var console = Console()`, and that name is used, unless the name is already taken by
+  something else.
 - **Member names across files.** An attribute, function or enum value whose name has one snake_case spelling
   (`calcTotal`, `hit__count`, `strike_`, `Knight`) is renamed everywhere the program names it, its own files and
-  every other file of the root, unless another declaration already has the new name; a type or enum named in the
-  wrong case stays the error.
+  every other file of the root, unless another declaration already has the new name. An enum, union or type named
+  in the wrong case (`enum job_kind`) is renamed in PascalCase (`JobKind`) in its file, unless that name is also a
+  value there; another file naming it the old way then gets the one-suggestion fix of an unknown type.
 - **Walked attributes.** Inside a template over the attributes of a class, `value[attribute]` reads `value.get_at`
   and not the attribute: it becomes `value.attributes[attribute].value`, reads and writes alike
   ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)).
@@ -186,10 +225,10 @@ What the compiler fixes for you, and what it leaves as an error:
 
 ## Names
 
-A local or a parameter, and a file or folder of the program, with one right spelling is renamed for you, a file or
-folder with every `load` that names it. Any other name (a function, an attribute, a class, an enum value) is never
-rewritten, because renaming it can change what a program means to someone searching for the old name. These are
-errors, each with the fix:
+A name with one right spelling is renamed for you ([above](#the-compiler-fixes-what-has-one-fix)): a local or a
+parameter in its function, an attribute, function or enum value across the program, an enum, union or type in its
+file, and a file or folder of the program with every `load` that names it. A name with more than one right
+spelling (an abbreviation of several meanings, a single letter) stays an error, each with what to choose:
 
 - `snake_case` for variables, attributes, parameters, functions, enum values, files and folders (a package's
   root folder too: `window_plugin`, never `window-plugin`); `PascalCase` for classes, enums, unions and
@@ -461,6 +500,9 @@ func days_of(cycles: Integer, remaining: Integer): Integer {
 `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`.
 It covers a whole number of three or more digits that is neither a power of
 ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Double.Pi()` and `Float.Pi()`).
+A decimal written digit for digit as a preset of the class it is built as has one fix, so the compiler writes the
+preset (`3.1415927` where a `Float` is built becomes `Float.Pi()`, which is that very number); a rounded one, or one
+that is a preset only of the other class, stays the error, since the preset would change the value.
 An attribute's default is where the number may stand, and so is the body of a preset, and so is a test's
 expectation: a number compared inside a `crash` in a `test` or `test_...` function (`crash boxes.count() == 1001`,
 [testing.md](testing.md#a-number-a-test-expects)). The name costs nothing: an

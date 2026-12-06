@@ -243,10 +243,10 @@ var standing = monsters.filter_alive().sum_health()
 Nobody wrote `filter_alive` or `sum_health`. `List` has templates (`filter_`, `map_`, `sum_`, `count_`, `any_`,
 `all_`, `sort_by_`, `find_by_`, `each_`), and the compiler writes the two this line calls, for `Monster`, typed, then
 fuses the chain into one loop with no list in between. A hand-written `while` that only does what a template does
-is refused with the template to write instead:
+is rewritten to the template, with a line saying so:
 
 ```
-this 'while' walks every element of 'monsters' only to add up 'health': write 'var total = monsters.sum_health()'
+fixed: this 'while' walked every element of 'monsters' only to add up 'health'; wrote 'var total = monsters.sum_health()'
 ```
 
 Classes are ordinary objects too: every class is an instance of `Class`, so `Monster.attributes.each(show)`

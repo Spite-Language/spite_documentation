@@ -167,8 +167,9 @@ Spite has no 'for'
 
 A loop over a list of objects that only does what a
 [member template](collections.md#member-templates-loops-you-do-not-write) does (calling, collecting, keeping,
-counting, adding up or finding a member of each element) is an error naming the template
-(`this 'while' walks every element of 'items' only to add up 'price': write 'var total = items.sum_price()'`).
+counting, adding up or finding a member of each element) becomes that template, with a `fixed:` line
+(`this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()'`); in a
+generic class or a walk, which are never rewritten, it is the error naming the template.
 The compiler only recognises the plain shape: `var index = 0` right before the loop, the condition
 `index < items.count()`, a last statement `index = index + 1`, and one statement in between that reads
 `items[index]` (directly, or through one `var item = items[index]` first). The index may be read nowhere else in the
@@ -340,9 +341,10 @@ something that says meow
 **A switch names every member, and there is no `_:`.** A member added to the union later is then an error at
 every switch until it has a case, so nothing takes a body written before it existed. Two cases may share a one-line
 body, `Cat: show_sound(creature)` and `Dog: show_sound(creature)`. When every case but one shares its body, the switch
-is an `if` instead: `if creature.class == Fish { swim(creature) } else { walk() }` (the error writes it out). A `_:`
+is an `if` instead: `if creature.class == Fish { swim(creature) } else { walk() }` (the compiler writes it). A `_:`
 is an error: `'_:' answers for what the switch does not name, so a value added later slips past it: name every
-value with a case of its own`. A case of the switch is one statement (a call, an assignment, a `return` or a `crash`),
+value with a case of its own`. A `_:` after cases that already name every member answers for nothing, and the
+compiler removes it (`fixed: every member of 'Creature' already had a case, so '_:' answered for nothing; removed it`). A case of the switch is one statement (a call, an assignment, a `return` or a `crash`),
 alone on its line or alone inside `{ }`; two statements are `this case runs 2 statements: a case is one statement,
 so move them into a function named for what they do and call it here`, in every kind of switch. The exception to the
 shared body is a body that reads the switched value, which stays a `switch`.
@@ -439,8 +441,11 @@ func seconds_for(light: Light): Integer {
 this switch over 'light' has no case for 'amber'
 ```
 
-**Three `if`s that only compare one value with its enum values and return are a `switch`.** Each is a compile error
-that shows the switch to write, naming every value. A chain over numbers or text stays a chain of `if`s, since no
+**Three `if`s that only compare one value with its enum values and return are a `switch`.** When they name every
+value (a `return` or `crash` after them, which nothing reaches, goes), or when one statement after them, or their
+`else`, can be the case of every value they leave out, the compiler writes the `switch` for you (`fixed: these 3
+'if's each compared 'light' with one of its enum values and returned; wrote 'switch light' with a case for each
+value`). Otherwise it is a compile error that shows the switch to write and names the values left to choose for. A chain over numbers or text stays a chain of `if`s, since no
 switch can list every number. Two such `ifs` are left alone; the error starts at three, and an `if`/`else if` chain
 of three such links is the same error. The compared thing must be a
 name or a member path without a call, and each block exactly one `return`; links may compare several values joined

@@ -689,8 +689,9 @@ func place_of(parts: List<Part>, wanted: Part): Integer {
 1 true false true
 ```
 
-`a.is_same_instance(b)` written by name is refused like every operator's function: `'is_same_instance' is what
-'===' calls: write 'first === second', or 'first !== second' for 'not first.is_same_instance(second)'`.
+`a.is_same_instance(b)` written by name is rewritten like every operator's function: `fixed:
+'first.is_same_instance(second)' is what '===' calls; wrote 'first === second'`. In a generic class or a walk, which are never rewritten, it stays the error `'is_same_instance'
+is what '===' calls: write 'first === second', or 'first !== second' for 'not first.is_same_instance(second)'`.
 
 Use `===` as little as possible: only where the program really means one object, such as checking that a
 `deep_copy()` made a new object, that a back reference points at this very node, or which child of a tree an event
