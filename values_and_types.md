@@ -1365,8 +1365,8 @@ answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, s
 
 Number classes fit by the same rule as any class: `Integer` has `to_string`, so it fits a `type` asking only for
 `to_string: Function<String>`, and `var shown: Textual = 5`, a class whose `amount: Integer` meets a member
-`amount: Textual`, and `Integer.satisfies_type(Textual)` all agree. An enum value answers only `to_string`, so it
-fits a `type` that asks for nothing else. A union fits when each of its classes does. A `T?` fits only a `type`
+`amount: Textual`, and `Integer.satisfies_type(Textual)` all agree. An enum value answers `to_string`, `to_debug` and
+`to_json` (its name, its name in `'` and its name in `"`), so it fits a `type` that asks for those and nothing else. A union fits when each of its classes does. A `T?` fits only a `type`
 `null` answers too, `to_string()` and `to_debug()`, unless what is wanted is itself a `?`: a `Component?` takes
 a `Label?` or a `Piece?` whose classes fit `Component`, wherever the value goes, and keeps its `null`. When only some classes
 should fit, the `type` was meant to be a union ([unions](#unions)); to keep a class out, ask for more in the `type`.

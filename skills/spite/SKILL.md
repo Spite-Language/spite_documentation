@@ -334,9 +334,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (written like `load`, a folder or one file) and `var assets = Volume("assets")` beside the attributes, named by the
   last folder as spelled on disk; `assets.file("levels/first.txt")` is a read-only `File` whose path is
   `assets://levels/first.txt`. A `preload` no `Volume` reads, or a `Volume` nothing preloads, is an error.
-- An attribute's type may be left out only when its default is a literal, a list or dictionary literal, a constructor,
-  a preset, or a chain of calls on one of those whose functions declare their answers (`var base = Thing().size(2)`
-  with `func size(given: Integer): Thing`); otherwise write it, `var base: Thing = ...`.
+- An attribute's type may be left out when the compiler reads it from the default's signatures, as a local's: a literal,
+  a list or dictionary literal, a constructor, a class's function (`var full = Thing.Full()` is what `Full` answers),
+  another attribute, a member read (`class.source_files`), a `[ ]` read or a chain of calls whose functions declare their
+  answers (`var texture = _source.with_layer("a").texture()`). A default that reads its own type through other
+  attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or
+  only `null` needs `var base: Thing = ...`.
 - `JsonWriter<T>()` writes a value by calling its `to_json()`, which every type answers (a class without one answers
   the object of its attributes; declare `func to_json(): String` to write it your way), so a union whose members all
   answer it is written too, `Json.Value` included: `JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()`

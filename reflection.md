@@ -650,6 +650,14 @@ list, a folder's class's `.source_directories` answers its directories, and a qu
 its declaration's `.source_file` answers: a tool that rebuilds what a function's code makes can watch the file that
 code comes from.
 
+### Where a declaration is written
+
+Every file reflection names, a declaration's or a call's `.source_file` and each of a class's `.source_files`, is in
+one form. A file of the program is its whole path, `/` between folders and no `.` or `..` in it, so a function reopened
+through `load "../spite"` is written in `<the folder above the program>/spite/period.spite`. A file of the standard
+library is `spite_standard_library://` and its place in the library, `spite_standard_library://common/spite/double.spite`,
+the name a crash gives it, whichever folder the library was read from.
+
 ### Whether a class satisfies a type
 
 `kind.satisfies_type(Named)` answers whether the class can stand in for a type: whether a value of it fits where
@@ -1268,7 +1276,7 @@ a `Function`.
 
 | Member | Answers | Example |
 |---|---|---|
-| `.name` | the function the call names: a construction names its class's constructor | `Psd` |
+| `.name` | the function the call names: a construction names its class's constructor, and a class that writes none by its simple name, the same as `.function_declaration.name` | `Psd`, `Box` |
 | `.arguments` | a `List<Spite.CallDeclaration.Argument>`, one for each argument written, in order | `call.arguments.first()` |
 | `.source_file` | the `File` the call is written in | `call.source_file.file_name` is `level.spite` |
 | `.source_line` | the line it is written on, 1 for the first | `call.source_line` |

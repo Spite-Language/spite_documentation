@@ -259,10 +259,23 @@ func OrderedFile() {
 
 ### An attribute takes the type of its default
 
-An attribute whose type is not written takes it from its default when the compiler can read it before the
-functions: a literal, a list or dictionary literal, a constructor or a preset (`var base = Thing()`), or a chain of
-calls on one of those whose functions declare their answer types. With `func size(given: Integer): Thing`,
-`var base = Thing().size(2).size(3)` is a `Thing`. Any other default needs its type written:
+An attribute whose type is not written takes it from its default, read from the signatures the default calls, as a
+local's is: a literal, a list or dictionary literal, a constructor, a function of a class (`var full =
+Thing.Full()` is what `Full` declares it answers), another attribute above it (`var copy = _source`), a member read
+(`var folder = class.source_files`), a `[ ]` read, a comparison, arithmetic on two values of one type, and a chain of
+calls on any of those whose functions declare their answer types. With `func size(given: Integer): Thing`,
+`var base = Thing().size(2).size(3)` is a `Thing`, and `var texture = _source.with_layer("a").texture()` is what
+`texture()` answers. A type is read wherever the attribute is
+read, a tag's prop included.
+
+A default whose type depends on its own attribute's type has no type to read, and the error names the circle:
+
+```diagnostic
+the type of '_first' is not written, and its value reads its own type (_first -> _second -> _first): write it, 'var _first: Type = ...'
+```
+
+A default whose answer is nothing or only `null` (`var base = Thing().reset()` with a `reset()` that answers nothing)
+needs its type written too:
 
 ```diagnostic
 the type of 'base' is not written, and its value is not one the compiler reads before the functions: write it, 'var base: Type = ...'
