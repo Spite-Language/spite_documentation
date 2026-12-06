@@ -149,7 +149,9 @@ words), two folders making one volume name, a one-letter name or `https`, `http`
 folder`), `Volume("x")` with nothing preloaded as `x`, a literal `File("x://...")` naming no volume, and a `preload`
 no `Volume` reads. A preloaded folder leaves out names starting with `.`.
 A name that resolves to no class is `unknown type 'X'`, with `did you mean
-'Component.Eye'?` when a class ends the same way: an environment's folder (`server/`) is not part of the name.
+'Component.Eye'?` when a class ends the same way: an environment's folder (`server/`) is not part of the name. With
+exactly one such class, the compiler writes it in your file for you (`fixed:`), in a type and in a call
+(`Garnish.Pepper.Topping()` becomes `Pepper.Topping()`).
 A program's settings and arguments reach it as typed, from bash, PowerShell or `cmd` alike:
 `/Game/Legacy/` stays `/Game/Legacy/`, so do not work around Git for Windows' path rewriting.
 
@@ -540,9 +542,10 @@ stays in the package with no error, since another program loading it may need it
   `List<member.class>` is declared in the plural too (`collect_members(member: ...)`). Over a list of a union, a name that
   is both a member class and an attribute every member has (`count_wheels`) is an error: rename one.
 - A `while` that only walks a list doing what one of these does (`var index = 0`, `while index <
-  items.count()`, `total = total + items[index].price`, `index = index + 1`) is an error naming
-  `items.sum_price()`: `this 'while' walks every element of 'items' only to add up 'price': write 'var total =
-  items.sum_price()'`. The same goes for a `while` that only passes each element to one function of yours:
+  items.count()`, `total = total + items[index].price`, `index = index + 1`) is rewritten to
+  `var total = items.sum_price()` for you (`fixed: this 'while' walked every element of 'items' only to add up
+  'price'; wrote 'var total = items.sum_price()'`; the counter, the `0` or empty list it filled and a `return` it
+  answers go with it; in a generic class or a walk it stays the error). The same goes for a `while` that only passes each element to one function of yours:
   `say_hello(names[index])` is `names.each(say_hello)`, and likewise `filter`, `count`, `sum_by`, `find`,
   `any` and `all`, on a list of anything, numbers and text included. Keep `while` for loops that need the index,
   pass more than the element, or walk state. Only one statement between reading the element and stepping is
@@ -742,12 +745,12 @@ stays in the package with no error, since another program loading it may need it
   apply to my code" first: where a proof does not hold, you write the check yourself.
 - A `switch` is over a union, a `T?`, an enum or a `Boolean`, and names every member or value: there is no `_:`,
   so a member added later is an error at every switch until it has a case. A member is its whole class, not its last name: a union holding `First.Item` and `Second.Item` needs both cases (`this switch over 'Held' has no case for Second.Item: ...`). Cases may share a one-line body
-  (`Cat: walk()` and `Dog: walk()`); when all but one share it, the compiler writes `if value.class == Fish { swim() } else { walk() }` for you (`fixed:`), unless the shared body reads the switched value, which stays a `switch`. A case written twice with the same body loses the second (`fixed:`); with different bodies it is an error. Old code with `_:` is rewritten where one form fits: one case returning `true` and `_:` returning `false` becomes `return value.class == Fish`, one case and `_:` that both return an `if` returning early, then what `_:` did; any other `_:` is an error.
+  (`Cat: walk()` and `Dog: walk()`); when all but one share it, the compiler writes `if value.class == Fish { swim() } else { walk() }` for you (`fixed:`), unless the shared body reads the switched value, which stays a `switch`. A case written twice with the same body loses the second (`fixed:`); with different bodies it is an error. Old code with `_:` is rewritten where one form fits: one case returning `true` and `_:` returning `false` becomes `return value.class == Fish`, one case and `_:` that both return an `if` returning early, then what `_:` did, and a `_:` after cases naming every member or value goes (`fixed:`); any other `_:` is an error.
   Value cases are `'red': return 30` or `true:`/`false:`, and a `Boolean` needs both (`this switch over 'count > 2' has no case for false: ...`); for one of them write an `if`. A `switch` over a number or a text is an error: choose with
   `if`s. A case is one statement (a call, an assignment, a `return` or a `crash`), on its line or alone in `{ }`; two
   statements are `this case runs 2 statements: ... move them into a function named for what they do`, and a case is one line, so it opens no `if`, `while` or `switch` with lines inside (`the 'if' this case opens spans several lines: a case is one line, so move the 'if' into a function named for what it does and call it here`). A switch over
-  a `T?` needs a `Null:` case (`this switch over 'target' has no case for Null`). Three `if`s in a row that each compare one name with one of its enum values and only return are an error that
-  writes the switch for you, naming every value; an `else if` chain of three is the same.
+  a `T?` needs a `Null:` case (`this switch over 'target' has no case for Null`). Three `if`s in a row that each compare one name with one of its enum values and only return become that `switch` for you (`fixed:`) when they name every value (a `return` or `crash` after them goes) or when one statement after them, or their `else`, can be the case of each value they leave out; otherwise they are an error that
+  writes the switch, naming the values left to choose for. An `else if` chain of three is the same.
   The subject runs once however many cases there are, whatever it holds (a call, a chain through a call, an index, a getter). A subject holding a call narrows nothing in its cases, since writing it again calls again: `var held = thing.pop().target`, then `switch held`.
 - `value.class == Monster` is a class test (false for `null`), and `if value.class == Monster { }` narrows `value` inside. An `or` of
   class tests of one value (`if value.class == Monster or value.class == Player { }`, through a union or a `type` too) compiles the block
@@ -1035,7 +1038,7 @@ stays in the package with no error, since another program loading it may need it
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and
-  `a.is_same_instance(b)` written is `'is_same_instance' is what '===' calls: write 'a === b', or 'a !== b' for 'not a.is_same_instance(b)'`. `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
+  `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
   `false`; a text is no exception. Where only the swapped form casts (a `Tag` with `to_string()` and no
@@ -1056,7 +1059,7 @@ stays in the package with no error, since another program loading it may need it
   arguments say them (through `$T`, `$T?`, `List<$T>`, `Dictionary<$K, $T>` or a function value). The constructor
   lists none: `func Pair(key: $key_type, value: $value_type)`. `$` is for generics only: a `$name` with no `generic` line is
   an error. Only a generic class takes a type in `<>`: an enum, a union, a `type`, a number or a codegen value written
-  with one is an error (`'Phase' is not a generic class, so it takes no type in '<>': write 'Phase' alone`). The entry
+  with one is an error (`'Phase' is not a generic class, so it takes no type in '<>': write 'Phase' alone`), and the compiler removes the `<...>` for you (`fixed:`), after a codegen value in a generic class too. The entry
   class is never generic (`'Game' is the entry class and declares 'generic $item_type'`): put what needs `generic`
   lines in a class the entry class makes. A function never has codegen values of its own (`func pick<$value_type>(...)` is an error): a
   function that takes any object takes a `type` of what it uses (`type Shown { to_debug: Function<String> }`). `if $value_type == Integer { }` is decided at compile time. `generic $item_type: Printable` (with the class's own `type Printable`) accepts
@@ -1537,7 +1540,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 
 | Written elsewhere | The compiler says | Written in Spite |
 |---|---|---|
-| `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Float.Pi() or Double.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count() == 1001`, stands as written) |
+| `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Float.Pi() or Double.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count() == 1001`, stands as written; a decimal that is the preset digit for digit in the class it is built as, `3.1415927` as a `Float`, is rewritten to `Float.Pi()` for you, `fixed:`) |
 | `a && b`, `a \|\| b`, `!a` | fixed for you (`fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and'`) | `a and b`, `a or b`, `not a` |
 | `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | fixed for you (`fixed:`) when two plain operands make the whole value of a `var`, an assignment or a `return`; elsewhere `Spite has no '<<': bits are functions on the whole numbers` (each names its function) | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted()` |
 | `x.sqrt()`, `x.sin()`, `x.atan2(y)`, `x.pow(y)`, `x.abs()`, `a.min(b)`, `x.ceil()`, `x.isnan()`, ... | `Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated` | every name in full: `square_root()`, `sine()`, `cosine()`, `tangent()`, `arc_sine()`, `arc_cosine()`, `arc_tangent()`, `power(y)`, `exponential()`, `logarithm()`, `logarithm_base_2()`, `logarithm_base_10()`, `absolute()`, `minimum(b)`, `maximum(b)`, `ceiling()`, `truncate()`, `is_not_a_number()`, `is_infinite()`, `is_finite()`; `floor()`, `round()` and `clamp(low, high)` keep their names |

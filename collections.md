@@ -697,13 +697,15 @@ func TemplateMistake() {
 but 'count_' needs it to return Boolean (to add up a numeric member use 'sum_stars')
 ```
 
-**A `while` that only does what a template does is an error naming the template**: a
+**A `while` that only does what a template does becomes the template**: a
 counter walking a list from `0` to its `count()`, doing nothing with each element but what one template does
 with one of its members, or what `each`, `filter`, `count`, `sum_by`, `find`, `any` or `all` does with a
 function passed the element, on a list of anything, numbers and text included. Loops that need the index, pass
 more than the element, stop early for another reason, or walk state keep their `while`. A function that needs more than the element
 (`print_statement(statement, depth)`) keeps its `while`, and so does a `while` that collects what a function answers for
-each element, since no form collects one.
+each element, since no form collects one. The compiler writes the template's line in place of the loop, removes the
+counter, the empty list or `0` the loop filled and the `return` after it that the template now answers, and prints
+a `fixed:` line; in a generic class or a walk, which are never rewritten, it stays an error naming the template.
 
 ```gdscript title=template_loop_error/item.spite
 var price: Integer
@@ -712,7 +714,7 @@ func Item(item_price: Integer) {
     price = item_price
 }
 ```
-```gdscript title=template_loop_error/template_loop_error.spite entry error
+```gdscript title=template_loop_error/template_loop_error.spite entry
 var console = Console()
 
 func TemplateLoopError() {
@@ -726,8 +728,11 @@ func TemplateLoopError() {
     console.print(total)
 }
 ```
+```output
+8
+```
 ```diagnostic
-this 'while' walks every element of 'items' only to add up 'price': write 'var total = items.sum_price()'
+fixed: this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()'
 ```
 
 ### A member's own function in a template's name

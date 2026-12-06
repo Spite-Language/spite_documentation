@@ -159,16 +159,19 @@ What the compiler fixes for you, and what it leaves as an error:
   number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root()`, `abs` becomes `absolute`), text's
   `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
   An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
-- **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, and a
+- **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
+  declaration and in a call (`Garnish.Pepper.Topping()` becomes `Pepper.Topping()`), and a
   type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
   operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
   4`, `names[0]`, `-this`), through a `type` or a union too, and `shelf.set_at(0, 3)` on a line of its own becomes
   `shelf[0] = 3`. A getter or setter called by name becomes the read or the write (`get_turns()` becomes `turns`,
-  `set_turns(3)` on a line of its own becomes `turns = 3`, `count.get_this()` becomes `count`), and so does
+  `set_turns(3)` on a line of its own becomes `turns = 3`, `count.get_this()` becomes `count`, `count.set_this(4)` on
+  a line of its own `count = 4`), and so does
   `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. In a
   number's own class, `_memory` becomes `this`. `creature ==
   Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
-  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes. An empty
+  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes, and so does
+  `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
   constructor taking no parameters goes, since a class without one is made from its defaults, and an
   `is_singleton()` that returns `true` becomes the `singleton` line.
 - **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name` becomes
@@ -183,9 +186,18 @@ What the compiler fixes for you, and what it leaves as an error:
 - **Switches with one plain form.** A switch that only asks whether its value is one case, `Fish: return true`
   `_: return false`, becomes `return creature.class == Fish`; one case and `_:` that both return become an `if` on
   that case returning early, then what `_:` did; a switch whose cases all do the same but one becomes `if` on the
-  exception with the rest in its `else`. A case written twice with the same body loses the second, and an enum value,
+  exception with the rest in its `else`. A `_:` after cases that already name every member or value answers for
+  nothing and goes. Three `if`s or more that each compare one enum value with its values and return become one
+  `switch` ([control_flow.md](control_flow.md#switch-over-values)) when they name every value (a `return` or `crash`
+  after them goes, since nothing reaches it), or when one statement after them, or their `else`, becomes the case of
+  every value they leave out; otherwise they stay the error. A case written twice with the same body loses the second, and an enum value,
   a union member or a dictionary entry listed twice the same loses the second; two with different bodies or values
   stay the error, since keeping one is a choice.
+- **Loops a template says.** A `while` that only does what a template does
+  ([collections.md](collections.md#member-templates-loops-you-do-not-write)) becomes that template's line: its counter
+  goes, so does the empty list or `0` it started from, and so does the `return` after it that the template now
+  answers (`var total = items.sum_price()`, `return items.any_in_stock()`, `items.each_restock()`). In a generic class
+  or a walk it stays the error.
 - **Singletons.** A singleton bound as a local or made inline (`Console().print(...)`, `greet(Console())`) is bound
   once beside the attributes, `var console = Console()`, and that name is used, unless the name is already taken by
   something else.
@@ -488,6 +500,9 @@ func days_of(cycles: Integer, remaining: Integer): Integer {
 `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`.
 It covers a whole number of three or more digits that is neither a power of
 ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Double.Pi()` and `Float.Pi()`).
+A decimal written digit for digit as a preset of the class it is built as has one fix, so the compiler writes the
+preset (`3.1415927` where a `Float` is built becomes `Float.Pi()`, which is that very number); a rounded one, or one
+that is a preset only of the other class, stays the error, since the preset would change the value.
 An attribute's default is where the number may stand, and so is the body of a preset, and so is a test's
 expectation: a number compared inside a `crash` in a `test` or `test_...` function (`crash boxes.count() == 1001`,
 [testing.md](testing.md#a-number-a-test-expects)). The name costs nothing: an
