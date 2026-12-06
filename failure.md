@@ -1218,6 +1218,27 @@ the program exits. Only the first thread to crash
 reports; one that crashes while that report is being written waits for the program to end, so two reports never
 interleave.
 
+### A function the compiler writes has a place
+
+A frame through a function the compiler writes names that function, inlined or not, at the declaration it stands
+for: an attribute's getter and setter at the attribute's line, a markup setter that runs the pieces reading its
+attribute at that attribute's line too, and a live piece (`_live_0`) at the brace or block it runs again. One that
+stands for no single declaration, such as `to_debug()`, `to_json()` or `_attribute_defaults`, which gives a class its
+defaults, is named by its class's file and line 1, and a call inside it at the line it was written on when there is
+one, as a default's:
+
+```
+spite: the program stopped at a_crash_through_a_written_constructor_names_its_class/sizer.spite:2 in ACrashThroughAWrittenConstructorNamesItsClass.Sizer.measured, site 69269962 (given=2)
+spite.frame	a_crash_through_a_written_constructor_names_its_class/sizer.spite:2	ACrashThroughAWrittenConstructorNamesItsClass.Sizer	measured
+spite.frame	a_crash_through_a_written_constructor_names_its_class/box.spite:1	ACrashThroughAWrittenConstructorNamesItsClass.Box	_attribute_defaults
+spite.frame	a_crash_through_a_written_constructor_names_its_class/a_crash_through_a_written_constructor_names_its_class.spite:4	ACrashThroughAWrittenConstructorNamesItsClass	ACrashThroughAWrittenConstructorNamesItsClass
+```
+
+Markup's own lines are written after the end of the file; a crash, a frame or a `.crashes` entry inside them names
+the line of the file they were written for, never one past its end. The place is only what a report shows: the
+compiler optimises such a function as it did before it had one, so two of them with the same code are still one
+function, named by the place of the one kept.
+
 ### A crash names the same file on every machine
 
 The `<path>` of a crash line, of a `spite.fallback` and `spite.frame` line, of a native fault and of the `.crashes` map
