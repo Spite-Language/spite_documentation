@@ -146,6 +146,7 @@ pass TestPackage.Checks.TextTests.test_trim_removes_the_spaces_around_text
 fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
     spite: the program stopped at test_package/checks/text_tests.spite:8 in TestPackage.Checks.TextTests.test_split_keeps_empty_pieces, site 4205b4ca (pieces.count()=3)
     spite.frame	test_package/checks/text_tests.spite:8	TestPackage.Checks.TextTests	test_split_keeps_empty_pieces
+    spite.frame	test_package/checks/text_tests.spite:1	TestPackage.Checks.TextTests	_call_test_split_keeps_empty_pieces_on
     spite.frame	test_package/test_package.spite:3	TestPackage	TestPackage
 2 tests, 1 passed, 1 failed
 ```
