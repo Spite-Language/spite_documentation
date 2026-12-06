@@ -405,7 +405,8 @@ attribute a live block watches with the setter the compiler adds (`set_shown`, w
 monkey patch shows which file replaced what. There is no second option for it: `--final-classes` is the desugared view.
 The members generated for tags and live blocks are printed as code that compiles: `Node<Spite.Tree.Placed>` written
 in a file makes the compiler write that tree type again, and a parameter a generated function never reads is printed
-with its `_` (`_given_to`), so a printed folder of a program with tags and live blocks builds and runs as the same
+with its `_` (`_given_to`), and the setter of an attribute written without a type (`var shown = false`) takes the type
+the attribute was given (`func set_shown(value: Boolean)`), so a printed folder of a program with tags and live blocks builds and runs as the same
 program too.
 
 What is written is what the program **ends up with**, not what was written down: the classes come from the
