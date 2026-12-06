@@ -38,6 +38,8 @@ each change:
    it. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
+   A line sent while the constructor still runs waits until what it reads is set, never running against a
+   half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
    Every answer is one line of JSON, `{"ok":true,"value":"Goblin roars!","type":"String"}`, or `{"ok":false,"error":...}`
    with the compiler's error when the line, or the saved code, does not compile.
