@@ -138,7 +138,8 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   over the whole program, and nothing when no function ever flows there; where the compiler cannot follow the value,
   it reaches every function taken as a value with its signature (every function value only when no function is
   taken with that signature). A function value handed to a function that only calls it counts as called where it is
-  handed; a call into C reaches the
+  handed, and one handed to a function that never calls it (the `==` of two function values, an observer's
+  `unsubscribe` looking for its subscriber) counts as nothing there; a call into C reaches the
   functions handed to a `ForeignCallback`, which C may call back, and nothing else; a `drop()` that may run is
   followed too. Inside a loop, a call anywhere in the body undoes a narrowing made before the loop for the next pass.
   A call in a condition counts: a side of an `and` is proven before a call on a later side, and after one on an

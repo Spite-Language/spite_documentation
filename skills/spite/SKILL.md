@@ -251,7 +251,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
   and a `then` never undoes its `else`. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.
-  A call through a function value reaches only the functions that can flow into it, and a function value handed to a
+  A call through a function value reaches only the functions that can flow into it, a function value handed to a
+  function that never calls it (an `==` of two function values) counts as nothing, and one handed to a
   function that only calls it counts as called where it is handed: `apply(this.listener)` undoes a proof the listener
   may change, so a read of it past that line is refused until you prove it again.
 - Narrow a path itself, never a local copied from it: `var cu = bunda.cu` then `fallback cu` is rewritten to
