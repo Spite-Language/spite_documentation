@@ -420,9 +420,10 @@ spite: the new code crashed right after the reload, so the program goes on with 
 
 "Right after" is until the loop that swapped the code comes round to that check point again, or the function
 holding that loop returns. A later save swaps in as usual. What the crashed code wrote before the crash stays
-written. A save is swapped in at a check point of the program's own code, so it can be taken back there; while
-the program waits in the standard library (a `Program.sleep`, say), the save waits for the next such check point,
-at most about half a second. A crash anywhere else ends the program as in a plain build.
+written. A save is swapped in where a pass of a loop of the program's own code ends, so it can be taken back
+there; while the program waits elsewhere (in a `Program.sleep`, say), the save waits for the next such place, at
+most about half a second, and a program with no loop of its own swaps it in without that guard. A crash anywhere
+else ends the program as in a plain build.
 
 ### Changing a class's attributes
 
