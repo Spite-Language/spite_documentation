@@ -455,6 +455,68 @@ as that statement; put such a text in an attribute, `content="if ..."`. A tag th
 (one after `return` or `var name =`) builds its `children` as one list, so a statement there is refused: build the
 list in a local and hand it as `children={list}`.
 
+## A choice inside a choice
+
+Wherever tags are placed, an `if`/`else` may sit directly inside a branch of another `if`/`else` when its branches
+place tags, so a themed button that may also be disabled is written as the two choices it is. Everywhere else that
+nesting is an error ([control_flow.md](control_flow.md#if)). The inner `if`/`else` places tags when a tag stands on
+its own line, is given to a `var` or is returned anywhere inside one of its branches, at any depth; that holds at a
+constructor's top level, among a tag's children, among the children a wrapper is passed, and in a function returning
+a tag. An inner `if`/`else` that only chooses a value, even right before a tag, is the error as before: name the
+choice in a function.
+
+```gdscript title=choice_inside_a_choice/choice_inside_a_choice.spite entry
+var console = Console()
+
+func ChoiceInsideAChoice() {
+    var button = ThemedButton()
+    show(button)
+    button.disabled = true
+    show(button)
+    button.themed = false
+    show(button)
+}
+
+func show(button: ThemedButton) {
+    var labels = button.node.find(Label)
+    var label = labels[0]
+    crash label
+    console.print(label.text)
+}
+```
+```gdscript title=choice_inside_a_choice/themed_button.spite
+var node = Node(this)
+var themed = true
+var disabled = false
+
+func ThemedButton() {
+    if themed {
+        if disabled {
+            <Label text="themed, greyed" />
+        } else {
+            <Label text="themed" />
+        }
+    } else {
+        <Label text="plain" />
+    }
+}
+```
+```gdscript title=choice_inside_a_choice/label.spite
+var node = Node(this)
+var text = ""
+```
+```output
+themed
+themed, greyed
+plain
+```
+
+In a constructor that assembles, the outer `if` and everything inside it are one live block
+([above](#a-live-block-among-the-children)): writing what any of its conditions reads runs it again, and it shows the
+branches that hold now. Each tag is its own object ([above](#a-tag-in-a-live-block-is-matched)): a run that stays in
+a branch takes back the objects its tags made last time, with their state, and a run that leaves it drops them;
+coming back makes new ones. Two tags in two branches are never one object, even of one class.
+
 ## Children
 
 A tag's children are set, not added, wherever the tag stands. The tag is made first and its attributes set, then
