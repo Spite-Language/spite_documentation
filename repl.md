@@ -168,6 +168,24 @@ So `shot_path("first", 2)` sent while the constructor is still loading runs once
 against a half-built program. A line that only reads attributes declared with a value, or nothing of the program
 (`1 + 1`), runs where it arrives.
 
+### A line that crashes
+
+A line that crashes while it runs (a `crash` that fails, a missing list item, a division by zero) stops only that
+line. The report is printed as a plain run prints it, the line's answer says so, and the program goes on from the
+check point where the line ran, with what the line changed before it crashed:
+
+```text
+spite> third()
+spite: the program stopped at shop/shop.spite:12 in Shop.third, site 2b3c125e (item is null)
+the line crashed, and the program goes on
+spite> names.count()
+1
+```
+
+Over `--repl-port` the answer is `{"ok":false,"error":"the line crashed, and the program goes on:\n..."}` with the
+report (its first line and its `spite.frame` lines). A native fault's report is printed but not repeated in the
+answer.
+
 ### Input and ending
 
 While the REPL is open, everything you type is the REPL's. A `Console.read_line()` in the program answers `null`,
@@ -388,6 +406,24 @@ proof about what an attribute holds (never null, a number nothing writes) also r
 objects already hold, so a reload keeps such a proof only when the running program had it too
 ([PROOFS.md](https://github.com/Spite-Language/spite_compiler/blob/master/PROOFS.md#a-reload-keeps-only-what-the-running-program-proved)).
 
+### A reload whose new code crashes
+
+A save whose new code crashes right after it is swapped in (a changed body the next pass of a loop calls, or a
+piece of the interface a reload runs again) is reported, and the program goes back to the code it ran before the
+save and goes on from the check point where the save was swapped in:
+
+```text
+spite: rebuilt Greeter
+spite: the program stopped at greeter.spite:4 in Greeter.greeting, site 5d0c3f41 (word is null)
+spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload
+```
+
+"Right after" is until the loop that swapped the code comes round to that check point again, or the function
+holding that loop returns. A later save swaps in as usual. What the crashed code wrote before the crash stays
+written. A save is swapped in at a check point of the program's own code, so it can be taken back there; while
+the program waits in the standard library (a `Program.sleep`, say), the save waits for the next such check point,
+at most about half a second. A crash anywhere else ends the program as in a plain build.
+
 ### Changing a class's attributes
 
 A save that adds, removes, renames or retypes an attribute of one of the program's classes moves every object of that
@@ -463,8 +499,8 @@ worked out while compiling, so the check folds away with the branch it guards.
 - **What the build records.** Beside the executable, `game.reload_host` lists what the running program holds: every
   function with its start, its slot and a digest of its machine code, the state its code reaches by name, the system
   functions it imports, every class's layout, every enum's values with their numbers and a digest of each of the program's files.
-- **A reload compiles the whole program.** It runs the compiler that built the program, in the program's folder,
-  with the same flags and `--reload-at`. It compares the program's files with the manifest first, so a save that
+- **A reload compiles the whole program.** The compiler that built the program compiles it again, in the program's
+  folder, with the same flags and `--reload-at`. It compares the program's files with the manifest first, so a save that
   changed nothing answers `unchanged`. Otherwise it compiles the program and compares every function's digest with
   the manifest's: the functions whose code changed, and the ones the running program lacks, are written into
   `game.reload_<n>` beside the executable, laid out at the address the program keeps for new code, and every
@@ -485,14 +521,17 @@ worked out while compiling, so the check folds away with the branch it guards.
   made as in a full reload. A typed line is answered by the server the same way (its `run_line` is a changed body),
   unless it keeps a `var` for later lines, adds a typed function or loads a file. Only the functions whose built code
   changed are lowered again. Anything else (a removed or retyped attribute, a changed signature or enum, such a typed
-  line, a file that does not compile) is compiled as above, and the server then builds again what
-  the program runs. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
+  line, a file that does not compile) is compiled in full by the server itself, which starts the compiler for it
+  in its own console and sends its answer back, and the server then builds again what the program runs. The
+  program never starts a compiler: while no server listens yet (the first seconds after a start, or while the
+  server builds again after a full answer), a save waits and the program says so once, `spite: the compile server
+  is not listening yet, so the save reloads once it listens`, and a typed line waits for it at its check point. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
   `game.compile_server` (its port), `game.compile_server.cmd` (what starts it), `game.compile_server_watch.ps1`
   (what stops it when the program ends, however it ends) and `game.compile_server_stop_<id>`.
 - **The checks run after the swap.** The server swaps code in without waiting for the proofs: right after its
   answer it proves the program with the new code, and a refusal (a check the proofs need, a local nothing reads, a
-  conversion that may not fit) is printed at once on the program's console, `spite: the checks after the swap
-  refuse the code now running`, with the compiler's listing. The code stays swapped in until a save fixes it; the
+  conversion that may not fit) is printed on the program's console at its next check point, `spite: the checks
+  after the swap refuse the code now running`, with the compiler's listing. The code stays swapped in until a save fixes it; the
   next answer checks again and prints `spite: the checks after the swap pass again`. A newer save or line does not
   wait for them: the server stops the checks, answers it, and checks the newer code after.
 - **A run starts from the kept build.** Starting `spite --hot-reload` (or a REPL) again with no file changed, the
@@ -517,7 +556,7 @@ worked out while compiling, so the check folds away with the branch it guards.
   after it, and `Program.sleep` swaps while it sleeps, so a program with no loop picks up a save before its next
   statement. There the program copies the new code in and re-points the slots. Nothing runs halfway through a
   step, a call already running finishes on the old code, and new code is never unloaded, since values it made may
-  still be held. The compile runs there too: the program waits for the compiler while it reloads.
+  still be held. The program waits there for the compile server's answer while it reloads.
 - **The watcher is the standard library's [`FileSystemWatcher`](standard_library.md#watch-files-and-folders)**, the
   one any program can use, with no polling. The program's own folder is watched with every folder below it, and so
   is every folder it `load`s. Only a saved `.spite` file reloads, and never one under a `.spite/` folder: the

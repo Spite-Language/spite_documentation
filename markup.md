@@ -383,8 +383,9 @@ the names of no tag but the later ones of the same name beside it. Other builds 
 
 In a `--hot-reload` or `--repl` build, a reload may add, remove, move or wrap the tags of a constructor that
 assembles: one whose statements, from its first tag on, are tags, braces, blocks that write tags, `var`s, and
-assignments to those `var`s, and which declares no `var` before its first tag. What comes before the first tag (a
-`load`, a call that fills attributes) runs once, when the object is made. Each running component of the class is
+assignments to those `var`s, and which declares no `var` before its first tag but in the statements right before
+it (`var facing = ...` and then the tags: those `var`s run again with the tags). What else comes before the first
+tag (a `load`, a call that fills attributes) runs once, when the object is made. Each running component of the class is
 assembled again, once, right after the reload: its own children are taken out, and the constructor's statements from
 its first tag on run again in order, each tag taking back the object the same tag (by its
 [path](#a-reload-runs-the-pieces-again)) made last time, with its own state, and writing every attribute again; a tag

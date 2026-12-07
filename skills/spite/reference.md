@@ -51,7 +51,14 @@ file, so it reaches a singleton by its name. A reload that
 adds, removes, renames or retypes an attribute moves the live objects in place (refused only when a class outgrows
 the room its objects have), and one that changes a constructor's tags assembles its running components again, each
 tag taking back its object; a reload that changes an enum's values other than by adding new ones last (a value's
-number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute is translated alone by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save compiles the whole program. The server ends with the program, however it ends. A run with nothing changed starts the last build at once. A `--hot-reload` build accepts every
+number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute is translated alone by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save is compiled in full by the server, which then builds again (the program never starts a compiler;
+before the server listens a save waits, `spite: the compile server is not listening yet, so the save reloads once it
+listens`, and a line waits for it). The server ends with the program, however it ends, and keeps working after the
+shell that started the run is closed. A line that crashes stops only that line: its answer is `the line crashed, and
+the program goes on:` and the report, and the program goes on from the check point where the line ran. A save whose
+new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
+back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
+again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves; a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then. A `--debug-memory` run still balances
@@ -1041,7 +1048,8 @@ stays in the package with no error, since another program loading it may need it
   owner) or a union of classes with no narrowing, a `T?` side needing none: two missing are the same, one missing never is); use it as little as possible, since it
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
-  an object: compare it with '=='`; two classes that are never one object are refused too, and
+  an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
+  beside a class without its members (`lamp.node.parent === holder.node`: a `Node` is never a `Spite.Tree.Placed`), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
