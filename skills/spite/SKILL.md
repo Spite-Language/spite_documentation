@@ -385,6 +385,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - One character of a text is a `Rune`, not a `String`: `text[index]` answers a `Rune?` (byte index; `null` inside a
   character), `rune.unicode` is its number, `Rune(233)` makes one, and `rune.to_string()` is its text. `letter == "/"`
   compares runes: `==` becomes `equals`, and `"/"` casts through `Rune(from: String)` (one character; other text halts).
+- A `String` is immutable: no function writes into it, each answers a new text. Build text by assigning the name a new
+  one: `text = "{text}{piece}"`, `text = text + piece`, one character from its number `text = "{text}{Rune(code)}"`
+  (appended in place when nothing else holds the text, so a loop of these is linear). `second = first` names the same
+  text; `second = "{second}A"` leaves `first` as it was. Bytes become text with `buffer.read_as_string()`.
+  `append_code` is private (`'append_code' is private to 'String', as '_append_code'`); `text.append_code(33)` on a
+  local is rewritten to `text = "{text}!"` (`fixed:`).
 - `a == b` and `a != b` are `a.equals(b)`: `b` casts to what `equals` takes (the class itself without an `equals`),
   so comparing a `Price` with `"cost"` is a compile error naming `Price(from: String)` unless that cast exists; a text is
   no exception. With a `to_string()` and no such cast it is refused naming the fixes: `"cost" == price` or

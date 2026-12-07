@@ -865,8 +865,8 @@ a list slot. What you can observe: the time, and a text's room, which can be up 
 evaluating it is its address: no allocation and nothing let go, in a loop or handed to a function that keeps it (a
 list, a dictionary key, a fallback's report). This holds when the compiler proves that the program writes a text
 only while one local holds it (true of every program that writes text through the library), and it does not apply
-to a literal that starts a text the function then writes into (`var made = ""` followed by `made.append_code(code)`),
-which is made each time as before. Appending in place (`text = "{text}more"`) copies the literal at the first
+to a literal that starts a text the function then writes into through a private function of `String` (the library's
+own code, or a program reopening `String`), which is made each time as before: no public function writes into a text. Appending in place (`text = "{text}more"`) copies the literal at the first
 append. It is off in `--development`, `--repl` and `--hot-reload` builds. What you can observe: fewer allocations
 under `--debug-memory`, and two evaluations of one literal answer the same object. `--optimization-report` lists
 each literal still made, and why, under "Text literals made on each evaluation"
