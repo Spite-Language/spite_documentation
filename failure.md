@@ -1159,13 +1159,14 @@ goes deeper. An inlined function keeps its own frame. Work the compiler ran apar
 [native fault's](#what-a-native-fault-reports) is, and read against a table of the program's calls that sits in the
 executable beside its code, so nothing runs for it until a crash. A stop inside or under a resumable function (one that
 waits) lists the functions on the stack below it too: after its own frames comes the line whose wait stepped it, as in
-`tests/crash_under_a_resumable_function`, where `program.sleep(pause)` on line 14 ran `worker.work()`:
+`tests/crash_under_a_resumable_function`, where `program.sleep(pause)` on line 15 ran `worker.work()` again once the
+loop had let it through:
 
 ```
-spite: the program stopped at crash_under_a_resumable_function/worker.spite:13 in CrashUnderAResumableFunction.Worker.checked, site 7f9a30ce (seen=0, done=false, count=0)
-spite.frame	crash_under_a_resumable_function/worker.spite:13	CrashUnderAResumableFunction.Worker	checked
-spite.frame	crash_under_a_resumable_function/worker.spite:8	CrashUnderAResumableFunction.Worker	work
-spite.frame	crash_under_a_resumable_function/crash_under_a_resumable_function.spite:14	CrashUnderAResumableFunction	CrashUnderAResumableFunction
+spite: the program stopped at crash_under_a_resumable_function/worker.spite:16 in CrashUnderAResumableFunction.Worker.checked, site 7f9a30ce (seen=0, done=false, count=0, is_let_through=true)
+spite.frame	crash_under_a_resumable_function/worker.spite:16	CrashUnderAResumableFunction.Worker	checked
+spite.frame	crash_under_a_resumable_function/worker.spite:11	CrashUnderAResumableFunction.Worker	work
+spite.frame	crash_under_a_resumable_function/crash_under_a_resumable_function.spite:15	CrashUnderAResumableFunction	CrashUnderAResumableFunction
 ```
 
 The id of a `spite.fallback` line is derived from the site's content, so it stays the same when unrelated lines move.
