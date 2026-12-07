@@ -38,7 +38,10 @@ spite --player-count=2                  a field the program's spite/build.spite 
 `spite --hot-reload --repl-port=4000` and keep it running (it stays up after its constructor returns, until
 a line calls `Program().exit(0)`). Save a file, then send a line of Spite: `spite --connect=4000 --command="..."`
 first swaps in every save the watcher has seen, then runs the line in the program and answers one JSON line, the
-value and its class or the compiler's error; objects keep their state. A line is ordinary code: an expression
+value and its class or the compiler's error; objects keep their state. A line sent while the constructor still runs
+waits at each check point until every attribute of the program it reads (through the program's functions it calls)
+is set, one that may be `null` and starts `null` counting as set once it holds a value; if the constructor returns
+first, it answers `'snapshot' is not set yet at this point` instead of running. A line is ordinary code: an expression
 answers its value, a statement runs, `program` is the entry instance and its members are named bare, and a `var`
 or `func` stays for later lines. Ask instead of printing (`World().player.health`, `goblin.roar()`,
 `Monster.attributes`); there are no commands and no breakpoints. A line meets every rule the program's own code
@@ -1287,8 +1290,11 @@ stays in the package with no error, since another program loading it may need it
   `while` among the children, a live block matched by `key` or position; there is no `map(function)`. In a
   `--hot-reload` or `--repl` build every attribute, brace and block a constructor's tags hold is live, and a reload
   runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
-  removed or wrapped assembles the running components again, each tag taking back the object it made. Never write a
-  `jsx_` or `_live_` name.
+  removed or wrapped assembles the running components again, each tag taking back the object it made, and a reload
+  that runs a wrapper's brace again (the writer's save, the wrapper's save or its assembly) has each passed tag take
+  back the object it made in that set, so passed children keep their state too; every followed public attribute has
+  its setter there, read or not, so a body that stops reading one still reloads as a body. Never write a `jsx_`, `_live_` or
+  `_passed_` name.
 
 ## Built in classes
 
