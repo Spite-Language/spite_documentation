@@ -705,8 +705,10 @@ func working_directory(): String? {
 
 The standard library's own functions that call C start with `_`, so they add nothing to what a program can call.
 
-`common`'s `Program` keeps what every system calls the same way (`exit` through the C runtime), and the executable is
-always Windows x64. The compiler reads exactly one of these folders, the one for the
+`common` names no system's library: what each system calls its own way (`Program.exit`, the console's write) is in
+`windows` and `linux`. A Linux build is a static executable and opens no foreign library: only the C library's
+functions that are one system call each, which the `linux` folder declares from `libc.so.6`, are compiled, as that
+system call ([compiler.md](compiler.md#linux-builds)). The compiler reads exactly one of these folders, the one for the
 system a program is compiled for, and it loads `common` itself ([programs.md](programs.md#the-standard-library-needs-no-load)), so their functions replace
 or add members by the ordinary reopening rule ([packages.md](packages.md#monkey-patching-mods)).
 `--final-classes` prints each class as it came out, its system's functions included.

@@ -9,8 +9,9 @@ not parse as a number answers `null`.
 
 `common` holds what every operating system shares; `windows`, `linux` and `mac`
 reopen the classes each system does differently, and a program loads the one it is compiled for
-([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). The executable is
-always Windows x64; where a section below names what Linux or macOS use (`inotify`, `clock_gettime`, `getrandom`),
+([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). A Linux build runs
+the console, the command line, the environment, `exit`, `sleep` and the clock, and refuses the rest while compiling
+([compiler.md](compiler.md#linux-builds)); where a section below names what Linux or macOS use (`inotify`, `getrandom`),
 that is the design for those systems.
 
 **Use the library's class instead of making your own.** A class of your own named like one of the library's, a
