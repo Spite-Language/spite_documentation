@@ -23,6 +23,7 @@ spite --build                       build it without running it
 spite --executable-path=out/game.exe    build it there
 spite --serve=true                  set a field the program's spite/build.spite declares
 spite --final-classes=.spite/final  also write the merged classes as Spite into .spite/final
+spite --final-classes=.spite/final --desugar    the same, with every operator written as the call it makes
 spite --high-ir                     also write the high representation, .spite/build/<name>.high_ir.txt
 spite --low-ir                      the same for the low representation, .spite/build/<name>.low_ir.txt
 ```
@@ -412,7 +413,8 @@ tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append(twin
 function for its children), a live block as the `_live_*` attributes and functions that keep it current, an
 attribute a live block watches with the setter the compiler adds (`set_shown`, which writes the storage and runs
 `_live_0()`), and a reopening merged into its class, each member under the link to the file that supplied it, so a
-monkey patch shows which file replaced what. There is no second option for it: `--final-classes` is the desugared view.
+monkey patch shows which file replaced what. `--desugar` goes one step further, to the calls every operator makes
+([below](#see-the-classes-desugared)).
 The members generated for tags and live blocks are printed as code that compiles: `Node<Spite.Tree.Placed>` written
 in a file makes the compiler write that tree type again, and a parameter a generated function never reads is printed
 with its `_` (`_given_to`), and the setter of an attribute written without a type (`var shown = false`) takes the type
@@ -450,6 +452,59 @@ so the folder is always named. It combines with every build; with `--check` it i
 ```bash
 spite --final-classes=.spite/final --check
 ```
+
+### See the classes desugared
+
+`--desugar`, given beside `--final-classes`, writes the same files in the same folders, with nothing left written
+as sugar: what [Every operator is a function](functions_and_operators.md#every-operator-is-a-function) says each
+operator calls is written as that call, and every accessor the compiler writes for an attribute is printed as a
+function of its class.
+
+- `a + b`, `a - b`, `a * b`, `a / b` and `a % b` are `a.sum(b)`, `a.subtract(b)`, `a.multiply(b)`, `a.divide(b)` and
+  `a.remainder(b)`, numbers included, so `count + 1` is `count.sum(1)`;
+- `a == b` is `a.equals(b)` and `a != b` is `not a.equals(b)`; `a < b` and `a > b` are `a.less_than(b)` and
+  `a.greater_than(b)`, and `a <= b` and `a >= b` are `not a.greater_than(b)` and `not a.less_than(b)`;
+- `-a` is `a.negate()` (a written number such as `-1` stays a number);
+- `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`;
+- an attribute whose class writes no setter or getter for it, and no `set_attribute` or `get_attribute` template,
+  gets the two the compiler writes, `func set_age(value: Integer)` and `func get_age(): Integer`, after the class's own
+  functions and linked to the file of the attribute
+  ([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)).
+
+What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
+(`shape.class == Circle`), and the storage `attributes["age"].value`, which the accessors themselves read and write.
+Tags and live blocks are printed as the code they build either way ([above](#inspect-merged-classes)).
+
+```gdscript
+func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
+    var first = sizes[0]
+    crash first
+    if first >= step {
+        sizes[0] = first - step
+    }
+    return -first * step
+}
+```
+
+is printed
+
+```gdscript
+func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
+    var first = sizes.get_at(0)
+    crash first
+    if not first.less_than(step) {
+        sizes.set_at(0, first.subtract(step))
+    }
+    return first.negate().multiply(step)
+}
+```
+
+The desugared folder is for reading, not for building: compiled again, a call by an operator's name is rewritten back
+to the operator where it can be, and refused where it cannot
+([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)).
+`--desugar` is the compiler's own flag, read from the command line or the `DESUGAR` variable, not a `Build` field,
+and without `--final-classes` it is an error: `'--desugar' says how '--final-classes' writes the classes, and no
+'--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar`.
 
 ## Read what was not optimised
 
