@@ -150,6 +150,24 @@ spite> Monster.attributes.count()
 `Monster.attributes` and `Monster.functions` describe a class, and `Program().live_allocations()` and
 `live_bytes()` answer what the heap holds ([memory.md](memory.md)).
 
+### A line waits for what it reads
+
+A line can arrive while the constructor is still building the program. It runs at a check point only when every
+attribute of the program it reads is set there: an attribute declared with a value other than `null` is set from
+the start; one that may be `null` and is declared with `null` or without a value is set once it holds a value. The
+compiler finds what a line reads, through the program's own functions it calls, and a line reading none of those
+runs at once. A line that reads one still unset waits for the next check point, and lines sent after it wait
+behind it. If the constructor has returned and it is still unset, the line answers, as an error, instead of
+running:
+
+```text
+'snapshot' is not set yet at this point
+```
+
+So `shot_path("first", 2)` sent while the constructor is still loading runs once `snapshot` is made, and never
+against a half-built program. A line that only reads attributes declared with a value, or nothing of the program
+(`1 + 1`), runs where it arrives.
+
 ### Input and ending
 
 While the REPL is open, everything you type is the REPL's. A `Console.read_line()` in the program answers `null`,
@@ -455,7 +473,9 @@ worked out while compiling, so the check folds away with the branch it guards.
   was rebuilt`. The next manifest is written as `game.reload_pending`, and takes the place of `game.reload_host`
   once the code is swapped in, so the manifest always describes the code the program runs.
 - **A changed body is translated alone.** A `--hot-reload` or REPL run that starts the program also starts a
-  compile server in the background, which builds the program once and keeps what it built. A reload asks it first:
+  compile server in the background, which builds the program once and keeps what it built. The running program asks
+  it itself, over the server's port on `127.0.0.1`, with no compiler started per save, so a save or a line keeps
+  reloading after the window the program was started from is closed. A reload asks it first:
   when the saved files changed function bodies, defaults or added private attributes (the same signatures, enums
   and other attributes), the server parses only the changed files, builds just their functions again and answers in
   seconds, with the same lines a reload prints, and a line that only calls a function of the entry with literals
