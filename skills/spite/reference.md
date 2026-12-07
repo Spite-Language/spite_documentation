@@ -341,6 +341,11 @@ stays in the package with no error, since another program loading it may need it
   `Rune(233)` makes one (halting outside Unicode or on a surrogate), `rune.to_string()` its text, which is how it
   prints and sits in `"{rune}"`; `==` compares runes, and a text compared with a rune casts through `Rune(from: String)` (one character;
   other text halts), so a one-character test is `letter == "/"` (also when `letter` is a `Rune?`).
+- A `String` is immutable (D4090): no function writes into a text, every member answers a new one. A text is an
+  object, so `second = first` names the same one, and `second = "{second}A"` gives `second` a new text, `first`
+  unchanged. Build text by assigning the name again: `text = "{text}{piece}"`, `text = text + piece`, one character
+  `text = "{text}{Rune(code)}"`; a join starting with the name it is stored into appends in place while nothing else
+  holds the text. Bytes become text with `buffer.read_as_string()` (`null` unless UTF-8).
 - No cast syntax: the right side is cast toward the left. `"age {3}"` is `"age 3"`; `var total: Integer = "12"` reads
   it while compiling. A value meeting another class is cast through that class's conversion, `func Color(from: String): Color?`
   declared in `Color`, wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
@@ -1598,6 +1603,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `Parallel(...)`, `task.wait()`, `await task` | `'Parallel' is not part of Spite: the compiler decides what runs at once, so call the function itself` | call the function itself |
 | `new Date()`, `DateTime.Now`, `datetime.now()` | | `clock.now()`, an `Instant`; shown through a zone from `TimeZones()`, never stored as a local reading |
 | `timestamp + 86400000` for tomorrow | *silent*: wrong across a daylight-saving change | `instant.to_date_time_in(zone) + Period(1, 'days')`, then `tomorrow.to_instant_in(zone, 'compatible')` |
+| `text.append_code(code)` | `'append_code' is private to 'String', as '_append_code': a name starting with '_' is used only inside its own class, and a text never changes once made: build a new one, as 'text = "{text}{Rune(code)}"'` | `text = "{text}{Rune(code)}"` (never rewritten, even with the number written out: the old call wrote through every name holding the text) |
 | `text[0].unicode` | `'text[0]' may be missing, since every '[ ]' answers a 'T?'` | `crash text[0]` first (`text[0].to_string()` needs none: `null` answers it too): `text[index]` is the `Rune` of the character at that byte, `null` out of range or inside one |
 | `// comment`, `/* comment */` | `Spite has no '//': a comment is one line starting with '#' and holding a link to a heading` (`'/* */'` the same) | nothing, or `# docs/page.md#section` on its own line outside a function |
 | `;` at the end of a line | fixed for you (removed, with a `fixed:` line) | nothing |
