@@ -1209,7 +1209,8 @@ stays in the package with no error, since another program loading it may need it
   declaring it, and a program's own `Node` is not it). In a class that declares it every tag is placed through `node`, and the
   tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
   (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
-  takes the last run's out with `child.node.remove()`. Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
+  takes the last run's out with `child.node.remove()`; a tag it takes back loses the children the last run placed
+  under it (not those its constructor placed) before its new ones are placed. Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
   `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
   answer the tree's type; `closest(Kind)` (from the parent up), `find_first(Kind)` answer `Kind?`, and
   `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree order, for a class or a `type` written at

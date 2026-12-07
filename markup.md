@@ -340,7 +340,10 @@ made, and a run takes one back before it makes a new one:
 A kept object taken back keeps its own state and its own live pieces, and gets every attribute the tag writes
 again; one no run takes back is dropped with the block's other leftovers. The children a tag in the block writes
 are handed to it again on each run, as one list through its `children` setter, like any other attribute: a setter
-that places them keeps the object's own tree, and a plain `children` attribute takes the new list.
+that places them keeps the object's own tree, and a plain `children` attribute takes the new list. In a tree
+([below](#a-tree-the-language-keeps)) a tag's children are placed under it one by one, so a taken-back object first
+loses the children the last run placed under it, each one still under it taken out with `child.node.remove()`, and
+this run's children are placed after the ones its own constructor placed, which stay.
 `key` is an ordinary attribute, so a class with tags in a live block that are keyed declares it.
 When two kept objects have the same `key`, the one the last run made first is taken first.
 
@@ -527,7 +530,8 @@ ordinary error, `... has no attribute or function 'node'`, at the tag's line):
   a tag inside another tag under that tag's object, `holder.node.append(child)`, once the child is whole; nothing is
   passed through `children`;
 - a live block's tags are put in with `holder.node.insert(child, at)`, and each run takes the last run's tags out with
-  `child.node.remove()`.
+  `child.node.remove()`; a tag the run takes back loses the children the last run placed under it the same way
+  before its own are placed again, and keeps the ones its constructor placed.
 
 `Node` is a class of the standard library written in plain Spite, and these are ordinary calls: the same tree
 can be built by hand, for a test or a layout box, with `append`, `insert` and `remove`. Every lookup answers the objects
