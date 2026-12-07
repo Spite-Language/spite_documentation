@@ -113,8 +113,8 @@ nothing else holds the text, and copy it once, with room to grow, when something
 names never changes under the other one. That is how text is built: a piece, a value in a hole, or one character from
 its Unicode number as a [`Rune`](#rune), `text = "{text}{Rune(code)}"`; bytes read from a file or a socket become
 text through `Buffer.read_as_string()`. `append_code`, which once wrote a byte into a text in place, is private to
-`String` (D4090): calling it is refused, and `text.append_code(33)` on a line of its own, on a local, is rewritten to
-`text = "{text}!"`.
+`String` (D4090): calling it is refused with how to build text instead, and it is never rewritten, since the old
+call wrote through every name holding the text and a rewrite would change what the program answers (D4114).
 
 ```gdscript title=text_built_anew/text_built_anew.spite entry
 var console = Console()

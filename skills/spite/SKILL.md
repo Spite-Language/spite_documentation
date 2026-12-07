@@ -389,8 +389,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   one: `text = "{text}{piece}"`, `text = text + piece`, one character from its number `text = "{text}{Rune(code)}"`
   (appended in place when nothing else holds the text, so a loop of these is linear). `second = first` names the same
   text; `second = "{second}A"` leaves `first` as it was. Bytes become text with `buffer.read_as_string()`.
-  `append_code` is private (`'append_code' is private to 'String', as '_append_code'`); `text.append_code(33)` on a
-  local is rewritten to `text = "{text}!"` (`fixed:`).
+  `append_code` is private (`'append_code' is private to 'String', as '_append_code'`), refused and never rewritten
+  (a rewrite would change what another name holding the text sees).
 - `a == b` and `a != b` are `a.equals(b)`: `b` casts to what `equals` takes (the class itself without an `equals`),
   so comparing a `Price` with `"cost"` is a compile error naming `Price(from: String)` unless that cast exists; a text is
   no exception. With a `to_string()` and no such cast it is refused naming the fixes: `"cost" == price` or
