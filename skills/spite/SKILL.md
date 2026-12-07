@@ -34,14 +34,19 @@ each change:
    running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
    port, starting no compiler per save), and so does a typed line
-   that keeps no `var`; any other save or line compiles the whole program first. The server proves the new code right after the swap: a refusal is printed on the
-   program's console (`spite: the checks after the swap refuse the code now running`) and stays until a save fixes
-   it. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
+   that keeps no `var`; the server compiles any other save or line in full first (the program never starts a
+   compiler: before the server listens a save waits and a line waits for it). The server proves the new code right
+   after the swap: a refusal is printed on the program's console (`spite: the checks after the swap refuse the code
+   now running`) and stays until a save fixes it. A save whose new code crashes right after the swap is reported and
+   taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
+   before`): fix it and save again, no restart. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
+   A line that crashes answers `{"ok":false,"error":"the line crashed, and the program goes on:\n<report>"}` and the
+   program keeps running: read the report and send the next line.
    Every answer is one line of JSON, `{"ok":true,"value":"Goblin roars!","type":"String"}`, or `{"ok":false,"error":...}`
    with the compiler's error when the line, or the saved code, does not compile.
    - A line is ordinary code run in the program: an expression answers its value, a statement runs. `program` is
