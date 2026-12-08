@@ -84,7 +84,9 @@ gzip ([below](#bytes-base64-compression-hashes-and-passwords)).
 
 ## `String`
 
-Immutable. How a text is held is the compiler's, and no program can tell: a short text a function makes and keeps
+Immutable: no function writes into a text, and every member answers a new one. A `String` is an object, so
+`second = first` names the same text, and building onto `second` (`second = "{second}A"`) gives `second` a new text
+and leaves `first` as it was. How a text is held is the compiler's, and no program can tell: a short text a function makes and keeps
 to itself lives in the function's frame and allocates nothing, and any other text is one reference-counted block
 holding the `String`, its `Buffer` and room for 47 bytes, so short text is one allocation and longer text moves its
 bytes out once they outgrow the room ([optimizations.md](optimizations.md#short-text-lives-inside-the-string)).
@@ -109,7 +111,27 @@ writing those names yourself is an error that points back at the operator (`word
 what '==' calls: write 'word == "tea"'"). Text built in a loop is linear: `text = text + piece`,
 `text = "{text}{piece}"` and any longer join that starts with the variable it is stored back into append in place when
 nothing else holds the text, and copy it once, with room to grow, when something does, so a `String` shared by two
-names never changes under the other one.
+names never changes under the other one. That is how text is built: a piece, a value in a hole, or one character from
+its Unicode number as a [`Rune`](#rune), `text = "{text}{Rune(code)}"`; bytes read from a file or a socket become
+text through `Buffer.read_as_string()`. `append_code`, which once wrote a byte into a text in place, is private to
+`String` (D4090): calling it is refused with how to build text instead, and it is never rewritten, since the old
+call wrote through every name holding the text and a rewrite would change what the program answers (D4114).
+
+```gdscript title=text_built_anew/text_built_anew.spite entry
+var console = Console()
+var _letter_a = 97
+
+func TextBuiltAnew() {
+    var first = "abc"
+    var second = first
+    second = "{second}{Rune(_letter_a)}"
+    var third = second + "!"
+    console.print(first, second, third)
+}
+```
+```output
+abc abca abca!
+```
 
 ```gdscript title=string_members/string_members.spite entry
 var console = Console()

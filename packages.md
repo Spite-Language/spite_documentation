@@ -274,6 +274,37 @@ class too: in the program `game/`, `load "fixes/game"` makes `fixes/game/world.s
 loaded `bundle/potion.spite` in the program `potion/` is `Bundle.Potion`, which would hide the entry class `Potion`
 inside `bundle/`, so that is an error ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)).
 
+A repository that keeps its classes in a folder named like itself, `slop/slop/` loaded with `load "../slop"`
+([below](#a-repositorys-folder-named-like-it)), is reopened by mirroring that folder: `Slop.Texture` is
+`slop/slop/texture.spite`, so a loaded `patches/` reopens it with `patches/slop/slop/texture.spite`. A file one folder
+off, `patches/slop/texture.spite`, would be a second class named `Slop.Texture` beside the repository's, so it is an
+error naming the file to write instead: `this file makes a second class 'Slop.Texture' beside the one in
+../slop/slop/texture.spite, since 'Slop' keeps its classes in its folder 'slop': to reopen Slop.Texture, write it at
+patches/slop/slop/texture.spite`.
+
+```gdscript title=patched_repository/.packages/kit/kit/texture.spite
+var width = 2
+```
+```gdscript title=patched_repository/patches/kit/kit/texture.spite
+func doubled(): Integer {
+    return width * 2
+}
+```
+```gdscript title=patched_repository/patched_repository.spite entry
+var console = Console()
+
+func PatchedRepository() {
+    load ".packages/kit"
+    load "patches"
+    var texture = Kit.Texture()
+    var doubled = texture.doubled()
+    console.print(doubled)
+}
+```
+```output
+4
+```
+
 The standard library is loaded before the program, so the `spite/` folder beside it reopens any class of it the same
 way: `spite/environment.spite` adds settings to `Environment` ([programs.md](programs.md#run-time-settings-environment)),
 `spite/list.spite` adds a member template to `List` ([collections.md](collections.md#write-your-own-member-template)),
