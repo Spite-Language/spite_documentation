@@ -34,14 +34,19 @@ each change:
    running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
    port, starting no compiler per save), and so does a typed line
-   that keeps no `var`; any other save or line compiles the whole program first. The server proves the new code right after the swap: a refusal is printed on the
-   program's console (`spite: the checks after the swap refuse the code now running`) and stays until a save fixes
-   it. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
+   that keeps no `var`; the server compiles any other save or line in full first (the program never starts a
+   compiler: before the server listens a save waits and a line waits for it). The server proves the new code right
+   after the swap: a refusal is printed on the program's console (`spite: the checks after the swap refuse the code
+   now running`) and stays until a save fixes it. A save whose new code crashes right after the swap is reported and
+   taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
+   before`): fix it and save again, no restart. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
+   A line that crashes answers `{"ok":false,"error":"the line crashed, and the program goes on:\n<report>"}` and the
+   program keeps running: read the report and send the next line.
    Every answer is one line of JSON, `{"ok":true,"value":"Goblin roars!","type":"String"}`, or `{"ok":false,"error":...}`
    with the compiler's error when the line, or the saved code, does not compile.
    - A line is ordinary code run in the program: an expression answers its value, a statement runs. `program` is
@@ -75,7 +80,7 @@ Leave the loop only when you need to:
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
-- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`
+- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`; add `--desugar` to see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor
   prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
   adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
   for reading. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
@@ -251,7 +256,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
   and a `then` never undoes its `else`. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.
-  A call through a function value reaches only the functions that can flow into it, and a function value handed to a
+  A call through a function value reaches only the functions that can flow into it, a function value handed to a
+  function that never calls it (an `==` of two function values) counts as nothing, and one handed to a
   function that only calls it counts as called where it is handed: `apply(this.listener)` undoes a proof the listener
   may change, so a read of it past that line is refused until you prove it again.
 - Narrow a path itself, never a local copied from it: `var cu = bunda.cu` then `fallback cu` is rewritten to
@@ -388,6 +394,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - One character of a text is a `Rune`, not a `String`: `text[index]` answers a `Rune?` (byte index; `null` inside a
   character), `rune.unicode` is its number, `Rune(233)` makes one, and `rune.to_string()` is its text. `letter == "/"`
   compares runes: `==` becomes `equals`, and `"/"` casts through `Rune(from: String)` (one character; other text halts).
+- A `String` is immutable: no function writes into it, each answers a new text. Build text by assigning the name a new
+  one: `text = "{text}{piece}"`, `text = text + piece`, one character from its number `text = "{text}{Rune(code)}"`
+  (appended in place when nothing else holds the text, so a loop of these is linear). `second = first` names the same
+  text; `second = "{second}A"` leaves `first` as it was. Bytes become text with `buffer.read_as_string()`.
+  `append_code` is private (`'append_code' is private to 'String', as '_append_code'`), refused and never rewritten
+  (a rewrite would change what another name holding the text sees).
 - `a == b` and `a != b` are `a.equals(b)`: `b` casts to what `equals` takes (the class itself without an `equals`),
   so comparing a `Price` with `"cost"` is a compile error naming `Price(from: String)` unless that cast exists; a text is
   no exception. With a `to_string()` and no such cast it is refused naming the fixes: `"cost" == price` or
