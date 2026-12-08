@@ -184,7 +184,7 @@ spite> names.count()
 
 Over `--repl-port` the answer is `{"ok":false,"error":"the line crashed, and the program goes on:\n..."}` with the
 report (its first line and its `spite.frame` lines). A native fault's report is printed but not repeated in the
-answer.
+answer. A line that overflows the stack is rescued every time it is typed, not only the first.
 
 ### Input and ending
 
