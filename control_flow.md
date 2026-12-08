@@ -67,7 +67,9 @@ function named for what it decides, or, when both test which member of a union o
 is, use one `switch`. The body of an `else if` counts as a branch too, so an `if`/`else` inside it is refused the
 same way. A flat
 `else if` chain is fine, and so is an `if` with no `else` inside a branch, or an `if`/`else` inside a `while` or a
-`switch` inside the branch, since the loop or the switch is the unit.
+`switch` inside the branch, since the loop or the switch is the unit. Markup is the one exception: an inner
+`if`/`else` whose branches place tags is allowed, since there each branch is a piece of the tree as written
+([markup.md](markup.md#a-choice-inside-a-choice)); one that only chooses a value is still the error.
 
 ```gdscript title=nested_decision_error/nested_decision_error.spite entry error
 var console = Console()
