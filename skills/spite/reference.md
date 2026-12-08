@@ -31,6 +31,7 @@ spite --check --optimization-report=report.md   list what was not optimised (hea
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it)
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
 spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (desugared: tags as calls, live blocks as `_live_*` members, added setters; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
+spite --final-classes=.spite/final --desugar --check   the same, for reading: operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negate()`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error
 spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
 ```
 
@@ -51,7 +52,14 @@ file, so it reaches a singleton by its name. A reload that
 adds, removes, renames or retypes an attribute moves the live objects in place (refused only when a class outgrows
 the room its objects have), and one that changes a constructor's tags assembles its running components again, each
 tag taking back its object; a reload that changes an enum's values other than by adding new ones last (a value's
-number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute is translated alone by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save compiles the whole program. The server ends with the program, however it ends. A run with nothing changed starts the last build at once. A `--hot-reload` build accepts every
+number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute is translated alone by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save is compiled in full by the server, which then builds again (the program never starts a compiler;
+before the server listens a save waits, `spite: the compile server is not listening yet, so the save reloads once it
+listens`, and a line waits for it). The server ends with the program, however it ends, and keeps working after the
+shell that started the run is closed. A line that crashes stops only that line: its answer is `the line crashed, and
+the program goes on:` and the report, and the program goes on from the check point where the line ran. A save whose
+new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
+back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
+again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves; a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then. A `--debug-memory` run still balances
@@ -341,6 +349,11 @@ stays in the package with no error, since another program loading it may need it
   `Rune(233)` makes one (halting outside Unicode or on a surrogate), `rune.to_string()` its text, which is how it
   prints and sits in `"{rune}"`; `==` compares runes, and a text compared with a rune casts through `Rune(from: String)` (one character;
   other text halts), so a one-character test is `letter == "/"` (also when `letter` is a `Rune?`).
+- A `String` is immutable (D4090): no function writes into a text, every member answers a new one. A text is an
+  object, so `second = first` names the same one, and `second = "{second}A"` gives `second` a new text, `first`
+  unchanged. Build text by assigning the name again: `text = "{text}{piece}"`, `text = text + piece`, one character
+  `text = "{text}{Rune(code)}"`; a join starting with the name it is stored into appends in place while nothing else
+  holds the text. Bytes become text with `buffer.read_as_string()` (`null` unless UTF-8).
 - No cast syntax: the right side is cast toward the left. `"age {3}"` is `"age 3"`; `var total: Integer = "12"` reads
   it while compiling. A value meeting another class is cast through that class's conversion, `func Color(from: String): Color?`
   declared in `Color`, wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
@@ -742,7 +755,7 @@ stays in the package with no error, since another program loading it may need it
   it. A side after the call is proven after it: `if clear(rack) and rack.item { rack.item.number }` stands.
 - A call between a proof and a read undoes the proof when the called code (followed all the way down) may assign
   an attribute the proof reads or shrink a list it reads (`'items[0]' was proven before line 9, where 'trim(...)' may shrink what it reads, ...`; through other functions it names them, `'item_outer_height(...)', through 'Game.counted' and 'Game.trim', may shrink ...`, which is how a package's proof refused only beside some program points at that program's code); that holds however the call's answer is used, `fallback items.remove_first()` and `if trim() { }` included. Prove it again after such a call, or read what you need
-  before it. A call that cannot change it keeps the proof. Calling a function value reaches only the functions that can flow into what it calls (the local, parameter, attribute, list or generic class like an observer's subscribers it was stored in, over the whole program), so a subscriber that cannot write what was proven keeps the proof; where the value cannot be followed it reaches every function taken as a value with its signature (every function value when none is taken with it); a function subscribed only to a `List` or `Dictionary` the compiler can follow (through attributes, public or not, locals, parameters and answers, never stored as an item of another collection, read through a `type` or converted, as a live piece's list is) is reached only by the changes made on that list, wherever in the program, never by an `append` on another list of the same type elsewhere; a function value handed to a function that only calls it counts as called where it is handed, whatever holds it, so one read from an attribute and handed so (`apply(this.listener)`) undoes a proof the listener may change and a read past it is refused (`'this.thing' was proven before line 12, where 'apply(...)', which reaches 'Clearer.clear', may assign 'thing' again, ...`); a call into C reaches only the functions handed to a `ForeignCallback` and what they reach.
+  before it. A call that cannot change it keeps the proof. Calling a function value reaches only the functions that can flow into what it calls (the local, parameter, attribute, list or generic class like an observer's subscribers it was stored in, over the whole program), so a subscriber that cannot write what was proven keeps the proof; where the value cannot be followed it reaches every function taken as a value with its signature (every function value when none is taken with it); a function subscribed only to a `List` or `Dictionary` the compiler can follow (through attributes, public or not, locals, parameters and answers, never stored as an item of another collection, read through a `type` or converted, as a live piece's list is) is reached only by the changes made on that list, wherever in the program, never by an `append` on another list of the same type elsewhere; a function value handed to a function that never calls it (the `==` of two function values, an observer's `unsubscribe`) counts as nothing there; a function value handed to a function that only calls it counts as called where it is handed, whatever holds it, so one read from an attribute and handed so (`apply(this.listener)`) undoes a proof the listener may change and a read past it is refused (`'this.thing' was proven before line 12, where 'apply(...)', which reaches 'Clearer.clear', may assign 'thing' again, ...`); a call into C reaches only the functions handed to a `ForeignCallback` and what they reach.
   A call earlier in the same statement counts the same way (`var sum = clear_count(rack) + rack.item.number` is refused; read first, `rack.item.number + clear_count(rack)`, or hold it in a `var` before the call), and so does a getter that writes. A write or call in a `then` does not undo a proof for its `else`.
   A list proof also falls to a shrink through anything that may be the same list: a local (`var alias = items`, `alias.clear()`), a parameter, a call or write that gives the attribute a new list (`shelf.renew()`), and a count kept in a `var` before such a call (`var total = items.count()`, `trim()`, `while index < total` is refused). A list made in the function, or a `copy()`, counts only once it is stored or passed.
 - A `T?` number of any width is narrowed before arithmetic, a comparison, a store or a call: `total + pair` with a `Short?` `pair` is an error (`this value may be null (it is a Short?), but an Integer is needed: ...`), and so is `-pair`. A `Short?` widens into an `Integer?` keeping its null. Only `==` and `!=` need no narrowing.
@@ -1043,7 +1056,8 @@ stays in the package with no error, since another program loading it may need it
   owner) or a union of classes with no narrowing, a `T?` side needing none: two missing are the same, one missing never is); use it as little as possible, since it
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
-  an object: compare it with '=='`; two classes that are never one object are refused too, and
+  an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
+  beside a class without its members (`lamp.node.parent === holder.node`: a `Node` is never a `Spite.Tree.Placed`), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
@@ -1214,8 +1228,9 @@ stays in the package with no error, since another program loading it may need it
   declaring it, and a program's own `Node` is not it). In a class that declares it every tag is placed through `node`, and the
   tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
   (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
-  takes the last run's out with `child.node.remove()`; a tag it takes back loses the children the last run placed
-  under it (not those its constructor placed) before its new ones are placed. Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
+  takes the last run's out with `child.node.remove()`; when it starts, every object the last run made loses the children
+  that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
+  keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
   `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
   answer the tree's type; `closest(Kind)` (from the parent up), `find_first(Kind)` answer `Kind?`, and
   `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree order, for a class or a `type` written at
@@ -1598,6 +1613,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `Parallel(...)`, `task.wait()`, `await task` | `'Parallel' is not part of Spite: the compiler decides what runs at once, so call the function itself` | call the function itself |
 | `new Date()`, `DateTime.Now`, `datetime.now()` | | `clock.now()`, an `Instant`; shown through a zone from `TimeZones()`, never stored as a local reading |
 | `timestamp + 86400000` for tomorrow | *silent*: wrong across a daylight-saving change | `instant.to_date_time_in(zone) + Period(1, 'days')`, then `tomorrow.to_instant_in(zone, 'compatible')` |
+| `text.append_code(code)` | `'append_code' is private to 'String', as '_append_code': a name starting with '_' is used only inside its own class, and a text never changes once made: build a new one, as 'text = "{text}{Rune(code)}"'` | `text = "{text}{Rune(code)}"` (never rewritten, even with the number written out: the old call wrote through every name holding the text) |
 | `text[0].unicode` | `'text[0]' may be missing, since every '[ ]' answers a 'T?'` | `crash text[0]` first (`text[0].to_string()` needs none: `null` answers it too): `text[index]` is the `Rune` of the character at that byte, `null` out of range or inside one |
 | `// comment`, `/* comment */` | `Spite has no '//': a comment is one line starting with '#' and holding a link to a heading` (`'/* */'` the same) | nothing, or `# docs/page.md#section` on its own line outside a function |
 | `;` at the end of a line | fixed for you (removed, with a `fixed:` line) | nothing |
