@@ -1080,7 +1080,11 @@ Lamp { lit: false, room: "hall" }
 A name starting with `_` is private: it is read, written or called only inside its own class (a reopening of
 the class counts as inside), and using it from anywhere else is an error that names the getter when there is
 one: `'_hidden' is private to 'Secret': a name starting with '_' is used only inside its own class, and 'hidden'
-reads it from outside`. A private function with no getter gets the same error without that last clause. A
+reads it from outside`. A private function with no getter gets the same error without that last clause, and so does a call
+of its name without the `_` from outside, `secret.compute()` for a private `_compute` of the program's own class:
+`'compute' is private to 'Secret', as '_compute': ...`. A library class's private functions are no part of the
+language, so a call of such a name says the class has no such function, except
+[`String`'s `append_code`](standard_library.md#string), public until D4090. A
 private attribute's setter and getter are private too, `_set_open(value)` and `_get_open()`, and a bare `_open`
 inside the class goes through them ([functions_and_operators.md](functions_and_operators.md#settergetter-interception)). On a parameter, and only there, the prefix says
 instead that the body ignores it on purpose; a private attribute nothing reads is an error like any other, and
