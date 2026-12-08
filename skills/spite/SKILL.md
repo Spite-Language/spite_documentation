@@ -122,7 +122,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Name C's types with the C classes, each made from a Spite value by a cast and cast back: `CString` (`String`),
   `CWideString` (Windows UTF-16 `String`), `CBool` (`Boolean`, 4 bytes), `CInt` (`Integer`), `CLong` (32 bits on
   Windows, 64 on Linux), `CSize` and `CPointer` (`Long`). A plain number, `String`, `Buffer`, list of numbers or
-  number-only `type` (by address) still crosses as it does. A C enum is a Spite enum with every value numbered
+  number-only `type` (by address; `DynamicLibrary.CValue<Point>` passes it by value, and an answer declared
+  `CValue<Point>` is a new `Point`) still crosses as it does. A C enum is a Spite enum with every value numbered
   (`'r8g8b8a8_unorm' = 37`); an answer it does not list halts at the call. No headers, no C constants: write the number.
 - Call it like a `Call`: `var call = DynamicLibrary.Call(library.functions["pack_block"])`, then
   `call.arguments["packer"] = packer` for every argument (cast to its declared class), then `return call.call()`. An

@@ -204,6 +204,7 @@ namespace has a class per C type a declaration names, each made from a Spite val
 | `DynamicLibrary.CLong` | `long`: 32 bits on Windows, 64 on Linux | `Integer` (Windows), `Long` (Linux) | `Long` |
 | `DynamicLibrary.CSize` | `size_t`, 64 bits | `Long` | `Long` |
 | `DynamicLibrary.CPointer` | any pointer or handle | `Long` | `Long` |
+| `DynamicLibrary.CValue<T>` | a struct passed or answered by value, `T` a number-only `type` | `T` | an answer is a new `T` ([below](#a-struct-by-value-or-by-address)) |
 
 Each system's folder of the standard library writes its own where the widths differ (`CLong`, and
 `CWideString` only on Windows). A plain Spite number, a `String`, a `Buffer`, a list of numbers or a number-only
@@ -238,6 +239,45 @@ func wide_length(text: String): Integer {
 ```output
 5
 ```
+
+### A struct by value or by address
+
+A `type` whose attributes are all numbers is a C struct, laid out in the order its attributes are declared. Declared
+as itself, `DynamicLibrary.Argument("rectangle", Rectangle)`, it crosses **by address**, as C's `Rectangle *rectangle`:
+C's writes come back into the value, and a `Rectangle?` passes `NULL` for `null`. Declared as
+`DynamicLibrary.CValue<Point>`, it crosses **by value**, as C's `Point point`, filled from a `Point` by its cast; a
+declaration answering `DynamicLibrary.CValue<Point>` answers a new `Point` holding what C answered. The compiler
+passes a struct by value as Windows x64 does: one of 1, 2, 4 or 8 bytes in a register, any other as the address of a
+copy C may change (nothing comes back), and an answer the same way, through a hidden first address when it is not
+one of those sizes.
+
+```gdscript
+type Point {
+    x: Integer
+    y: Integer
+}
+
+type Rectangle {
+    left: Integer
+    top: Integer
+    right: Integer
+    bottom: Integer
+}
+
+var user32 = DynamicLibrary()
+
+func Pointer() {
+    var opened = user32.load("user32.dll")
+    crash opened
+    user32.functions["point_in_rectangle"] = DynamicLibrary.FunctionDeclaration(
+        "PtInRect",
+        [DynamicLibrary.Argument("rectangle", Rectangle), DynamicLibrary.Argument("point", DynamicLibrary.CValue<Point>)],
+        DynamicLibrary.CBool,
+    )
+}
+```
+
+`PtInRect(const RECT *rectangle, POINT point)` takes the rectangle by address and the point by value.
 
 ## Rooms
 
@@ -349,7 +389,7 @@ the attribute or variable holding the library, so the compiler knows which decla
 | an enum value | its integer | none |
 | `List<T>` of numbers | its element array, by address; C's writes come back into the list | none |
 | `Buffer` | its bytes, by address; C's writes come back into the buffer | none |
-| a `type` whose attributes are all numbers | a C struct in declaration order, by address; C's writes come back; a `T?` passes `NULL` for `null` | none |
+| a `type` whose attributes are all numbers | a C struct in declaration order, by address; C's writes come back; a `T?` passes `NULL` for `null`; by value as a `CValue<T>` ([above](#a-struct-by-value-or-by-address)) | none |
 | a [C class](#c-classes) | the C type it names; a room is the address of its memory | the class's own value |
 | a function value, as an argument | a C function pointer for that call ([callbacks](#calling-back-into-spite)) | a thread-local store |
 | a class instance | never: its layout is the compiler's business | |
@@ -363,8 +403,8 @@ number-only `type`, whose own memory C writes and whose values come back; an add
 `Long` and handed back to C.
 
 A C constant is a Spite enum the program declares, each value given its C number, or a number the program writes;
-a C struct is a Spite `type` with the struct's fields, passed by address. A struct passed or answered by value has no
-form: wrap such a function in a small exported one on the library's side. A function
+a C struct is a Spite `type` with the struct's fields, passed by address, or by value as a
+[`DynamicLibrary.CValue<T>`](#a-struct-by-value-or-by-address). A function
 that wants a struct's size, as `SendInput` does, is given `PointPair.size`: the bytes of the struct the call passes, a
 `Long` the compiler knows while it compiles. Only a `type` whose attributes are all numbers is a C struct, so `.size`
 on any other `type` is a compile error, and so is passing a `type` with a `String`, a list, a dictionary or an object
@@ -850,7 +890,7 @@ Some things have no shape in the C ABI, so no binding can carry them as they are
   ([failure.md](failure.md#a-c-exception-through-a-spite-frame)).
 - **Generics and templates.** Only a concrete function has an address: export one instantiation per type.
 - **A C union past its first member**, variadic functions (`printf`) and macros that look like functions. Wrap them
-  in a small exported function on the library's side, and so is a struct passed or answered by value.
+  in a small exported function on the library's side.
 - **Classes, traits, interfaces and closures as themselves.** They cross as a handle and functions, as above, and a
   function the library calls back is a [`ForeignCallback`](#calling-back-into-spite).
 - **Another runtime's memory.** Spite never frees what the library allocated: memory the library hands out goes
