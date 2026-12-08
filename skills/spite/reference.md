@@ -238,7 +238,12 @@ func is_alive(): Boolean {
   of an enum a value is. A
   flat `else if` chain (any length within the file's 1200 statements, like a `switch`), and an `if` with no `else`, are fine
   (an `else` holding only such an `if` is formatted into the chain: `} else { if other { } }` becomes `} else if other { }`). The error: `this 'if'/'else' is inside a branch of
-  another 'if'/'else': move it into a function named for what it decides`.
+  another 'if'/'else': move it into a function named for what it decides`. Markup is the exception: an inner
+  `if`/`else` whose branches place tags (a tag standing, given to a `var` or returned anywhere inside a branch) is
+  allowed, in a constructor's assembly, among a tag's or a wrapper's children and in a function returning tags
+  (`if themed { if disabled { <Label text="greyed" /> } else { <Label text="lit" /> } } else { <Label text="plain" /> }`);
+  one that only chooses a value is still the error. Each tag is its own object: a live run that stays in a branch
+  takes back its tags' objects, one that leaves it drops them, and coming back makes new ones.
 - An `if` whose body is only another `if`, neither with an `else`, is an error: write one condition,
   `if modified and size { ... }`.
 
