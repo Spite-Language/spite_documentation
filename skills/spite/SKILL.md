@@ -200,7 +200,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
-  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`.
+  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. Reflection sees the
+  ones the compiler writes: `has_function("set_age")` is true and `.functions` lists `get_age` and `set_age`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
@@ -353,8 +354,13 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (written like `load`, a folder or one file) and `var assets = Volume("assets")` beside the attributes, named by the
   last folder as spelled on disk; `assets.file("levels/first.txt")` is a read-only `File` whose path is
   `assets://levels/first.txt`. A `preload` no `Volume` reads, or a `Volume` nothing preloads, is an error.
+- Write the literal, not its type: `var grow = 0.0`, `var count = 0`, `var scale = 1.0` (a `Float`/`Integer` written
+  beside a literal that already says it is removed with a `fixed:` line, `var scale: Float = 1` becoming
+  `var scale = 1.0`; `Long`, `Double`, `T?` and `type`s stay), and leave out the `<...>` the arguments decide:
+  `Vector3(1.2, 1.3, 1.8)`, not `Vector3<Float>(...)` (rewritten the same way); `List<Integer>()` keeps its own.
 - An attribute's type may be left out when the compiler reads it from the default's signatures, as a local's: a literal,
-  a list or dictionary literal, a constructor, a class's function (`var full = Thing.Full()` is what `Full` answers),
+  a list or dictionary literal (a literal is the library's type whatever the class is named), a constructor (a generic
+  one's `<...>` read from its arguments, `var still = Vector3(0.0, 0.0, 0.0)`), a class's function (`var full = Thing.Full()` is what `Full` answers),
   another attribute, a member read (`class.source_files`), a `[ ]` read or a chain of calls whose functions declare their
   answers (`var texture = _source.with_layer("a").texture()`). A default that reads its own type through other
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or

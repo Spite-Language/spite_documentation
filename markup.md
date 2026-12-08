@@ -491,8 +491,10 @@ A body of text and no tag, `<Text>Face</Text>`, is one `String` child: the text 
 `{holes}` in it, and the tag's children are that one text, `text_4.children = ["Face"]`. Its spaces and line breaks
 are each one space and it is trimmed at both ends, so `<Label>{count} items</Label>` assigns `["{count} items"]`, and
 each hole follows the rules of any hole: it shows through its `to_string`, and a value with none is refused at its
-line. A body of `{expressions}` alone, with no text beside them, keeps the rule above: each is one child. The
-tag's `children` must take a `String`; one that does not is refused at the tag:
+line. A body of `{expressions}` alone, with no text beside them, is one `String` child too when every hole is
+text, a number or a `Boolean` (`<Ui.Text>{name}</Ui.Text>`, `<Ui.Text>{first}{last}</Ui.Text>`), live and under hot
+reload alike; a hole holding a piece of the tree, or a value the compiler cannot tell is text there, keeps the rule
+above: each is one child. The tag's `children` must take a `String`; one that does not is refused at the tag:
 
 ```diagnostic
 '<View>' holds only text, which is one String child, and its 'children' holds 'Component', which a String does not fit: give 'View' children that take a String, or put the text in an attribute, as in 'content="..."'
@@ -945,6 +947,11 @@ class has the class asked for above it, at every step up to the top, `node.close
 its own `node`, or on the `node` of another object of that class) is a `Kind` proven present: it is read as a `Kind`,
 with no check, and a `crash`, `fallback` or `if` on it is the usual "already proven" error. Above, `Gun` is only ever
 placed inside a `Camera`, so `camera.zoom` needs no check.
+
+The steps follow the tags as written, not every tag of a class. From the tag that places the class, the next step
+is the tag that places the object holding that tag when both sit in the same function, and only then the tags that
+place the class holding the tag: `<Transform><Body /></Transform>` in `Arena` goes up through that `Transform` to
+the tags placing `Arena`, so a `Transform` that `Lamp` places outside any `World` says nothing about `Body`.
 
 A tag that places the class where the class asked for can never be above it is a compile error at that tag: the
 object holding the tag is placed by no tag, or made by code, so it is a root with nothing above it:

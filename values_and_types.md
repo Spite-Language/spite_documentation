@@ -582,6 +582,19 @@ each holds, and two of different classes are not equal ([Every class has equals]
 `===` and `!==` ask whether two values hold the very same object, on a value read as any `type` and on a union
 whose members are all classes, with nothing to narrow first ([The same instance](functions_and_operators.md#the-same-instance)).
 
+### A literal says its own type
+
+`0.0` is a `Float` and `0` an `Integer`, so a type written beside such a literal says it twice, and the compiler
+removes it with a `fixed:` line, wherever the `var` is (an attribute or a local): `var grow: Float = 0.0` becomes
+`var grow = 0.0`, `var count: Integer = 0` becomes `var count = 0`, and a `Float` written over a whole number writes
+the decimal literal instead, `var scale: Float = 1` becoming `var scale = 1.0`. A written type that says more stays:
+`var size: Long = 0`, `var ratio: Double = 1.0`, `var maybe: Float? = 0.0`, a `type` or a union.
+
+The same holds for the `<...>` of a construction whose literal arguments already decide every codegen value:
+`Vector3<Float>(1.2, 1.3, 1.8)` becomes `Vector3(1.2, 1.3, 1.8)`, an argument, a `return` or a default alike, while
+`List<Integer>()` and `Dictionary<String, Long>()` keep theirs, since nothing in their arguments says them
+([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)).
+
 ## `String`
 
 Immutable, length-prefixed (not a bare `char*`), reference counted. A value is placed inside written text rather
@@ -1355,7 +1368,11 @@ wanted, a class's attribute or function checked against a member's type, a gener
 fits when it has each member the `type` writes, in its form and typed as the `type` says. An attribute member needs
 an attribute; a function member needs a function with as many parameters, each of exactly the type asked, answering the
 type asked, or an attribute holding such a function that cannot be `null`, or a function one of the class's member
-templates makes. A parameter is matched exactly because a caller through the `type` may hand it anything the member
+templates makes. An attribute member is also met by a getter with no parameters answering the member's type
+(`func get_part(): Part` beside a private `_part` meets `part: Part`), the way a read of `part` on the class calls
+that getter, as long as nothing in the program writes the member through the `type`: a write through it is refused,
+naming the setter the class lacks. A function held in an attribute member, `on_ring: Function<Integer, Nothing>?`, is
+called through the `type` as through the class, `listener.on_ring(3)` after `fallback listener.on_ring`. A parameter is matched exactly because a caller through the `type` may hand it anything the member
 takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
 a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`
 either. A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
