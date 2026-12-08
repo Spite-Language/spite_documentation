@@ -180,17 +180,26 @@ class taking the element (`say_hello(item)`, answering a `Boolean` where the loo
 public; a `T?` answered by the tested function is a presence test, which no template says, so that loop stays.
 The one statement is one statement: a loop that first copies a member into a local of its own (`var label =
 person.name`, then `labels.append(label)`) has two, so it is left alone even though `people.map_names()` says the
-same.
-A loop that passes extra arguments, needs the index, walks two lists, scans text, starts anywhere but 0 or
-stops early any other way is left alone. The function in such a loop may be one of your class (`say_hello(item)`,
+same. The one pair it takes is the plain spelling of appending what a function answers, since a call is never an
+argument: `var loud = shout(name)` and then `result.append(loud)` into a list declared empty just before the loop
+becomes `var result = names.map(shout)` when `shout` answers the list's own type.
+A loop that also hands the function its index, `show(name, index)` (or `var shown = placed(name, index)` appended),
+becomes `names.each_with_index(show)` (or `var result = names.map_with_index(placed)`): the compiler takes the most
+specific form it can prove the same. A counter that walks numbers rather than a list, from a whole number or a local
+to `index < count` or `index <= count` (a local or a whole number) by one, calling a function with the number or
+appending what one answers, becomes a [range](collections.md#a-range-of-numbers): `(0..count - 1).each(show)` or
+`var squares = (1..count).map(square)`.
+Nothing wider is rewritten: no function is made up to hold a loop's body. A loop with another local, several
+statements, an early exit or tags, or that passes extra arguments, walks two lists, scans text or stops early any
+other way is left alone. The function in such a loop may be one of your class (`say_hello(item)`,
 named `names.each(say_hello)`), a function of an attribute or a local (`evaluator.process_line(item)`, named
 `lines.each(evaluator.process_line)`), or a local or attribute holding a function value; the loop over a list of
 numbers or text is caught the same way. To call one of your own functions with each element, pass it:
 `items.each(restock)`
 ([Passing a function for each element](collections.md#passing-a-function-for-each-element)).
 
-When you do need to walk a list by hand (because you need the index, walk two lists, or stop early), index
-it. The loop's condition `index < names.count()` proves `names[index]` inside the body, so the read needs no
+When you do need to walk a list by hand (because the body needs more than one call, you walk two lists, or stop
+early), index it. The loop's condition `index < names.count()` proves `names[index]` inside the body, so the read needs no
 narrowing:
 
 ```gdscript title=while_basics/while_basics.spite entry

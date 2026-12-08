@@ -46,6 +46,8 @@ starting a statement of its own: `[Root].each(registry.register)` below another 
 | `clear()` / `reverse()` | | in place; `clear()` keeps the room the list had |
 | `join(separator)` | `String` | every element becomes text: a `String`, a number, a `Boolean`, an enum value |
 | `copy()` / `deep_copy()` | `List<T>` | one level, or all the way down ([memory.md](memory.md)) |
+| `map(function)` / `map_with_index(function)` | `List<R>` | what a function of yours answers for each element (and its index), in order ([below](#passing-a-function-for-each-element)) |
+| `each_with_index(function)` | | calls a function of yours with each element and its index, from 0 |
 
 `append`, `remove_last`, `list[index]` and their kin take the same time however long the list is; `prepend`,
 `insert`, `remove_first`, `remove_at` and `remove` move every later element, and `contains` looks at each in turn, unless
@@ -548,11 +550,12 @@ A member that does not fit is a compile error naming the member, what it is, and
 a `Boolean` member is a question about each element, never a value to collect, so `monsters.map_is_alive()` names
 `filter_is_alive()`, `count_is_alive()`, `any_is_alive()` and `all_is_alive()` instead.
 
-A value computed from each element is a member too. There is no `map(function)`: give the element's class a
+A value computed from each element can be a member too: give the element's class a
 read-only attribute that computes it (a `get_<name>()` with no setter,
 [functions_and_operators.md](functions_and_operators.md#settergetter-interception)) and collect it with
 `map_<name>()`. The value then has a name, every list of that class can collect it, and a chain fuses it like any
-other member:
+other member. A value only your class computes is collected with `map(function)` instead
+([below](#passing-a-function-for-each-element)):
 
 ```gdscript title=computed_member/monster.spite
 var health: Integer
@@ -843,12 +846,15 @@ instead: `names.each(say_hello)` calls `say_hello` once for every name, in order
 classes are no different: `keys.filter(counts.contains)` asks the dictionary `counts`, and
 `words.filter(greeting.contains)` asks the text `greeting`.
 
-`each`, `filter`, `any`, `all`, `count`, `find`, `sort_by` and `sum_by` each take such a function, which takes
+`each`, `filter`, `any`, `all`, `count`, `find`, `map`, `sort_by` and `sum_by` each take such a function, which takes
 the element as its only argument: `filter`, `any`, `all`, `count` and `find` want one returning `Boolean` (`find`
 answers the first element it is true for, or `null`), `sum_by` one returning a number (the total is of that
 number's own class: a function answering `Float` adds up a `Float`, one answering `Long` a `Long`), `sort_by` one returning a
-number or text. There is no `map(function)`: a value collected from each element is a member of the element
-([above](#member-templates-loops-you-do-not-write)), named and collected with `map_<member>()`. A value that needs more than the element is collected by a `while`. This works on a list of anything (numbers included, which
+number or text, and `map` one returning anything: `names.map(shout)` answers a `List<String>` of what `shout`
+answers for each name, in order, and a function answering `Integer?` makes a `List<Integer?>`. `each_with_index` and
+`map_with_index` hand the function the element's index too, from 0, as a second argument:
+`names.each_with_index(show)` calls `show(name, index)`. A member of the element is still collected with
+`map_<member>()` ([above](#member-templates-loops-you-do-not-write)). This works on a list of anything (numbers included, which
 have no members of their own for a template to name). A `Dictionary` takes `each`, `filter` and `sum_by` directly,
 through its values; for the other forms ask for the values first, as in `team.values().any(is_short)`. A function that
 answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` a
@@ -908,6 +914,45 @@ letters, doubled: 16
 first long name: Barbara
 ```
 
+`map` collects what the function answers, and the `_with_index` forms add the place of each element:
+
+```gdscript title=mapped_names/mapped_names.spite entry
+var console = Console()
+
+func MappedNames() {
+    var names = ["Ada", "Grace"]
+    var loud = names.map(shout)
+    var joined = loud.join(" ")
+    console.print(joined)
+    var placed = names.map_with_index(placed_name)
+    var joined_placed = placed.join(" ")
+    console.print(joined_placed)
+    names.each_with_index(show)
+}
+
+func shout(name: String): String {
+    return name.upper_case()
+}
+
+func placed_name(name: String, place: Integer): String {
+    return "{place}:{name}"
+}
+
+func show(name: String, place: Integer) {
+    console.print(place, name)
+}
+```
+```output
+ADA GRACE
+0:Ada 1:Grace
+0 Ada
+1 Grace
+```
+
+`map` and `map_with_index` take a function that answers something: one returning nothing is an error,
+`'map(say_hello)': 'say_hello' returns nothing, but 'map' collects what it answers`, and one taking other arguments
+than the element (and its index) is named as for the other forms.
+
 A function written by name is compiled straight into the loop, so passing it costs nothing; a function value held
 in a variable (`var quiet = greeter.is_quiet`, then `names.filter(quiet)`) is called through the value. A function that
 does not fit is an error naming what the template needs:
@@ -929,8 +974,8 @@ func say_hello(name: String) {
 'filter(say_hello)': 'say_hello' returns nothing, but 'filter' needs it to return Boolean
 ```
 
-The template still sees only the element: a function that needs more, such as `print_statement(statement, depth)`,
-is called from a `while`.
+The template still sees only the element, and its index in the `_with_index` forms: a function that needs more,
+such as `print_statement(statement, depth)`, is called from a `while`.
 
 A list's own functions are passed the same way, so `numbers.each(found.append)` copies every number into `found`,
 and a chain of passed functions over a list of numbers is one loop over its buffer:
@@ -991,6 +1036,56 @@ func ListSum() {
 ```output
 12 abcd null
 ```
+
+## A range of numbers
+
+`Range(from, to, step)` is the whole numbers from `from`, `step` apart, up to and including `to` when the walk lands
+on it: `Range(1, 3, 1)` is 1, 2 and 3, `Range(0, 10, 5)` is 0, 5 and 10, and `Range(3, 1, -1)` is 3, 2 and 1. A
+range that cannot reach `to` in its step's direction is empty, so `Range(0, -1, 1)`, the indices of an empty list,
+walks nothing. A step of 0 never reaches its end: written as a number it is an error
+(`'Range(1, 3, 0)' has a step of 0, so it would never reach its end: give a step that walks toward it, 1 upward or
+-1 downward`), and computed it halts the program at the constructor, naming the value.
+
+`from..to` is `Range(from, to, 1)`, both ends included: `1..3` is 1, 2 and 3, and `0..count - 1` is the indices of
+`count` elements, since `..` binds looser than arithmetic (and tighter than a comparison). A `Range(from, to, 1)`
+written out is rewritten to `from..to` with a `fixed:` line; any other step keeps the constructor. A range holds
+only `from`, `to` and `step`, never a list, and has the forms of a `List` that make sense on numbers: `each`, `map`,
+`filter`, `count` (with or without a test), `sum`, `any`, `all`, `find`, `contains`, `first`, `last`, `is_empty`,
+`reversed()` (the same numbers the other way) and `to_list()`, plus `each_with_index` and `map_with_index`, whose
+index is the place in the walk, from 0.
+
+```gdscript title=ranges/ranges.spite entry
+var console = Console()
+
+func Ranges() {
+    var upward = 1..3
+    var squares = upward.map(square)
+    var joined = squares.join(" ")
+    console.print(joined)
+    var count = 4
+    var indices = 0..count - 1
+    var total = indices.sum()
+    var downward = Range(10, 0, -5)
+    var listed = downward.to_list()
+    var joined_down = listed.join(" ")
+    var empty = 0..-1
+    var empty_count = empty.count()
+    console.print(total, joined_down, empty_count)
+}
+
+func square(number: Integer): Integer {
+    return number * number
+}
+```
+```output
+1 4 9
+6 10 5 0 0
+```
+
+A `while` that only walks a range of numbers, `var number = 1` and `while number <= count` stepping by one, calling a
+function of yours with each number or appending what one answers to a list made empty just before it, is rewritten
+into `(1..count).each(show)` or `var squares = (1..count).map(square)` with a `fixed:` line, the way a walk over a
+list is ([control_flow.md](control_flow.md#while-is-the-only-loop)).
 
 ## Chains run as one loop
 
