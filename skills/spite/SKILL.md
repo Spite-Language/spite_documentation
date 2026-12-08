@@ -134,10 +134,13 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - `library.exports` is a `List<DynamicLibrary.Export>` (`name`, `address`): `exports.find_by_name("lstrlenA")`
   asks whether a function is there. A declaration can name an `Export`, found there or made from an address C hands
   out (`DynamicLibrary.Export("add", address)`), and the call goes through that address.
-- Memory C writes into is a room: `DynamicLibrary.CBuffer(size)` (bytes; `room.to_buffer(count)`, or cast into
-  `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (Windows UTF-16, cast into `String`).
-  Write the retry in Spite: call, and while C answers that the room was short, make a bigger one and call again.
-  Never `Buffer(size)` or `take_written` in a program.
+- Memory C writes into is a room: `DynamicLibrary.CBuffer(size)` (bytes; set `room.count` to what C wrote, then cast
+  into `Buffer`, or into `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (Windows UTF-16,
+  cast into `String`). Write the retry in Spite: call, and while C answers that the room was short, make a bigger one
+  and call again. Never `Buffer(size)` or `take_written` in a program.
+- Memory C hands out (a mapped Vulkan buffer) is a `DynamicLibrary.CMemory(size)` passed where C writes the address,
+  or a `CPointer` answer cast into a `CMemory` with its `size` set; `var bytes: Buffer? = memory` is a `Buffer` over
+  C's memory, written in place with no copy, never freed by Spite, a write past its size halting.
 - The standard library's own system calls are public singletons per library in each system's folder:
   `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Linux.C`
   (`var kernel = Windows.Kernel32()`, `kernel.move_file(from, to, 0)`). Naming `Windows.` builds only for Windows.

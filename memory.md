@@ -1055,7 +1055,7 @@ and writes the numbers in them, and the compiler lays it out from what it proves
 ([standard_library.md](standard_library.md#bytes-are-a-buffer)). How much room a `Buffer`, a `List` or a `String`
 keeps, and when it grows, is the compiler's too: the library only raises a count or writes past the end, and the
 compiler makes the room before it, at least doubling it. Bytes from outside are a `Buffer` too: a file's or a
-socket's bytes. Memory a C library hands out is read and written in place through `ForeignBytes(address, count)` ([foreign_libraries.md](foreign_libraries.md#memory-c-hands-out-foreignbytes)). A container of your own is written over a `List` or a `Buffer`, with nothing the compiler does for
+socket's bytes. Memory a C library hands out is a `Buffer` over it, read and written in place ([foreign_libraries.md](foreign_libraries.md#memory-c-hands-out)). A container of your own is written over a `List` or a `Buffer`, with nothing the compiler does for
 `List<T>` that it would not do for yours: the standard library's `List` is a complete one to read.
 
 ---

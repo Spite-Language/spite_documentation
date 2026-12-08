@@ -204,6 +204,7 @@ namespace has a class per C type a declaration names, each made from a Spite val
 | `DynamicLibrary.CLong` | `long`: 32 bits on Windows, 64 on Linux | `Integer` (Windows), `Long` (Linux) | `Long` |
 | `DynamicLibrary.CSize` | `size_t`, 64 bits | `Long` | `Long` |
 | `DynamicLibrary.CPointer` | any pointer or handle | `Long` | `Long` |
+| `DynamicLibrary.CMemory` | memory C hands out: `void**` as an argument, made with its size | `Integer` size, or a `CPointer` | `Buffer?`, over C's memory ([below](#memory-c-hands-out)) |
 | `DynamicLibrary.CValue<T>` | a struct passed or answered by value, `T` a number-only `type` | `T` | an answer is a new `T` ([below](#a-struct-by-value-or-by-address)) |
 
 Each system's folder of the standard library writes its own where the widths differ (`CLong`, and
@@ -211,8 +212,8 @@ Each system's folder of the standard library writes its own where the widths dif
 `type` still crosses as it does ([what crosses](#what-crosses)), so a declaration may name those too; a C class says
 the C type exactly. A C class answer is made from what C answered and cast where it goes: `return call.call()` in a
 function answering `Boolean` reads a `CBool` through `Boolean(from: DynamicLibrary.CBool)`. Text C answers as
-`wchar_t*` is not a `CWideString` (that is memory the program hands over): answer a `CPointer` and read it with
-[`ForeignBytes`](#memory-c-hands-out-foreignbytes).
+`wchar_t*` is not a `CWideString` (that is memory the program hands over): answer a `CPointer` and read it as
+[memory C hands out](#memory-c-hands-out).
 
 ```gdscript title=c_classes/c_classes.spite entry system=windows
 var console = Console()
@@ -286,7 +287,7 @@ memory is a **room**, made with the size C is told:
 
 | Class | C writes | Read back |
 |---|---|---|
-| `DynamicLibrary.CBuffer(size)` | `size` bytes | `to_buffer(count)`, the first `count` bytes; cast into `String`, the UTF-8 text before the first zero |
+| `DynamicLibrary.CBuffer(size)` | `size` bytes | set `count` to what C wrote (it starts at `size`), then cast into `Buffer` (the first `count` bytes) or `String` (the UTF-8 text before the first zero) |
 | `DynamicLibrary.CWideBuffer(size)` | `size` UTF-16 characters (Windows) | cast into `String`, the text before the first zero |
 
 A room crosses as the address of its memory. How big it must be is C's to say, so the retry is plain Spite: the
@@ -398,7 +399,7 @@ What a call answers is what its [declaration](#declaring-a-foreign-function) ans
 or a pointer, `: Double` for a `double`, `: String` for a `const char*` copied into a `String`, and any narrower type
 for C's `int`, which the ordinary right-to-left cast takes from there. An address is a
 `Long`: a number of 64 bits that C gives and takes back; Spite has no pointer type, and the memory an
-address names is read and written only through [`ForeignBytes`](#memory-c-hands-out-foreignbytes). What C should fill in is handed over as a `List` of numbers, a `Buffer`, a `String` or a
+address names is read and written only as a `Buffer` over it ([memory C hands out](#memory-c-hands-out)). What C should fill in is handed over as a `List` of numbers, a `Buffer`, a `String` or a
 number-only `type`, whose own memory C writes and whose values come back; an address C returns is kept as a
 `Long` and handed back to C.
 
@@ -432,34 +433,41 @@ parameter as a clean zero and a `-1` reaches an `int64_t` one as -1. A `Double` 
 program's to fix (write a `Float`), and so are integer arguments after the eighth on macOS for ARM, which Apple passes
 on the stack at their own width.
 
-## Memory C hands out: `ForeignBytes`
+## Memory C hands out
 
 Some C functions hand out memory of their own: a Vulkan buffer mapped with `vkMapMemory`, a block a library
-allocated, a table it fills. Its address arrives as a `Long`, and `ForeignBytes(address, count)` reads and writes the
-`count` bytes there in place, with the reads and writes a [`Buffer`](standard_library.md#bytes-are-a-buffer) has: `count()`,
-`get_at`/`set_at` (and `bytes[index]`), `read_tiny_at` and `write_tiny_at`, and for `short`, `unsigned_short`,
-`integer`, `unsigned_integer`, `long`, `unsigned_long`, `float` and `double` a `read_<number>_little_endian_at`,
-`read_<number>_big_endian_at`, `write_<number>_little_endian_at` and `write_<number>_big_endian_at`, then
-`read_buffer_at(at, wanted)` and `write_buffer_at(at, buffer, start, wanted)`. Each is checked against `count` as a
-`Buffer`'s is: a read outside answers `null`, and a write outside halts the program. Nothing is copied: a write is
-one store at the address, which C sees at once.
+allocated, a table it fills. That memory is a `DynamicLibrary.CMemory`, which carries its size, and the cast
+`Buffer(from: DynamicLibrary.CMemory): Buffer?` makes a `Buffer` over C's memory: read and written in place, with a
+`Buffer`'s reads and writes, never freed by Spite and never grown. A write past its size halts, as any `Buffer`
+write past its room does, and the cast answers `null` when C handed out a null pointer.
+
+- **C writes the address into a slot** (`void **data`, as `vkMapMemory` does): make the room for the slot with the
+  size you ask C for, `DynamicLibrary.CMemory(size)`, and pass it as a `DynamicLibrary.CMemory` argument; it crosses
+  as the address of its slot.
+- **C answers the address** (`malloc`, a library's own allocator): declare the answer `DynamicLibrary.CPointer`, cast
+  it into a `DynamicLibrary.CMemory` and set its `size` before casting it into a `Buffer`.
 
 ```gdscript
-func fill(mapped: Long, vertices: List<Float>) {
-    var memory = ForeignBytes(mapped, vertices.count() * 4)
+func fill(device: Long, memory: Long, vertices: List<Float>) {
+    var size = vertices.count() * 4
+    var mapped = DynamicLibrary.CMemory(size)
+    var result = map_memory(device, memory, 0, size, 0, mapped)
+    crash result == 0
+    var bytes: Buffer? = mapped
+    crash bytes
     var index = 0
     while index < vertices.count() {
         var vertex = vertices[index]
         crash vertex
-        memory.write_float_little_endian_at(index * 4, vertex)
+        bytes.write_float_little_endian_at(index * 4, vertex)
         index = index + 1
     }
 }
 ```
 
-`ForeignBytes` never owns its memory: it frees nothing, and the memory is C's to give back through the library's own
-function. The count is the program's promise: a `ForeignBytes` over memory C has freed, or wider than what C handed
-out, reads and writes what is there, as C would.
+Nothing is copied: each write is one store into C's memory, which C sees at once. The memory is C's to give back
+through the library's own function. The size is the program's promise: a `Buffer` over memory C has freed, or wider
+than what C handed out, reads and writes what is there, as C would.
 
 ## Calling back into Spite
 
