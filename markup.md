@@ -208,7 +208,7 @@ Only what can be followed is live: an attribute of the class, the locals the bra
 reaches holds, the changes of a list or dictionary it reads, and what a function of the class it calls reads. An
 attribute with no written type gets the same setter as one with a type, and its setter takes the type the attribute
 has, read from its default ([classes_and_files.md](classes_and_files.md#an-attribute-takes-the-type-of-its-default)):
-`var order = ["red", "green"]` is a `List<String>`, `var size = Vector3<Float>(1.0, 1.0, 1.0)` a `Vector3<Float>`
+`var order = ["red", "green"]` is a `List<String>`, `var size = Vector3(1.0, 1.0, 1.0)` a `Vector3<Float>`
 and `var full = Thing.Full()` what `Full` answers, so writing it runs the pieces that read it. An `if`, `while` or `switch` that writes tags is a live block of its own
 ([below](#a-live-block-among-the-children)).
 

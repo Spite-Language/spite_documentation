@@ -157,7 +157,7 @@ A setting named like a field the program's `spite/build.spite` declares is the e
 `Environment` names share one set.
 
 ```gdscript title=spite/environment.spite
-var workers: Integer = 1
+var workers = 1
 ```
 ```gdscript title=setting_type_error/setting_type_error.spite entry error
 var console = Console()

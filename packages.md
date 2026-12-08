@@ -430,7 +430,7 @@ spite_compiler#706): inside `game/`, with the program's `game/color.spite`, `Col
 is written `Spite.Color`.
 
 ```gdscript title=nearest_class_wins/color.spite
-var red: Integer = 200
+var red = 200
 ```
 ```gdscript title=nearest_class_wins/nearest_class_wins.spite entry
 var console = Console()

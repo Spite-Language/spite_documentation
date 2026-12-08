@@ -263,7 +263,7 @@ func WiderComparison() {
     var written = encoded[0]
     var color_type = _past_a_byte
     console.print("same byte", color_type == written)
-    var progress: Integer = 0
+    var progress = 0
     console.print("mathematically true", -0.5 < progress)
 }
 ```
@@ -278,10 +278,10 @@ Arithmetic still works in the left side's type and asks for the wider operand fi
 var console = Console()
 
 func CastingFixed() {
-    var progress: Integer = 0
+    var progress = 0
     console.print("mathematically true", -0.5 < progress)
-    var price: Float = 3.0
-    var quantity: Integer = 2
+    var price = 3.0
+    var quantity = 2
     console.print("total", price * quantity)
 }
 ```
