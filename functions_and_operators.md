@@ -834,6 +834,10 @@ any the class writes that way, are compiled as the plain write and read: they co
 and leave no function behind. A default (`var age = 3`) is the storage's starting value, set before the constructor
 runs, and runs no setter.
 
+The function questions see the ones the compiler writes as they see written ones: `has_function("set_age")` and
+`argument_count("set_age")` answer for them (`_set_` and `_get_` of a private attribute too). A class's `functions`
+lists only the functions it writes.
+
 ```gdscript title=interception_inside/thermostat.spite
 var changes = 0
 var target: Integer

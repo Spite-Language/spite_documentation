@@ -270,7 +270,9 @@ Thing.Full()` is what `Full` declares it answers), another attribute above it (`
 calls on any of those whose functions declare their answer types. With `func size(given: Integer): Thing`,
 `var base = Thing().size(2).size(3)` is a `Thing`, and `var texture = _source.with_layer("a").texture()` is what
 `texture()` answers. A type is read wherever the attribute is
-read, a tag's prop included.
+read, a tag's prop included. A literal's type is the library's whatever the class is named: `var amount = 0.5` in a
+class `Uniform.Float` is a `Spite.Float`, not the class itself. A constructor of a generic class left without its
+`<...>` takes them from its arguments, as in a local: `var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`.
 
 A default whose type depends on its own attribute's type has no type to read, and the error names the circle:
 

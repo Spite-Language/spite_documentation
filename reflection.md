@@ -2047,7 +2047,7 @@ generic $uniforms_type
 var key = "custom"
 ```
 ```gdscript title=generic_copies_are_classes/glow.spite
-var strength: Float = 1.0
+var strength = 1.0
 ```
 ```gdscript title=generic_copies_are_classes/generic_copies_are_classes.spite entry
 var console = Console()

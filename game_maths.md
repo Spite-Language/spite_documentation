@@ -352,11 +352,11 @@ which a program may use too.
 var console = Console()
 
 func HalfPrecisionBasics() {
-    var tenth: Float = 0.1
+    var tenth = 0.1
     var packed = tenth.to_half_precision()
     var unpacked = packed.half_precision_to_float()
-    var huge: Float = 100000.0
-    var one: Float = 1.0
+    var huge = 100000.0
+    var one = 1.0
     console.print("{packed} {unpacked} {huge.to_half_precision()} {one.bits()}")
 }
 ```

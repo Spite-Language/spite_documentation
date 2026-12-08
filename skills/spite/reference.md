@@ -656,7 +656,10 @@ stays in the package with no error, since another program loading it may need it
   every fit (a value given, a member's type, a `generic` constraint, `satisfies_type`): if the
   contract matches it fits, numbers included (`Integer` fits `type Textual { to_string: Function<String> }`),
   an enum fits a `type` asking only `to_string`, `to_debug` and `to_json` (`to_json()` is its name in `"`), a union fits when each class does. To admit only some classes write
-  a `union`, not a `type`. A `T?` fits a `type` that asks only for
+  a `union`, not a `type`. An attribute member is also met by a getter with no parameters answering its type
+  (`get_part(): Part` beside a private `_part` meets `part: Part`) unless the program writes the member through the
+  `type` (refused, naming the setter it lacks); a function held in an attribute member is called through the `type`
+  (`listener.on_ring(3)` after `fallback listener.on_ring`). A `T?` fits a `type` that asks only for
   `to_string()` and `to_debug()` (null answers both with `null`), a `T?` of a `type` included:
   `console.print(attribute.value)` and a hole on any `T?` (`"{name}"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none, and so does
   `name.to_string()` or `text[0].to_debug()` written out (a `T?` is `T` or `Null`, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
@@ -766,7 +769,7 @@ stays in the package with no error, since another program loading it may need it
   `fallback clear(rack)` or `crash rack.item and clear(rack)`, reading `rack.item` is refused when `clear` may write
   it. A side after the call is proven after it: `if clear(rack) and rack.item { rack.item.number }` stands.
 - A call between a proof and a read undoes the proof when the called code (followed all the way down) may assign
-  an attribute the proof reads or shrink a list it reads (`'items[0]' was proven before line 9, where 'trim(...)' may shrink what it reads, ...`; through other functions it names them, `'item_outer_height(...)', through 'Game.counted' and 'Game.trim', may shrink ...`, which is how a package's proof refused only beside some program points at that program's code); that holds however the call's answer is used, `fallback items.remove_first()` and `if trim() { }` included. Prove it again after such a call, or read what you need
+  an attribute the proof reads or shrink a list it reads (`'items[0]' was proven before line 9, where 'trim(...)' may shrink what it reads, ...`; through other functions it names them, `'item_outer_height(...)', through 'Game.counted' and 'Game.trim', may shrink ...`, and so does a call that may assign, a function value by the attribute that holds it (`'pause(...)', through the function held in 'on_pause', 'Program.close_stream' and 'Streams.close', may assign '_stream' again`), told once per call however many reads follow it, which is how a package's proof refused only beside some program points at that program's code); that holds however the call's answer is used, `fallback items.remove_first()` and `if trim() { }` included. Prove it again after such a call, or read what you need
   before it. A call that cannot change it keeps the proof. Calling a function value reaches only the functions that can flow into what it calls (the local, parameter, attribute, list or generic class like an observer's subscribers it was stored in, over the whole program), so a subscriber that cannot write what was proven keeps the proof; where the value cannot be followed it reaches every function taken as a value with its signature (every function value when none is taken with it); a function subscribed only to a `List` or `Dictionary` the compiler can follow (through attributes, public or not, locals, parameters and answers, never stored as an item of another collection, read through a `type` or converted, as a live piece's list is) is reached only by the changes made on that list, wherever in the program, never by an `append` on another list of the same type elsewhere; a function value handed to a function that never calls it (the `==` of two function values, an observer's `unsubscribe`) counts as nothing there; a function value handed to a function that only calls it counts as called where it is handed, whatever holds it, so one read from an attribute and handed so (`apply(this.listener)`) undoes a proof the listener may change and a read past it is refused (`'this.thing' was proven before line 12, where 'apply(...)', which reaches 'Clearer.clear', may assign 'thing' again, ...`); a call into C reaches only the functions handed to a `ForeignCallback` and what they reach.
   A call earlier in the same statement counts the same way (`var sum = clear_count(rack) + rack.item.number` is refused; read first, `rack.item.number + clear_count(rack)`, or hold it in a `var` before the call), and so does a getter that writes. A write or call in a `then` does not undo a proof for its `else`.
   A list proof also falls to a shrink through anything that may be the same list: a local (`var alias = items`, `alias.clear()`), a parameter, a call or write that gives the attribute a new list (`shelf.renew()`), and a count kept in a `var` before such a call (`var total = items.count()`, `trim()`, `while index < total` is refused). A list made in the function, or a `copy()`, counts only once it is stored or passed.
@@ -816,7 +819,7 @@ stays in the package with no error, since another program loading it may need it
 - Proving what is already proven is a mistake too: `fallback` on a value that cannot be null here (`so 'fallback' on it
   proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count()` (`'list[index]'
   was already proven by the loop condition 'index < list.count()', so this 'crash' proved nothing; removed it`). The compiler deletes such a `crash` or `fallback` line, or
-  replaces such an `if` with the code it runs, and prints `fixed: ...`; in a `while` condition it stays an error. A
+  replaces such an `if` with the code it runs, and prints `fixed: ...`; in a `while` condition, or a side of an `and`/`or`, it stays an error. A `while` condition is a new proof when its body may change what it tests (`fallback root` then `while root and steps < 3 { walk(root) }` with a `walk` that may null `root` stands). A
   local nothing reads whose value is a literal or a name is deleted the same way.
 - A `Boolean?` is not a condition (`which would only test that it is there, not that it is true`): narrow it
   first, or compare it `== true`. The exceptions are `fallback flag` and `crash flag`, which mean the flag is there
@@ -1007,8 +1010,10 @@ stays in the package with no error, since another program loading it may need it
   each bound attribute holding an `Integer` (a union or a `type` names several; none fitting is an error), and a
   `AttributeDeclaration` one every declaration, as `Monster.attributes.each(f)` does. A bare `Attribute` is
   refused: no function takes an attribute of any value. The walker can be another object's function,
-  `troll.attributes.each(printer.show)` (compiled per attribute in `Printer`, run on `printer`), and a union value walks
-  the attributes of the member it holds (one copy per member, under a class test).
+  `troll.attributes.each(printer.show)` (compiled per attribute in `Printer`, run on `printer`), a union value walks
+  the attributes of the member it holds (one copy per member, under a class test), and a value held as a `type`
+  (a parameter, or one narrowed by `value.class.satisfies_type(Styling)`) walks the attributes of the class it holds
+  (one copy per class that reaches the type).
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
   `.arguments.count()`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.source_file`
@@ -1250,7 +1255,9 @@ stays in the package with no error, since another program loading it may need it
   other branch left out; a class known only while running cannot make the list: error). Build a
   tree by hand with `append(child)`, `insert(child, index)`, `remove()`; a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
-  the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven"),
+  the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
+  the steps follow the tags as written (a `<Body />` inside `Arena`'s `<Transform>` goes up through the tags placing
+  `Arena`, whatever other `Transform`s are placed elsewhere),
   and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
   it, and Gun.aim reads node.closest(Camera)`; it stays `Kind?` when the class or one above it is made by code,
   placed or removed by hand, placed by a live block, or the lookup is read while the object (or one it is placed under)
@@ -1300,7 +1307,9 @@ stays in the package with no error, since another program loading it may need it
   ordinary type error.
 - A tag whose body is text and no tag gets one `String` child, spaces collapsed and trimmed: `<Label>{count} items</Label>`
   is `label.children = ["{count} items"]`, so its `children` must take a `String` (`List<String>`), else an error naming
-  the tag. Text beside nested tags is still the `content` attribute. No `{` or `<` in text.
+  the tag. A body of holes alone whose values are text, numbers or `Boolean`s (`<Ui.Text>{name}</Ui.Text>`,
+  `{first}{last}`) is one `String` child the same way; a hole holding a piece of the tree stays a child. Text beside
+  nested tags is still the `content` attribute. No `{` or `<` in text.
 - A lowercase tag `<health_bar filled={health} missing={missing} />` calls `health_bar(health, missing)` of the
   same file, attributes matched to parameters by name, so the parameters are the tag's props (`func weapon(grade:
   Integer)` is `<weapon grade={1} />`) and each value converts to its parameter's type as in the call written by hand

@@ -681,7 +681,7 @@ func strength(): Float {
 }
 ```
 ```gdscript title=type_test_doc/glow.spite
-var strength: Float = 1.5
+var strength = 1.5
 ```
 ```gdscript title=type_test_doc/plain.spite
 var shown = "plain"

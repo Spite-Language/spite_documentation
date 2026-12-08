@@ -556,7 +556,8 @@ func days_of(cycles: Integer, remaining: Integer): Integer {
 ```
 
 `146097` in the middle of the arithmetic is an error that asks for this form:
-`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`.
+`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`. A tag attribute's whole value is already named by the prop, so `width={146}` stands
+([values_and_types.md](values_and_types.md#named-numbers)).
 It covers a whole number of three or more digits that is neither a power of
 ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Double.Pi()` and `Float.Pi()`).
 A decimal written digit for digit as a preset of the class it is built as has one fix, so the compiler writes the
