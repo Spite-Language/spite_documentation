@@ -485,6 +485,12 @@ declared type or a value it can read, and a call of a function of the same class
 silent when the element type is a class or a `type`, since a list does not fit it: `'List<...>' does not fit
 type 'Component': it has no function 'describe'`.
 
+## A number given to a prop
+
+A number written as a prop's whole value, `<Sword attack_speed={1.2} />`, needs no named attribute: the prop's name
+says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). Inside an expression,
+`width={146 * scale}`, the number still needs its name.
+
 ## Text between tags
 
 A body of text and no tag, `<Text>Face</Text>`, is one `String` child: the text is one text literal with its
