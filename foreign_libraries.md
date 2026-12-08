@@ -246,7 +246,7 @@ func wide_length(text: String): Integer {
 
 A `type` whose attributes are all numbers is a C struct, laid out in the order its attributes are declared. Declared
 as itself, `DynamicLibrary.Argument("rectangle", Rectangle)`, it crosses **by address**, as C's `Rectangle *rectangle`:
-C's writes come back into the value, and a `Rectangle?` passes `NULL` for `null`. Declared as
+C's writes come back into the value, and the argument takes a `Rectangle?` too, passing `NULL` for `null`. Declared as
 `DynamicLibrary.CValue<Point>`, it crosses **by value**, as C's `Point point`, filled from a `Point` by its cast; a
 declaration answering `DynamicLibrary.CValue<Point>` answers a new `Point` holding what C answered. The compiler
 passes a struct by value as Windows x64 does: one of 1, 2, 4 or 8 bytes in a register, any other as the address of a
