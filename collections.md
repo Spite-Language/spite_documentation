@@ -253,8 +253,8 @@ and calls each with the value it is told:
 
 | Member | Notes |
 |---|---|
-| `subscribe(function)` | `function` is a `Function<Value, Nothing>`; subscribing the same function of an equal owner again does nothing |
-| `unsubscribe(function)` | the same function on an equal owner: two function values are `==` when they name one function bound to equal owners ([functions_and_operators.md](functions_and_operators.md#comparing-function-values)); nothing happens when it is not subscribed |
+| `subscribe(function)` | `function` is a `Function<Value, Nothing>`; subscribing the same function of an equal instance again does nothing |
+| `unsubscribe(function)` | the same function on an equal instance: two function values are `==` when they name one function bound to equal instances ([functions_and_operators.md](functions_and_operators.md#comparing-function-values)); nothing happens when it is not subscribed |
 | `notify(value)` | calls every subscribed function with `value`, in the order they subscribed |
 
 A class that wants to be watched holds one observer per field, private and named after it, and tells it after it
@@ -304,7 +304,7 @@ freed, `notify` skips it and the observer lets go of its link at its next `notif
 `unsubscribe` meets it on its way, or at the walk a `subscribe` makes whenever the links have doubled, so a reader
 may hold what it observes ([memory.md](memory.md#cycles-are-freed)). `subscribe` makes one link (and a value held
 without a count, when the one handed to it counts its object), and `subscribe` and `unsubscribe` take the same time
-on average however many links the observer holds: an equal subscriber is found by a hash of its function and owner
+on average however many links the observer holds: an equal subscriber is found by a hash of its function and instance
 ([optimizations.md](optimizations.md#an-observer-finds-an-equal-subscriber-by-its-hash)), not by comparing with
 every link.
 
@@ -1070,8 +1070,8 @@ func filter_member(member: AttributeDeclaration): List<$element_type> {
 ```
 
 The same template answers a passed function. For `names.each(say_hello)` the compiler compiles `each_member`
-once more with the function's owner passed in beside the list, and `item.attributes[member].value` reads as
-`say_hello(item)` on that owner (or as a call through the value, for a function held in a variable), so
+once more with the function's instance passed in beside the list, and `item.attributes[member].value` reads as
+`say_hello(item)` on that instance (or as a call through the value, for a function held in a variable), so
 `filter_member` also answers `filter(is_short)` without being written twice. A chain that passes functions is still
 one loop.
 

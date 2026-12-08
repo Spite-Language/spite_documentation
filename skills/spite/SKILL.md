@@ -230,7 +230,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   error), and a function reading every attribute whatever it holds takes `AttributeDeclaration`. A bare
   `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
   held.attributes`, `.values()`, `.keys()`, a run-time name): walk them, and take names from the class
-  (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.owner` exists only in a
+  (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
   walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
   while running answers a `Console.Debuggable`.
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
@@ -409,9 +409,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   equals its original, and `list.contains(item)` finds an equal item. A value typed by a `type` or a union
   compares through the class it holds: the same class calls its `equals`, different classes are not equal, two `null`s
   are equal and `null` never equals a value. Two function values are equal when they are the same function on equal
-  owners (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
+  instances (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
   so `handlers.index_of(screen.show)`, `contains` and `handlers.remove(screen.show)` find and remove a handler in a
-  `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same owner.
+  `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same instance.
   `==` always means `equals`. To ask whether two names hold the very same object write `a === b` (`a !== b` for
   not), and only where that is truly meant (a copy is a new object, a back reference points at this very node): it
   pins the object, so the compiler can no longer share a copy with its original. `===` works on objects of one class,
