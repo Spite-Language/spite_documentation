@@ -192,8 +192,9 @@ func length_of(text: String): Integer? {
 ## C classes
 
 C's types have widths Spite's numbers do not say, and text C reads is laid out its own way. The `DynamicLibrary`
-namespace has a class per C type a declaration names, each made from a Spite value by a cast constructor with no
-`null` path, so filling an argument needs no narrowing, and each cast back into the Spite value it stands for:
+namespace has a class per C type a declaration names, each made from a Spite value by a cast constructor, which
+answers its class's `?` as every cast does but has no `null` path, so filling an argument needs no narrowing, and
+each cast back into the Spite value it stands for the same way:
 
 | Class | C type | Made from | Cast back into |
 |---|---|---|---|
