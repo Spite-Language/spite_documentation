@@ -140,8 +140,7 @@ run the executable. The program is given no flag at all: it reads its settings f
 
 The program the compiler builds runs in the folder you ran it from, its own: a relative path the program opens
 (`File("save.txt")`, `Directory("levels")`, a cache folder) is relative to that folder, not to the compiler's
-repository. A library described by a type (`DynamicLibrary<User32>("user32.dll")`) is read while compiling to find
-its exports: as it is written, then by its file name beside the program, then in `C:/Windows/System32`.
+repository, and so is a library it loads by a relative path (`library.load("fixture.dll")`).
 
 ## Choose the outputs
 
@@ -231,7 +230,7 @@ while compiling, naming what is missing, never left to fail while running:
   library function the program reached;
 - a foreign library (`DynamicLibrary`, `ForeignCallback`) is refused, since a static executable has no loader to open
   one: only the C library's functions that are one system call each (`write`, `read`, `open`, `close`, `mmap` and the
-  rest the library's `linux` folder names, from `libc.so.6`) are compiled, as that system call, so reading a
+  rest `Linux.C` declares, from `libc.so.6`) are compiled, as that system call, so reading a
   decimal number from text (`Double(text)`, which reads it with the C library's `strtod`) is refused by `--build`;
 - `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.

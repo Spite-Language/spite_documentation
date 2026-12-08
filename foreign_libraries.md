@@ -1,367 +1,343 @@
 # Foreign libraries and operating systems
 
-A native library is a class, not a keyword. `DynamicLibrary<SomeType>(file)` opens a `.dll`, `.so` or `.dylib`
-described by a `type`: each member of the type is a function of the library, written the way a `type` writes any
-function, `name: Function<...>`, and called like any Spite function. The compiler finds each member in the library's
-exports by its Spite name, so a C name never appears in Spite code. There is no `extern` keyword, no header, no
-binding file and no generated shim. The standard library reaches the operating system through `DynamicLibrary`:
-`File`, `Directory`, `Process`, `Console` and the rest are Spite over the operating system's own libraries, so
-what a program can do with it, the library already does.
+A native library is a class, not a keyword. `DynamicLibrary()` makes an ordinary object, `load(path)` opens a
+`.dll`, `.so` or `.dylib`, and the program writes into its `functions` a declaration of each function it calls,
+the way reflection describes a Spite function. A call is built from a declaration and run, as a
+[`Call`](reflection.md#a-call-built-before-it-runs) is. There is no `extern` keyword, no header, no binding file and
+no generated shim. The standard library reaches the operating system the same way, through the public
+[`Windows` and `Linux` namespaces](#the-windows-and-linux-namespaces): `File`, `Directory`, `Process`, `Console` and
+the rest are Spite over the operating system's own libraries, so what a program can do with it, the library already
+does.
 
 ## Calling a function
 
 ```gdscript title=foreign_call/foreign_call.spite entry system=windows
-type Kernel32 {
-    lstrlen: Function<String, Integer>
-}
-
 var console = Console()
-var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
+var c_runtime = DynamicLibrary()
 
 func ForeignCall() {
-    var text_length = kernel.lstrlen("spite")
+    var opened = c_runtime.load("ucrtbase.dll")
+    crash opened
+    c_runtime.functions["length_of"] = DynamicLibrary.FunctionDeclaration(
+        "strlen",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+        DynamicLibrary.CSize,
+    )
+    var text_length = length_of("spite")
     console.print(text_length)
+}
+
+func length_of(text: String): Long {
+    var call = DynamicLibrary.Call(c_runtime.functions["length_of"])
+    call.arguments["text"] = text
+    return call.call()
 }
 ```
 ```output
 5
 ```
 
-`kernel32.dll` is part of Windows. A library is a singleton, so it is bound once beside the attributes like any
-other ([classes_and_files.md](classes_and_files.md#singletons)); a program for several systems names each
-system's file in a class that each system's folder reopens, as the standard library does
-([below](#each-operating-system-reopens-what-it-changes)).
-
-## A library is described by a type
+`ucrtbase.dll` is part of Windows. A wrapper is usually a class of its own: its constructor loads the file and
+declares every function, and each of its functions builds one call, so the rest of the program sees Spite names and
+Spite types only. This is how the standard library declares `MoveFileExW` in `Windows.Kernel32`:
 
 ```gdscript
-enum Format {
-    'undefined' = 0
-    'r8g8b8a8_unorm' = 37
-    'r8g8b8a8_srgb' = 43
+singleton
+
+var _library = DynamicLibrary()
+
+func Kernel32() {
+    var opened = _library.load("kernel32.dll")
+    crash opened
+    _library.functions["move_file"] = DynamicLibrary.FunctionDeclaration(
+        "MoveFileExW",
+        [
+            DynamicLibrary.Argument("from", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("to", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CBool,
+    )
 }
 
-type Point {
-    x: Integer
-    y: Integer
-}
-
-type User32 {
-    cursor_position: Function<Point?, Boolean>
-    show_cursor: Function<Boolean, Integer>
-}
-
-var user32 = DynamicLibrary<User32>("user32.dll")
-```
-
-- **Each member is a function**, `name: Function<arguments..., answer>` (`Function<Nothing>` for one that takes
-  nothing and answers nothing). A member written as a value (`count: Integer`) is a compile error, and so is a call of
-  a member the type does not declare, or one with another number of arguments.
-- **The compiler trusts the type.** The arguments and the answer are what the program wrote, and nothing checks them
-  against C: each crosses as [what crosses](#what-crosses) says, at the widths [below](#argument-widths). A wrong
-  type is the program's to get right, as a struct's layout is.
-- **A C enum is a Spite enum** the program declares, every value given its C number
-  ([values_and_types.md](values_and_types.md#numbering-an-enums-values)), and the `type` takes or answers that
-  enum where C does. A value crosses as its number. An answer the enum does not list stops the program at the call,
-  naming the function, so a library that grows a new value is caught where it enters.
-- **Under the hood** the compiler writes the same declarations a library's `functions` dictionary
-  ([below](#declaring-a-foreign-function)) holds, one per member called, and each call is one call through the
-  address looked up when the library opened.
-- **A function value as an argument** is a C function pointer for that call
-  ([callbacks](#for-the-length-of-one-call)), as in the `functions` form.
-- **A struct crosses by value or by address**, as C declares it ([below](#a-struct-by-value-or-by-address)), and a
-  function C hands out is called like any function value ([below](#a-function-c-hands-out)).
-- **Not yet in a type:** a function that writes into a [room](#rooms). Declare it in the library's `functions`.
-
-### Each member is found in the library's exports
-
-The compiler reads the library's export table while it compiles. It looks for the file as it is written, then for its
-file name beside the program, then in `C:/Windows/System32`; a library found in none of them is a compile error, since
-a member could not be found. A member is the export whose Spite name it is, by the [naming
-rule](#spite-names-for-foreign-functions): `cursor_position` finds `GetCursorPos` (the leading `get` goes, and
-`pos` is written in full, as either of its meanings), and `show_cursor` finds `ShowCursor`. When the library's
-exports share a prefix (`vk` for Vulkan), a member may leave it out.
-
-- A Windows text function exported as `TextLengthA` and `TextLengthW` (and sometimes plain `TextLength`) is one
-  function: a member that takes or answers a `String`, which crosses as a `const char*`, gets the `A` one, and any
-  other the `W` one.
-- No export with the member's name is a compile error naming the exports nearest to it:
-
-```text
-error: 'fixture.dll' exports no function whose Spite name is 'added_numbers', and the nearest it exports are AddNumbers ('add_numbers'): name the member by the naming rule, from one of these
-```
-
-- Two exports that give one name are a compile error naming both, and that function is declared in the library's
-  `functions` with its C name instead:
-
-```text
-error: 'clip_cursor' names more than one function 'user32.dll' exports: ClipCursor, GetClipCursor, which the naming rule gives the same Spite name, so the library cannot be described by a type: declare that function in a DynamicLibrary(file, functions) with its C name
-```
-
-### A library is a value of its type
-
-The library a type describes is a value of that type: it is handed to a function that takes the type, kept in an
-attribute or a list of it, and a member read without a call is a function value, as any object's function is.
-
-```gdscript title=library_as_a_value/library_as_a_value.spite entry system=windows
-type Kernel32 {
-    lstrlen: Function<String, Integer>
-}
-
-var console = Console()
-var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
-
-func LibraryAsAValue() {
-    var measure = kernel.lstrlen
-    var handed = length_through(kernel)
-    var taken = measure("type")
-    console.print(handed, taken)
-}
-
-func length_through(library: Kernel32): Integer {
-    return library.lstrlen("spite")
-}
-```
-```output
-5 4
-```
-
-A call written on the library itself (`kernel.lstrlen(...)`) is one foreign call. Handed on as its type, the library is
-an object the compiler writes, whose functions make the same calls; it is still the one library of its file, opened
-once.
-
-### A struct by value or by address
-
-A `type` whose attributes are all numbers is a C struct, laid out in the order its attributes are declared
-([what crosses](#what-crosses)). In a type that describes a library, a parameter or an answer of that type crosses
-**by value**, as C's `Point point` does, and one written with `?` crosses **by address**, as C's `Point *point`
-does: C's writes come back into the value, and `null` passes C's `NULL`.
-
-```gdscript
-type Point {
-    x: Integer
-    y: Integer
-}
-
-type Rectangle {
-    left: Integer
-    top: Integer
-    right: Integer
-    bottom: Integer
-}
-
-type User32 {
-    pt_in_rectangle: Function<Rectangle?, Point, Boolean>
-    cursor_position: Function<Point?, Boolean>
-}
-```
-
-`PtInRect(const RECT *rectangle, POINT point)` takes the rectangle by address and the point by value, and
-`GetCursorPos(POINT *point)` writes the point it is handed. An answer of a struct type is a new value of that type
-holding what C answered. The compiler passes a struct by value as Windows x64 does: one of 1, 2, 4 or 8 bytes in a
-register, any other as the address of a copy C may change, and an answer the same way.
-
-### A function C hands out
-
-A member that answers a `Function<...>` answers a function C hands out, a function pointer, called like any
-[function value](functions_and_operators.md) with the arguments and answer its type writes. It is how a loader's
-functions are reached (`GetProcAddress`, `vkGetInstanceProcAddr`), whose names are text the program passes:
-
-```gdscript
-type Kernel32 {
-    module_handle: Function<String, Long>
-    proc_address: Function<Long, String, Function<String, Integer>>
-}
-
-var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
-
-func length_of(text: String): Integer {
-    var module = kernel.module_handle("kernel32.dll")
-    var measure = kernel.proc_address(module, "lstrlenA")
-    return measure(text)
-}
-```
-
-The function crosses as a call through the address with the type's arguments and answer, exactly as a member's
-call does, and the compiler trusts the type as it does for a member. A null address stops the program at the call
-that answered it, naming the C function: `spite: 'GetProcAddress' answered no function (a null address), at ...`.
-
-## Declaring a foreign function
-
-`DynamicLibrary(file, functions)` declares, by hand, every function of a library the program calls: a dictionary from
-each Spite name to a `DynamicLibrary.FunctionDeclaration`, written where the library is bound. A call is assembled
-from a declaration and run, as a [`Call`](reflection.md#a-call-built-before-it-runs) is. It is what the type
-form writes under the hood, and what a function the type form cannot describe yet, such as one with a [room](#rooms),
-is declared with.
-
-```gdscript
-var c_runtime = DynamicLibrary(
-    "ucrtbase.dll",
-    {"length_of": DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)},
-)
-
-func length_of(text: String): Integer {
-    var call = DynamicLibrary.Call(c_runtime.functions["length_of"])
-    call.arguments["text"] = text
+func move_file(from: String, to: String, flags: Integer): Boolean {
+    var call = DynamicLibrary.Call(_library.functions["move_file"])
+    call.arguments["from"] = from
+    call.arguments["to"] = to
+    call.arguments["flags"] = flags
     return call.call()
 }
 ```
 
-The `DynamicLibrary` namespace mirrors the `Spite` one, so a foreign function is declared and called
-the way a Spite function is described and called:
+## Opening a library
+
+`DynamicLibrary` is a plain class: make as many as you like, keep them where you keep any object.
+
+| Member | What it is |
+|---|---|
+| `load(path)` | opens the file, as `LoadLibrary` or `dlopen` does, and answers whether it opened; the path is written as it is on disk, extension included |
+| `exports` | a `List<DynamicLibrary.Export>`, the functions the file exports ([below](#what-a-library-exports)) |
+| `functions` | a `Dictionary<String, DynamicLibrary.FunctionDeclaration>` the program fills ([below](#declaring-a-foreign-function)) |
+| `file_name`, `handle` | the path last loaded and the library's handle, a `Long` (`0` while nothing is open) |
+| `drop()` | closes the library when the object goes |
+
+A library that does not open is not an error by itself: `load` answers `false` and the program decides. A call
+through a library that did not open stops the program the first time it runs, naming the function and the file:
+
+```text
+spite: the foreign function 'click' is not in its library, 'tests/foreign_missing_library/absent.dll' in ...
+```
+
+**A function is looked up at its first call.** Each call site finds its function's address the first time it runs
+and keeps it for every later call, so the whole run-time cost is opening the library, one lookup per call site, and
+per call one call through the address it keeps. A function no reachable code calls is never looked up. A symbol the
+library does not export stops the program at its first call with the same words.
+
+### What a library exports
+
+`load()` makes the library's export table readable as `exports`, a `List<DynamicLibrary.Export>`; each `Export` has a
+`name` and an `address`. Asking whether a function is there is a search of that list, `exports.find_by_name(...)`
+([collections.md](collections.md#member-templates-loops-you-do-not-write)), and there is no `has`. The table is read the first time `exports` is read, so a program
+that never reads it pays nothing. A Linux build is a static executable whose C functions are compiled as system calls
+([compiler.md](compiler.md#linux-builds)), so it has no export table to read and `exports` is empty there.
+
+## Declaring a foreign function
+
+Each function the program calls is a `DynamicLibrary.FunctionDeclaration(name, arguments, answer)` written into
+the library's `functions` under the Spite name the program calls it by:
 
 | Class | What it is | Mirrors |
 |---|---|---|
-| `DynamicLibrary` | an opened library, with the `functions` it declares | `Class` and its `functions` |
-| `DynamicLibrary.FunctionDeclaration(symbol, arguments, returns)` | one export: its C symbol, its arguments and its answer | `FunctionDeclaration` |
-| `DynamicLibrary.Argument(name, class)` | one argument: a Spite name and its type | `Argument` |
-| `DynamicLibrary.Room(name, class, sizing)` | an argument C writes into, and how C sizes it ([rooms](#rooms)); the arguments list holds `DynamicLibrary.FunctionDeclaration.Passed`, any of the three kinds | `Argument` |
-| `DynamicLibrary.RoomSize(name, class)` | the argument that carries a room's size ([rooms](#rooms)) | `Argument` |
-| `DynamicLibrary.Call(declaration)` | a call assembled from a declaration, its `arguments` filled by name, run by `call()` | `Call` |
+| `DynamicLibrary.FunctionDeclaration(name, arguments, returns)` | one function: its C name, or an `Export` ([below](#a-function-at-an-address)), its arguments and its answer | `FunctionDeclaration` |
+| `DynamicLibrary.Argument(name, class)` | one argument: a Spite name and the class that crosses | `Argument` |
+| `DynamicLibrary.Call(declaration)` | a call built from an entry of `functions`, its `arguments` filled by name, run by `call()` | `Call` |
 
-- **The key is the Spite name** the program uses (`"length_of"`); the C symbol (`"strlen"`) is written once, in
-  its declaration, and nowhere else.
-- **The arguments are C's**, in C's order, each a name and one of the Spite types that [cross](#what-crosses).
-  One C function called with two kinds of argument (a buffer in one place, a null `Long` in another) is declared
-  twice, under two names.
-- **The answer is C's.** `Long` or `UnsignedLong` reads a 64-bit integer or a pointer, `Double` and `Float` a
-  decimal, `String` a `const char*` copied into a `String`, any other type C's `int`, cast to it the ordinary way,
-  and `Nothing` a `void` function, or one whose answer the program never reads: an answer
+- **The key is the Spite name** the program uses (`"length_of"`); the C name (`"strlen"`) is written once, in its
+  declaration, and nowhere else.
+- **The arguments are C's**, in C's order, each a name and a [C class](#c-classes) or one of the Spite types that
+  [cross](#what-crosses). One C function called with two kinds of argument (a buffer in one place, a null
+  pointer in another) is declared twice, under two names.
+- **The answer is C's**: a C class, a Spite number, `String` for a `const char*` copied into a `String`, an enum the
+  program declares, or `Nothing` for a `void` function or one whose answer the program never reads: an answer
   [must be used](failure.md#an-answer-is-used).
-- **The compiler reads the declarations while compiling.** They never change, so the dictionary is never made
-  when the program runs and each call is one call through the address looked up when the library opened: no
-  lookup at the call, no marshalling.
+- **An entry is not a function.** A declaration says what a C function is; only `DynamicLibrary.Call` calls one, and
+  `library.functions["length_of"](...)` is not a call.
 
-A foreign function called by its C name is an error, which writes the entry to add:
+**The compiler follows the declarations.** A declaration whose name, arguments and answer are written out where
+it is put into `functions` is read while compiling: `call.arguments[...]` is typed by it, each value is cast to its
+argument's class when it is filled, and `call()` is one direct call through the address looked up at the first call,
+with no lookup in the dictionary at run time. One name written with two different declarations is refused, since a
+call could not know which it makes:
 
 ```text
-error: 'c_runtime.strlen' calls a foreign function by its C name, and a foreign function is called only through its declaration: add '"strlen": DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)' to the functions written where 'c_runtime' is declared, with C's arguments and answer, and call it with 'var call = DynamicLibrary.Call(c_runtime.functions["strlen"])', 'call.arguments["text"] = ...', 'call.call()'
+error: 'c_runtime.functions["length_of"]' is written with two different declarations, 'DynamicLibrary.FunctionDeclaration("strlen", ...)' and 'DynamicLibrary.FunctionDeclaration("wcslen", ...)', so a call through it cannot know which one it makes: keep one declaration under 'length_of' and write the other under a name of its own
 ```
 
-So following any call to where it leaves Spite takes one step: the declaration names the library, the symbol and
-every type that crosses.
+A foreign function called by its C name is refused too, with the declaration to write:
 
-## Calling a declared function
+```text
+error: 'c_runtime.strlen' calls a foreign function by its C name, and a foreign function is called only through its declaration: write 'c_runtime.functions["strlen"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)' where 'c_runtime' is loaded, ...
+```
 
-`DynamicLibrary.Call(library.functions["name"])` names a declaration the compiler can read, and each
-`call.arguments["argument"] = value` fills one argument, cast to its declared type; `call.call()` runs it and
-answers what the declaration answers. Every argument is filled once before the call runs and is taken when it is
-filled, exactly as for a `Call`; a fill nothing changes before `call()` is handed over as it is, with no copy.
-What crosses is checked at the call: an argument that cannot [cross](#what-crosses) is a compile error. A [fault report](failure.md#what-a-native-fault-reports)
-names the line of `call.call()`.
+### An entry filled on some paths
 
-A class usually hides its calls behind functions with Spite names of its own, so the rest of the program never
-sees the library:
+An entry the constructor of the class holding the library writes on every path (a statement of the constructor's
+own body, before any `return` or `fallback`), or a local library's function writes the same way, is always there,
+and `DynamicLibrary.Call(library.functions["name"])` takes it as it is. An entry written only on some paths (inside
+an `if`, a `while`, or a function other than the constructor) may be missing when the call is made, so it is read
+like any `T?`: into a variable, guarded, then called. Calling it directly is refused with the words to write:
 
-```gdscript
-func current_directory(size: Integer, room: Buffer): Integer {
+```text
+error: 'c_runtime.functions["length_of"]' is written only on some paths, so it may be null here: read it into a variable and guard it, 'var declared = c_runtime.functions["length_of"]', 'fallback declared', then 'var call = DynamicLibrary.Call(declared)'
+```
+
+### A function at an address
+
+A declaration may name an `Export` instead of a C name: one found in `exports`, or one the program makes from an
+address C hands out while it runs, `DynamicLibrary.Export(name, address)` (`GetProcAddress`,
+`vkGetInstanceProcAddr`, a function pointer a library answers). The call goes through that address, read from the
+entry when the call is built; the arguments and the answer are the declaration's, as for a name.
+
+```gdscript title=function_at_an_address/function_at_an_address.spite entry system=windows
+var console = Console()
+var kernel = DynamicLibrary()
+
+func FunctionAtAnAddress() {
+    var opened = kernel.load("kernel32.dll")
+    crash opened
+    var found = kernel.exports.find_by_name("lstrlenA")
+    if found {
+        kernel.functions["length_of"] = DynamicLibrary.FunctionDeclaration(
+            found,
+            [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
+            DynamicLibrary.CInt,
+        )
+    }
+    var length = length_of("spite")
+    console.print(length)
+}
+
+func length_of(text: String): Integer? {
+    var declared = kernel.functions["length_of"]
+    fallback declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["text"] = text
+    return call.call()
+}
+```
+```output
+5
+```
+
+## C classes
+
+C's types have widths Spite's numbers do not say, and text C reads is laid out its own way. The `DynamicLibrary`
+namespace has a class per C type a declaration names, each made from a Spite value by a cast constructor with no
+`null` path, so filling an argument needs no narrowing, and each cast back into the Spite value it stands for:
+
+| Class | C type | Made from | Cast back into |
+|---|---|---|---|
+| `DynamicLibrary.CString` | `const char*`, UTF-8 ending in a zero | `String` | `String` |
+| `DynamicLibrary.CWideString` | `const wchar_t*`, UTF-16 ending in a zero (Windows) | `String` | `String` |
+| `DynamicLibrary.CBool` | `BOOL`, 4 bytes, not zero for true | `Boolean` | `Boolean` |
+| `DynamicLibrary.CInt` | `int`, 32 bits | `Integer` | `Integer` |
+| `DynamicLibrary.CLong` | `long`: 32 bits on Windows, 64 on Linux | `Integer` (Windows), `Long` (Linux) | `Long` |
+| `DynamicLibrary.CSize` | `size_t`, 64 bits | `Long` | `Long` |
+| `DynamicLibrary.CPointer` | any pointer or handle | `Long` | `Long` |
+
+Each system's folder of the standard library writes its own where the widths differ (`CLong`, and
+`CWideString` only on Windows). A plain Spite number, a `String`, a `Buffer`, a list of numbers or a number-only
+`type` still crosses as it does ([what crosses](#what-crosses)), so a declaration may name those too; a C class says
+the C type exactly. A C class answer is made from what C answered and cast where it goes: `return call.call()` in a
+function answering `Boolean` reads a `CBool` through `Boolean(from: DynamicLibrary.CBool)`. Text C answers as
+`wchar_t*` is not a `CWideString` (that is memory the program hands over): answer a `CPointer` and read it with
+[`ForeignBytes`](#memory-c-hands-out-foreignbytes).
+
+```gdscript title=c_classes/c_classes.spite entry system=windows
+var console = Console()
+var kernel = DynamicLibrary()
+
+func CClasses() {
+    var opened = kernel.load("kernel32.dll")
+    crash opened
+    kernel.functions["wide_length"] = DynamicLibrary.FunctionDeclaration(
+        "lstrlenW",
+        [DynamicLibrary.Argument("text", DynamicLibrary.CWideString)],
+        DynamicLibrary.CInt,
+    )
+    var length = wide_length("héllo")
+    console.print(length)
+}
+
+func wide_length(text: String): Integer {
+    var call = DynamicLibrary.Call(kernel.functions["wide_length"])
+    call.arguments["text"] = text
+    return call.call()
+}
+```
+```output
+5
+```
+
+## Rooms
+
+C often writes into memory it is handed: a path, a file's bytes, text converted from one encoding to another. That
+memory is a **room**, made with the size C is told:
+
+| Class | C writes | Read back |
+|---|---|---|
+| `DynamicLibrary.CBuffer(size)` | `size` bytes | `to_buffer(count)`, the first `count` bytes; cast into `String`, the UTF-8 text before the first zero |
+| `DynamicLibrary.CWideBuffer(size)` | `size` UTF-16 characters (Windows) | cast into `String`, the text before the first zero |
+
+A room crosses as the address of its memory. How big it must be is C's to say, so the retry is plain Spite: the
+wrapper calls, reads what C answered, and calls again with a bigger room when C says it was short. `Buffer(size)` is
+still the standard library's own (how much room a `Buffer` keeps is the compiler's), so a room a program hands C is
+always one of these classes.
+
+```gdscript title=a_room/a_room.spite entry system=windows
+var console = Console()
+var kernel = DynamicLibrary()
+
+func ARoom() {
+    var opened = kernel.load("kernel32.dll")
+    crash opened
+    kernel.functions["current_directory"] = DynamicLibrary.FunctionDeclaration(
+        "GetCurrentDirectoryW",
+        [DynamicLibrary.Argument("size", DynamicLibrary.CInt), DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer)],
+        DynamicLibrary.CInt,
+    )
+    var directory = working_directory()
+    var is_read = directory.length() > 0
+    console.print(is_read)
+}
+
+func working_directory(): String {
+    var size = 1
+    var room = DynamicLibrary.CWideBuffer(size)
+    var answered = current_directory(size, room)
+    while answered >= size {
+        size = answered
+        room = DynamicLibrary.CWideBuffer(size)
+        answered = current_directory(size, room)
+    }
+    return room
+}
+
+func current_directory(size: Integer, room: DynamicLibrary.CWideBuffer): Integer {
     var call = DynamicLibrary.Call(kernel.functions["current_directory"])
     call.arguments["size"] = size
     call.arguments["room"] = room
     return call.call()
 }
 ```
-
-## Rooms
-
-C often writes into memory it is handed: a path, a file's bytes, text converted from one encoding to another. That
-memory is a **room**, and a room is a `type` the program declares, with one field saying what C writes:
-
-| Field | C writes | The field answers |
-|---|---|---|
-| `DynamicLibrary.WideText` | UTF-16 text, counted in characters | `to_string()` |
-| `DynamicLibrary.Text` | bytes of text, counted in bytes | `to_string()` |
-| `DynamicLibrary.Bytes` | bytes, counted in bytes | `to_buffer()` |
-
-The room is passed as a `DynamicLibrary.Room(name, class, sizing)` in the declaration's arguments, beside the
-`DynamicLibrary.Argument`s, and its `DynamicLibrary.Sizing` says how C sizes it; a declaration without a room is
-written as before:
-
-```gdscript
-type PathRoom {
-    text: DynamicLibrary.WideText
-}
-
-var kernel = DynamicLibrary(
-    "kernel32.dll",
-    {
-        "current_directory": DynamicLibrary.FunctionDeclaration(
-            "GetCurrentDirectoryW",
-            [DynamicLibrary.RoomSize("size", Integer), DynamicLibrary.Room("room", PathRoom, 'answer_is_the_size_needed')],
-            Integer,
-        ),
-    },
-)
-
-func working_directory(): String? {
-    var call = DynamicLibrary.Call(kernel.functions["current_directory"])
-    var room = call.call()
-    fallback room
-    return room.text.to_string()
-}
+```output
+true
 ```
 
-The argument C reads the room's size from is declared as a `DynamicLibrary.RoomSize(name, class)` in place of its
-`DynamicLibrary.Argument`. It is an `Integer`, as a `Buffer` is counted, and reaches a C `size_t` sign-extended
-([argument widths](#argument-widths)); an answer the room is sized from is declared `Integer` too. The first
-`RoomSize` goes with the first `Room`. A room that needs a size
-and has no `RoomSize` is refused with the words to write, and so is a `RoomSize` without a `Room`; a `'fixed_size'`
-room has none. The program fills neither the room nor its size: the compiler makes the room, passes its size and its
-address, makes it bigger and calls again when C says it was too small, and reads back what C wrote. `call()` answers the room filled, or `null` when C
-answered that it failed (an answer of `0`, or below `0` for `'answer_is_what_arrived'`); a declaration that answers
-`Nothing` never fails.
+`GetCurrentDirectoryW` answers the size it needs, with its zero, when the room is short, and how much it wrote
+otherwise; a function that fills the whole room when it is short is called again with the room doubled, and one
+that answers the size first is asked with an empty room. Each is the same few lines of Spite.
 
-| `DynamicLibrary.Sizing` | C's answer | The compiler |
-|---|---|---|
-| `'answer_is_the_size_needed'` | what it wrote, or the size it needs when the room is short | calls again at the size needed |
-| `'doubled_until_it_fits'` | what it wrote, the whole room when the room is short | doubles the room and calls again |
-| `'asked_with_no_room_first'` | asked with an empty room, the size it needs | asks first, then calls with that room |
-| `'answer_is_what_arrived'` | how much arrived; the program fills the `RoomSize` | calls once |
-| `'fixed_size'` | nothing about size; the room is a `type` of numbers | calls once with the room zeroed |
+## The Windows and Linux namespaces
 
-A `Buffer` is made with `Buffer()`, and how much room it keeps is the compiler's: `Buffer(size)` and
-`take_written` are the standard library's own, and a program writing either is told to declare a room.
+The standard library declares the system functions it uses in one singleton per library, in each system's own
+folder: `Windows.Kernel32`, `Windows.Ucrt` (the C runtime), `Windows.Ws2` (sockets), `Windows.Bcrypt` and
+`Windows.Icu` in `windows/`, and `Linux.C` in `linux/`. Each function has a Spite name and Spite types, and every
+class of the standard library (`File`, `Clock`, `Console`, `Process`, `Fault`, `String`, ...) reaches the system only
+through them. They grow with what the library needs; they are not a copy of the whole system interface.
 
-### Spite names for foreign functions
+```gdscript title=windows_namespace/windows_namespace.spite entry system=windows
+var console = Console()
+var kernel = Windows.Kernel32()
 
-A declaration's key is worked out from the
-symbol by one rule, the same the error uses for the key it proposes:
+func WindowsNamespace() {
+    var moved = kernel.move_file("no such file.txt", "nowhere.txt", 0)
+    console.print(moved)
+}
+```
+```output
+false
+```
 
-1. The symbol is split into words at its capitals and underscores, in snake_case: `GetCurrentDirectoryW` is
-   `get_current_directory_w`.
-2. A Windows text function's last `W` or `A` goes, since the declaration says which text it takes:
-   `get_current_directory`.
-3. The library's common prefix goes (`vk`, `VK_`, `Vk` for Vulkan), and so does a leading `get`, which Spite
-   keeps for accessors: `current_directory`.
-4. A word the [style](style.md#names) table knows as an abbreviation is written in full: `SetCursorPos` is
-   `set_cursor_position`.
+Only the folder for the system being built is read ([below](#each-operating-system-reopens-what-it-changes)), so a
+program that names `Windows.` builds only for Windows, and one that names `Linux.` only for Linux:
 
-Where the rule leaves C's own abbreviation (`strlen`, Vulkan's `Cmd`), the key is named by hand (`length_of`,
-`record_draw`).
+```text
+error: 'Windows' is the standard library's namespace for Windows, and this program is built for linux, whose library has no 'Windows': code that names 'Windows.' builds only for Windows, with '--target-operating-system=windows'; for every system, reach it through a class of the standard library
+```
 
-## Opening a library
+A program for several systems keeps such calls in a class each system's folder reopens, as the standard library
+does.
 
-- **The file is a literal**, because the compiler reads it while compiling, and so is the `functions` dictionary. The
-  file is named exactly as it is on disk, extension included: a name without one is an error.
-- **One instance per file.** `DynamicLibrary` follows the rule every singleton does
-  ([classes_and_files.md](classes_and_files.md#one-instance-per-argument-values)): a singleton constructed
-  with different argument values is a different instance. Every class asking for
-  `ucrtbase.dll` shares one library and one table of symbols, whatever type describes it or functions each
-  declares; another file is a second instance with its own table.
-- **Only what is called is bound.** The symbols a program calls are looked up once, when the library opens, so
-  every later call is one call through the address looked up when the library opened. A symbol named only by code the program never reaches is not looked up
-  at all ([optimizations.md](optimizations.md#tree-shaking)), except in an inspectable build
-  (`--development`, `--repl`, `--repl-port`, `--hot-reload`), which keeps everything. A missing library, or a symbol
-  the library does not export that some reachable code calls, stops the program the moment the library opens,
-  before any call of it has run, naming the file, or the symbol, the file it is missing from and the Spite function
-  that wanted it (`the foreign function 'ring_bell' is not in its library, 'fixture.dll'`). So a typo in
-  a symbol name is found when the class holding the library is first made, not on a rarely taken path.
-- **A foreign call goes through the attribute or variable holding the library**, so the compiler knows which
-  table binds it.
+## Calling a declared function
 
-That is the whole run-time cost: opening each library once, on first use, one lookup per called symbol, and per call
-one call through the address looked up when the library opened, with arguments passed as they are ([what crosses](#what-crosses)). There is no marshalling
-layer, and a symbol no surviving code calls costs nothing.
+`DynamicLibrary.Call(library.functions["name"])` names a declaration the compiler can follow, and each
+`call.arguments["argument"] = value` fills one argument, cast to its declared class; `call.call()` runs it and
+answers what the declaration answers. Every argument is filled once before the call runs and is taken when it is
+filled, exactly as for a `Call`; a fill nothing changes before `call()` is handed over as it is, with no copy.
+What crosses is checked at the call: an argument that cannot [cross](#what-crosses) is a compile error. A
+[fault report](failure.md#what-a-native-fault-reports) names the line of `call.call()`. A foreign call goes through
+the attribute or variable holding the library, so the compiler knows which declarations were written into it.
 
 ## What crosses
 
@@ -373,7 +349,8 @@ layer, and a symbol no surviving code calls costs nothing.
 | an enum value | its integer | none |
 | `List<T>` of numbers | its element array, by address; C's writes come back into the list | none |
 | `Buffer` | its bytes, by address; C's writes come back into the buffer | none |
-| a `type` whose attributes are all numbers | a C struct in declaration order, by address; C's writes come back; in a type describing the library, by value unless written with `?` ([above](#a-struct-by-value-or-by-address)) | none |
+| a `type` whose attributes are all numbers | a C struct in declaration order, by address; C's writes come back; a `T?` passes `NULL` for `null` | none |
+| a [C class](#c-classes) | the C type it names; a room is the address of its memory | the class's own value |
 | a function value, as an argument | a C function pointer for that call ([callbacks](#calling-back-into-spite)) | a thread-local store |
 | a class instance | never: its layout is the compiler's business | |
 
@@ -385,22 +362,21 @@ address names is read and written only through [`ForeignBytes`](#memory-c-hands-
 number-only `type`, whose own memory C writes and whose values come back; an address C returns is kept as a
 `Long` and handed back to C.
 
-A library answers only its functions: a snake_case read on it that is not one (`user32.mouseeventf_leftdown`) is a
-compile error that says a C constant is a Spite enum the program declares, each value given its C number, or a
-number the program writes. A C struct or type is never read on its library either: `windows.PointPair`, a name in
-PascalCase, is an error that says to declare it as a Spite `type` with the struct's fields and pass that. A function
+A C constant is a Spite enum the program declares, each value given its C number, or a number the program writes;
+a C struct is a Spite `type` with the struct's fields, passed by address. A struct passed or answered by value has no
+form: wrap such a function in a small exported one on the library's side. A function
 that wants a struct's size, as `SendInput` does, is given `PointPair.size`: the bytes of the struct the call passes, a
 `Long` the compiler knows while it compiles. Only a `type` whose attributes are all numbers is a C struct, so `.size`
 on any other `type` is a compile error, and so is passing a `type` with a `String`, a list, a dictionary or an object
 in it to a foreign call: the error names the type (`a Labelled cannot cross into C`), not the field. C's field names
 are not matched to yours: the fields of a `type` are laid out in the order you declare them, at their natural
-alignment, so the order and the widths are yours to get right. The reflection members every value has (`.class`, `.attributes`, `.functions`) and
-`DynamicLibrary`'s own members (`file_name`, `handle`) are never read as foreign symbols, so a `List<DynamicLibrary>`
-can still `find_by_file_name` and `sort_by_file_name`.
+alignment, so the order and the widths are yours to get right. `DynamicLibrary` is an ordinary class, so a
+`List<DynamicLibrary>` can `find_by_file_name` and `sort_by_file_name`; on a library object `functions` is its
+dictionary of declarations, and `DynamicLibrary.functions` is reflection's list of the class's own functions.
 
 ### Argument widths
 
-The compiler knows only the Spite types, so it passes what the platform's calling convention passes anyway:
+A C class crosses at its own width. A plain Spite value passes what the platform's calling convention passes anyway:
 
 | Spite argument | Passed as |
 |---|---|
@@ -458,22 +434,20 @@ program writes a trampoline, and there is no new syntax.
 A function value given as an argument of a foreign call is a C function pointer for that call:
 
 ```gdscript
-var numbers = DynamicLibrary(
-    "numbers.dll",
-    {
-        "sum_mapped": DynamicLibrary.FunctionDeclaration(
-            "sum_mapped",
-            [
-                DynamicLibrary.Argument("count", Integer),
-                DynamicLibrary.Argument("mapping", Function<Integer, Integer>),
-            ],
-            Integer,
-        ),
-    },
-)
+var numbers = DynamicLibrary()
 var scale = 3
 
 func MappedByC() {
+    var opened = numbers.load("numbers.dll")
+    crash opened
+    numbers.functions["sum_mapped"] = DynamicLibrary.FunctionDeclaration(
+        "sum_mapped",
+        [
+            DynamicLibrary.Argument("count", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("mapping", Function<Integer, Integer>),
+        ],
+        DynamicLibrary.CInt,
+    )
     var call = DynamicLibrary.Call(numbers.functions["sum_mapped"])
     call.arguments["count"] = 4
     call.arguments["mapping"] = scaled
@@ -499,8 +473,8 @@ message naming the function and the line that handed it over; that is what the s
 
 `ForeignCallback(function, where_context)` hands C a function it keeps: `.address` is the C function pointer, and
 it stays valid for as long as the program keeps the `ForeignCallback`. The function is named directly
-(`order.compare`, or `compare` inside the class), and the second argument, a literal the compiler reads like a
-library's file name, says how C gets the owner back to the trampoline:
+(`order.compare`, or `compare` inside the class), and the second argument, an enum value written as a literal the
+compiler reads, says how C gets the owner back to the trampoline:
 
 | `where_context` | C calls | The owner is found | For |
 |---|---|---|---|
@@ -519,23 +493,24 @@ passes, the way Win32 programs use `GWLP_USERDATA`:
 ```gdscript
 singleton
 
-var user32 = DynamicLibrary(
-    "user32.dll",
-    {
-        "default_window_procedure": DynamicLibrary.FunctionDeclaration(
-            "DefWindowProcW",
-            [
-                DynamicLibrary.Argument("window", Long),
-                DynamicLibrary.Argument("message", UnsignedInteger),
-                DynamicLibrary.Argument("word", UnsignedLong),
-                DynamicLibrary.Argument("long_word", Long),
-            ],
-            Long,
-        ),
-    },
-)
+var user32 = DynamicLibrary()
 var windows = Dictionary<Long, Window>()
 var procedure: ForeignCallback? = null
+
+func WindowProcedures() {
+    var user32_opened = user32.load("user32.dll")
+    crash user32_opened
+    user32.functions["default_window_procedure"] = DynamicLibrary.FunctionDeclaration(
+        "DefWindowProcW",
+        [
+            DynamicLibrary.Argument("window", Long),
+            DynamicLibrary.Argument("message", UnsignedInteger),
+            DynamicLibrary.Argument("word", UnsignedLong),
+            DynamicLibrary.Argument("long_word", Long),
+        ],
+        Long,
+    )
+}
 
 func register(): Long {
     var handling = ForeignCallback(handle_message, 'no_context')
@@ -585,20 +560,18 @@ reads the callback as the back reference it is, as it does for a [cycle](memory.
 object is freed when its last other holder goes:
 
 ```gdscript
-var vulkan = DynamicLibrary(
-    "vulkan-1.dll",
-    {
-        "listen": DynamicLibrary.FunctionDeclaration(
-            "listen",
-            [DynamicLibrary.Argument("reporter", Long), DynamicLibrary.Argument("context", Long)],
-            Nothing,
-        ),
-        "stop_listening": DynamicLibrary.FunctionDeclaration("stop_listening", [], Nothing),
-    },
-)
+var vulkan = DynamicLibrary()
 var _messenger: ForeignCallback? = null
 
 func Device() {
+    var vulkan_opened = vulkan.load("vulkan-1.dll")
+    crash vulkan_opened
+    vulkan.functions["listen"] = DynamicLibrary.FunctionDeclaration(
+        "listen",
+        [DynamicLibrary.Argument("reporter", Long), DynamicLibrary.Argument("context", Long)],
+        Nothing,
+    )
+    vulkan.functions["stop_listening"] = DynamicLibrary.FunctionDeclaration("stop_listening", [], Nothing)
     var reporting = ForeignCallback(report, 'context_last')
     _messenger = reporting
     listen(reporting.address, reporting.context)
@@ -667,39 +640,25 @@ trampoline, no class, no atomic counts.
 ## Each operating system reopens what it changes
 
 There is no platform layer. The standard library's `common` folder holds what every system shares, and its `windows`,
-`linux` and `mac` folders hold only what differs: each reopens the classes it changes, with a `DynamicLibrary` of its
-own naming the system's real file. The Windows side of `Program` adds what only Windows answers, such as the
-working directory. Its kernel32 functions are described by a `type`, and the ones with a room are declared in a
-dictionary over the same file (one `DynamicLibrary` either way, [one instance per file](#opening-a-library)):
+`linux` and `mac` folders hold only what differs: each reopens the classes it changes, and each has its own namespace
+of system libraries ([above](#the-windows-and-linux-namespaces)). The Windows side of `Program` adds what only Windows
+answers, such as the working directory, through `Windows.Kernel32`, with the retry a [room](#rooms) needs written in
+Spite:
 
 ```gdscript
-type WideRoom {
-    text: DynamicLibrary.WideText
-}
-
-type Kernel32 {
-    sleep: Function<Long, Nothing>
-    command_line: Function<Long>
-    lstrlen: Function<Long, Integer>
-}
-
-var kernel = DynamicLibrary<Kernel32>("kernel32.dll")
-var kernel_declared = DynamicLibrary(
-    "kernel32.dll",
-    {
-        "current_directory": DynamicLibrary.FunctionDeclaration(
-            "GetCurrentDirectoryW",
-            [DynamicLibrary.RoomSize("size", Integer), DynamicLibrary.Room("room", WideRoom, 'answer_is_the_size_needed')],
-            Integer,
-        ),
-    },
-)
+var kernel = Windows.Kernel32()
 
 func working_directory(): String? {
-    var call = DynamicLibrary.Call(kernel_declared.functions["current_directory"])
-    var room = call.call()
-    fallback room
-    return room.text.to_string()
+    var size = 260
+    var room = DynamicLibrary.CWideBuffer(size)
+    var answered = kernel.current_directory(size, room)
+    while answered >= size {
+        size = answered
+        room = DynamicLibrary.CWideBuffer(size)
+        answered = kernel.current_directory(size, room)
+    }
+    fallback answered != 0
+    return room
 }
 ```
 
@@ -707,7 +666,7 @@ The standard library's own functions that call C start with `_`, so they add not
 
 `common` names no system's library: what each system calls its own way (`Program.exit`, the console's write) is in
 `windows` and `linux`. A Linux build is a static executable and opens no foreign library: only the C library's
-functions that are one system call each, which the `linux` folder declares from `libc.so.6`, are compiled, as that
+functions that are one system call each, which `Linux.C` declares from `libc.so.6`, are compiled, as that
 system call ([compiler.md](compiler.md#linux-builds)). The compiler reads exactly one of these folders, the one for the
 system a program is compiled for, and it loads `common` itself ([programs.md](programs.md#the-standard-library-needs-no-load)), so their functions replace
 or add members by the ordinary reopening rule ([packages.md](packages.md#monkey-patching-mods)).
@@ -743,16 +702,17 @@ pub extern "C" fn sum_of(values: *const i32, count: i64) -> i64 {
 is declared and called from Spite exactly as a C function is, its name already snake_case:
 
 ```gdscript
-var measure = DynamicLibrary(
-    "libmeasure.so",
-    {
-        "sum_of": DynamicLibrary.FunctionDeclaration(
-            "sum_of",
-            [DynamicLibrary.Argument("values", List<Integer>), DynamicLibrary.Argument("count", Long)],
-            Long,
-        ),
-    },
-)
+var measure = DynamicLibrary()
+
+func Measure() {
+    var measure_opened = measure.load("libmeasure.so")
+    crash measure_opened
+    measure.functions["sum_of"] = DynamicLibrary.FunctionDeclaration(
+        "sum_of",
+        [DynamicLibrary.Argument("values", List<Integer>), DynamicLibrary.Argument("count", Long)],
+        Long,
+    )
+}
 
 func total(values: List<Integer>): Long {
     var values_count: Long = values.count()
@@ -782,7 +742,7 @@ library is later written in Spite, the binding is the only thing that changes.
   `db_open_v2`), whatever the library calls them; the C name appears only in the
   [declaration](#declaring-a-foreign-function), which a binding keeps private with a leading `_`.
 - **A status is a Spite enum.** A C function that answers a C enum (or a status code) answers, through the binding,
-  an enum the binding writes in Spite, with Spite names. In a type describing the library the member answers the
+  an enum the binding writes in Spite, with Spite names. A declaration may answer the
   enum itself, each value given its C number with `=` (`'busy' = 5`,
   [values_and_types.md](values_and_types.md#numbering-an-enums-values)); a function declared in a `functions`
   dictionary answers the number, and the binding maps it with an `if` per number ending in a bare `crash`, as below. A number the enum does
@@ -804,27 +764,25 @@ enum Packing {
     'input_corrupt'
 }
 
-var library = DynamicLibrary(
-    "libpack.so",
-    {
-        "create": DynamicLibrary.FunctionDeclaration("pack_create", [DynamicLibrary.Argument("level", Integer)], Long),
-        "pack_block": DynamicLibrary.FunctionDeclaration(
-            "pack_block",
-            [
-                DynamicLibrary.Argument("packer", Long),
-                DynamicLibrary.Argument("input", Buffer),
-                DynamicLibrary.Argument("input_count", Integer),
-                DynamicLibrary.Argument("output", Buffer),
-                DynamicLibrary.Argument("output_count", Integer),
-            ],
-            Integer,
-        ),
-        "destroy": DynamicLibrary.FunctionDeclaration("pack_destroy", [DynamicLibrary.Argument("packer", Long)], Nothing),
-    },
-)
+var library = DynamicLibrary()
 var handle: Long = 0
 
 func Packer(level: Integer) {
+    var library_opened = library.load("libpack.so")
+    crash library_opened
+    library.functions["create"] = DynamicLibrary.FunctionDeclaration("pack_create", [DynamicLibrary.Argument("level", Integer)], Long)
+    library.functions["pack_block"] = DynamicLibrary.FunctionDeclaration(
+        "pack_block",
+        [
+            DynamicLibrary.Argument("packer", Long),
+            DynamicLibrary.Argument("input", Buffer),
+            DynamicLibrary.Argument("input_count", Integer),
+            DynamicLibrary.Argument("output", Buffer),
+            DynamicLibrary.Argument("output_count", Integer),
+        ],
+        Integer,
+    )
+    library.functions["destroy"] = DynamicLibrary.FunctionDeclaration("pack_destroy", [DynamicLibrary.Argument("packer", Long)], Nothing)
     handle = _create(level)
     crash handle != 0
 }
@@ -892,8 +850,7 @@ Some things have no shape in the C ABI, so no binding can carry them as they are
   ([failure.md](failure.md#a-c-exception-through-a-spite-frame)).
 - **Generics and templates.** Only a concrete function has an address: export one instantiation per type.
 - **A C union past its first member**, variadic functions (`printf`) and macros that look like functions. Wrap them
-  in a small exported function on the library's side. (A struct passed or returned by value crosses through a
-  [type](#a-struct-by-value-or-by-address).)
+  in a small exported function on the library's side, and so is a struct passed or answered by value.
 - **Classes, traits, interfaces and closures as themselves.** They cross as a handle and functions, as above, and a
   function the library calls back is a [`ForeignCallback`](#calling-back-into-spite).
 - **Another runtime's memory.** Spite never frees what the library allocated: memory the library hands out goes
@@ -922,8 +879,9 @@ fault the library leaves alone is reported ([failure.md](failure.md#a-fault-a-fo
 
 The members whose bodies the compiler supplies, such as opening a library and finding a symbol, are declared in
 Spite as a `func` with a signature and no body, which the compiler merges into the class as its own reopening
-([compiler.md](compiler.md#inspect-merged-classes)). Everything else of `DynamicLibrary` is ordinary Spite: the
-`singleton` line, `file_name` and `handle` (the library's handle, a `Long`), the constructor and `drop()`.
+([compiler.md](compiler.md#inspect-merged-classes)). Everything else of `DynamicLibrary` is ordinary Spite:
+`load`, `file_name` and `handle` (the library's handle, a `Long`), `functions`, `exports` (read from the image by
+Spite in `windows/`) and `drop()`, and so are the C classes and the rooms.
 
 ---
 
