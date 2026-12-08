@@ -80,7 +80,7 @@ Leave the loop only when you need to:
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
-- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`; add `--desugar` to see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor
+- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`; add `--desugar` to see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`)
   prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
   adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
   for reading. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
