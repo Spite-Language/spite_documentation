@@ -5,17 +5,19 @@
 The compiler is [spite_compiler](https://github.com/Spite-Language/spite_compiler), a program written in Spite that
 builds itself and writes Windows x64 machine code directly. It needs no C compiler, linker or other toolchain. Its
 standard library is [spite_standard_library](https://github.com/Spite-Language/spite_standard_library). Clone both
-side by side in one folder, under their own names, and build the compiler:
+side by side in one folder, under their own names, put the latest release's `spite.exe` and `spite.functions` in
+`spite_compiler/.spite/`, and build the compiler:
 
 ```bash
 gh repo clone Spite-Language/spite_compiler
 gh repo clone Spite-Language/spite_standard_library
-bash spite_compiler/scripts/bootstrap.sh --install
+bash spite_compiler/scripts/bootstrap.sh
 ```
 
-The script builds the source with a seed compiler until two builds write the same bytes, and leaves that compiler
-in `spite_compiler/.spite/spite.exe`; put that folder on your `PATH`. The latest compiler is what builds the next
-one, so an old seed may no longer build today's source: a compiler built from a recent commit is the reliable start.
+The script builds the source with the installed compiler, `spite_compiler/.spite/spite.exe`, until two builds write
+the same bytes, and installs that compiler in its place (the one before it is kept as `spite.exe.replaced<N>`); put
+that folder on your `PATH`. The latest compiler is what builds the next one, so an old release may no longer build
+today's source: a compiler built from a recent commit is the reliable start.
 [ARCHITECTURE.md](https://github.com/Spite-Language/spite_compiler/blob/master/ARCHITECTURE.md) says how it is built.
 Only Windows x64 is written for now.
 
@@ -31,11 +33,11 @@ folder it is run from.
 The compiler builds itself: given a `spite.exe`, it compiles its own folder into the next one.
 
 ```bash
-cd spite_compiler
-.spite/spite.exe --build --executable-path=.spite/spite_next.exe
+cd spite_compiler/compiler
+../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe
 ```
 
-It runs in the compiler's folder and reads the standard library cloned beside it. The next compiler is kept when it rebuilds itself to the same bytes. Building
+It runs in the compiler's program folder, `compiler/`, and reads the standard library cloned beside it. The next compiler is kept when it rebuilds itself to the same bytes. Building
 from nothing, through a chain of older compilers, is not kept working: the latest compiler builds the next
 ([ARCHITECTURE.md](https://github.com/Spite-Language/spite_compiler/blob/master/ARCHITECTURE.md#how-the-compiler-is-built)).
 
