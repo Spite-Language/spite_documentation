@@ -82,6 +82,7 @@ proves it:
 
 ```gdscript title=function_list/function_list.spite entry
 var console = Console()
+
 var steps = List<Function<Integer, Integer>>()
 
 func FunctionList() {
@@ -128,6 +129,7 @@ that knows it (see [memory.md](memory.md#every-other-cycle-is-freed-by-a-count-t
 
 ```gdscript title=own_function_default_doc/holder.spite
 var console = Console()
+
 var name = "nobody"
 var act: Function<Nothing> = rest
 
@@ -203,6 +205,7 @@ var mass = 1
 ```
 ```gdscript title=wider_parameter_doc/wider_parameter_doc.spite entry
 var console = Console()
+
 var _body: Body? = null
 
 func WiderParameterDoc() {
@@ -512,6 +515,7 @@ func greater_than(other: Money): Boolean {
 ```
 ```gdscript title=operators_as_functions/operators_as_functions.spite entry
 var console = Console()
+
 var _wallet_cents = 150
 var _expected_total_cents = 200
 
@@ -578,6 +582,7 @@ value, and a present right side goes into the left side's type as above (`color_
 
 ```gdscript title=comparison_call/comparison_call.spite entry error
 var console = Console()
+
 var _huge: UnsignedLong = 7
 var _below_zero = -1
 
@@ -715,6 +720,7 @@ owners and lets go.
 
 ```gdscript title=function_value_compare_doc/listener.spite
 var console = Console()
+
 var name: String
 
 func Listener(starting_name: String) {
@@ -727,6 +733,7 @@ func heard(amount: Integer) {
 ```
 ```gdscript title=function_value_compare_doc/function_value_compare_doc.spite entry
 var console = Console()
+
 var handlers = List<Function<Integer, Nothing>>()
 
 func FunctionValueCompareDoc() {
@@ -901,6 +908,7 @@ through their own accessors. A setter that compares the new value with the one i
 
 ```gdscript title=storage_behind_the_accessors/lamp.spite
 var console = Console()
+
 var level = 0
 
 func set_level(value: Integer) {
@@ -1006,6 +1014,7 @@ func sum(other: Money): Money {
 ```
 ```gdscript title=operator_by_name/operator_by_name.spite entry
 var console = Console()
+
 var _wallet_cents = 150
 var _found_cents = 50
 

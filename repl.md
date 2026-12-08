@@ -49,6 +49,7 @@ func is_alive(): Boolean {
 ```
 ```gdscript title=repl_program/repl_program.spite entry
 var console = Console()
+
 var player_name = "Hero"
 var player_age = 20
 var monsters = List<Monster>()
@@ -327,6 +328,7 @@ func roar(): String {
 ```
 ```gdscript title=hot_counter/hot_counter.spite entry
 var console = Console()
+
 var monster = Monster("Goblin")
 var visits: Integer
 
@@ -467,6 +469,7 @@ the watcher sees the save before the new code is swapped in. The standard librar
 ```gdscript title=recooking/recooking.spite entry
 var console = Console()
 var reload = Reload()
+
 var cooked = 0
 
 func Recooking() {

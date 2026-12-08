@@ -155,7 +155,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 
 - A file is a class named after the file; a program is a folder whose entry file is named after the folder. A file
   holds declarations only, in a fixed order, and at most 1200 statements (its file content budget: split a concern
-  into a file of its own, never cut at the number); every `var` has a default.
+  into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
+  one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
+  its functions after the constructor are public, then private. Defaults are given in the order their reads need,
+  so a public default may read a private attribute declared below it.
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:

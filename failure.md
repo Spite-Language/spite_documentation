@@ -270,6 +270,7 @@ var name = "goblin"
 ```
 ```gdscript title=call_undoes_proof_error/call_undoes_proof_error.spite entry error
 var console = Console()
+
 var target: Monster?
 
 func CallUndoesProofError() {
@@ -298,6 +299,7 @@ var name = "goblin"
 ```
 ```gdscript title=call_keeps_proof/call_keeps_proof.spite entry
 var console = Console()
+
 var shown = 0
 var target: Monster?
 
@@ -368,6 +370,7 @@ func Monster(starting_name: String) {
 ```
 ```gdscript title=proven_present/proven_present.spite entry
 var console = Console()
+
 var target: Monster? = Monster("ogre")
 
 func ProvenPresent() {
@@ -609,6 +612,7 @@ there and answers "nothing", and no code after it runs. A failed one is remember
 
 ```gdscript title=assert_guard/assert_guard.spite entry
 var console = Console()
+
 var names = ["ada", "bo"]
 
 func AssertGuard() {
@@ -700,6 +704,7 @@ enum Day {
 }
 
 var console = Console()
+
 var rows = [10, 20, 30]
 
 func FallbackEnumError() {
@@ -725,6 +730,7 @@ narrows `found`, `if not left or not right { return -1 }` narrows both, and `if 
 
 ```gdscript title=leaving_if/leaving_if.spite entry
 var console = Console()
+
 var prices = Dictionary<String, Integer>()
 
 func LeavingIf() {
@@ -821,6 +827,7 @@ so, and compiles the fixed file:
 
 ```gdscript title=default_guard_error/default_guard_error.spite entry
 var console = Console()
+
 var names = List<String>()
 
 func DefaultGuardError() {
@@ -850,6 +857,7 @@ The file then reads top to bottom:
 
 ```gdscript title=default_guard_fixed/default_guard_fixed.spite entry
 var console = Console()
+
 var names = List<String>()
 
 func DefaultGuardFixed() {
@@ -884,6 +892,7 @@ rewritten the same way into the `fallback` it is:
 
 ```gdscript title=default_answer/default_answer.spite entry
 var console = Console()
+
 var text = ""
 
 func DefaultAnswer() {
@@ -960,6 +969,7 @@ names `crash` for when absence there is a bug:
 
 ```gdscript title=constructor_assert_error/constructor_assert_error.spite entry error
 var console = Console()
+
 var ready = false
 
 func ConstructorAssertError() {
@@ -980,6 +990,7 @@ operands and of the other names in scope, so nothing has to be written and nothi
 
 ```gdscript title=crash_guard/crash_guard.spite entry
 var console = Console()
+
 var names = Dictionary<String, String>()
 
 func CrashGuard() {
@@ -1062,6 +1073,7 @@ time, whose answer is `null` for a function that answers nothing
 
 ```gdscript title=dropped_answer_error/dropped_answer_error.spite entry error
 var console = Console()
+
 var names = ["Ada", "Grace"]
 
 func DroppedAnswerError() {
