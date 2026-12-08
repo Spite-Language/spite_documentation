@@ -520,7 +520,9 @@ worked out while compiling, so the check folds away with the branch it guards.
   the program's whole-program answers stay: the same functions wait, the same singletons are locked or shared, and no
   rebuilt function may write an attribute it could not write before. A changed default reaches the objects already
   made as in a full reload. A typed line is answered by the server the same way (its `run_line` is a changed body),
-  unless it keeps a `var` for later lines, adds a typed function or loads a file. Only the functions whose built code
+  unless it keeps a `var` for later lines, adds a typed function or loads a file; a typed line with a mistake (a
+  name or member nothing declares, a number too large) is refused by the server with the full compile's words, in
+  milliseconds and without a compile. Only the functions whose built code
   changed are lowered again. Anything else (a removed or retyped attribute, a changed signature or enum, such a typed
   line, a file that does not compile) is compiled in full by the server itself, which starts the compiler for it
   in its own console and sends its answer back, and the server then builds again what the program runs. The

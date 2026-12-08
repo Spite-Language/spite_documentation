@@ -34,7 +34,7 @@ each change:
    running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
    port, starting no compiler per save), and so does a typed line
-   that keeps no `var`; the server compiles any other save or line in full first (the program never starts a
+   that keeps no `var` (a typed line with a mistake is refused at once, with the full compile's words); the server compiles any other save or line in full first (the program never starts a
    compiler: before the server listens a save waits and a line waits for it). The server proves the new code right
    after the swap: a refusal is printed on the program's console (`spite: the checks after the swap refuse the code
    now running`) and stays until a save fixes it. A save whose new code crashes right after the swap is reported and
