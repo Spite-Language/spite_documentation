@@ -114,8 +114,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 `export fn`, Go through `//export` in a `c-shared` build.
 
 - Make a `DynamicLibrary()` (a plain class), open the file in the wrapper's constructor with `var opened =
-  library.load("libpack.so")` (answers whether it opened; `crash opened` or handle `false`), and write each function
-  the program calls into `library.functions` there: `library.functions["pack_block"] =
+  library.load_file("libpack.so")` (answers whether it opened; `crash opened` or handle `false`), and write each function
+  the program calls into `library.declarations` there: `library.declarations["pack_block"] =
   DynamicLibrary.FunctionDeclaration("pack_block", [DynamicLibrary.Argument("packer", DynamicLibrary.CPointer),
   DynamicLibrary.Argument("input", Buffer)], DynamicLibrary.CInt)`. The key is the Spite name, the first argument the
   C name (or a `DynamicLibrary.Export`), then C's arguments in C's order and its answer (`Nothing` for `void` or an
@@ -126,10 +126,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   number-only `type` (by address; `DynamicLibrary.CValue<Point>` passes it by value, and an answer declared
   `CValue<Point>` is a new `Point`) still crosses as it does. A C enum is a Spite enum with every value numbered
   (`'r8g8b8a8_unorm' = 37`); an answer it does not list halts at the call. No headers, no C constants: write the number.
-- Call it like a `Call`: `var call = DynamicLibrary.Call(library.functions["pack_block"])`, then
+- Call it like a `Call`: `var call = DynamicLibrary.Call(library.declarations["pack_block"])`, then
   `call.arguments["packer"] = packer` for every argument (cast to its declared class), then `return call.call()`. An
   entry is not callable itself. An entry written only on some paths (inside an `if`, or outside the constructor) is
-  read into a variable and guarded first: `var declared = library.functions["x"]`, `fallback declared`,
+  read into a variable and guarded first: `var declared = library.declarations["x"]`, `fallback declared`,
   `DynamicLibrary.Call(declared)`. `library.pack_block(...)` by its C name is a compile error whose words write the
   declaration. A function is looked up at its first call; a missing one halts there, naming the function and file.
 - `library.exports` is a `List<DynamicLibrary.Export>` (`name`, `address`): `exports.find_by_name("lstrlenA")`

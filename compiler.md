@@ -142,7 +142,7 @@ run the executable. The program is given no flag at all: it reads its settings f
 
 The program the compiler builds runs in the folder you ran it from, its own: a relative path the program opens
 (`File("save.txt")`, `Directory("levels")`, a cache folder) is relative to that folder, not to the compiler's
-repository, and so is a library it loads by a relative path (`library.load("fixture.dll")`).
+repository, and so is a library it loads by a relative path (`library.load_file("fixture.dll")`).
 
 ## Choose the outputs
 
