@@ -231,7 +231,10 @@ A check on something that cannot be null proves nothing: `fallback tracker` writ
 plain `Tracker`. On a line of its own the compiler removes it and names the check that already proved it ("fixed:
 'tracker' was already narrowed by 'fallback tracker' on line 8; removed this check"), whatever the type, text and
 numbers included. An `if` on it becomes the code it runs, "fixed: 'number' was already narrowed by 'if number' on line 18; removed
-the 'if' and kept the code it runs". In a `while` condition it is an error with the same words, ending in "remove this check".
+the 'if' and kept the code it runs". In a `while` condition, and on either side of an `and` or `or`, it is an error with the same words, ending in "remove this check".
+A `while` condition is tested again after its body, so it is a new proof when the body may change what it tests:
+after `fallback root`, `while root and steps < 3 { walk(root) }` is accepted when `walk` may set `root` to `null`,
+and narrows `root` in the body again.
 A check after a call handed anything on its path (`fallback bunda.cu` again after `clean(bunda)`) is a new proof and stays, in every program.
 
 ### A call may undo a proof
@@ -270,6 +273,7 @@ var name = "goblin"
 ```
 ```gdscript title=call_undoes_proof_error/call_undoes_proof_error.spite entry error
 var console = Console()
+
 var target: Monster?
 
 func CallUndoesProofError() {
@@ -298,6 +302,7 @@ var name = "goblin"
 ```
 ```gdscript title=call_keeps_proof/call_keeps_proof.spite entry
 var console = Console()
+
 var shown = 0
 var target: Monster?
 
@@ -368,6 +373,7 @@ func Monster(starting_name: String) {
 ```
 ```gdscript title=proven_present/proven_present.spite entry
 var console = Console()
+
 var target: Monster? = Monster("ogre")
 
 func ProvenPresent() {
@@ -609,6 +615,7 @@ there and answers "nothing", and no code after it runs. A failed one is remember
 
 ```gdscript title=assert_guard/assert_guard.spite entry
 var console = Console()
+
 var names = ["ada", "bo"]
 
 func AssertGuard() {
@@ -700,6 +707,7 @@ enum Day {
 }
 
 var console = Console()
+
 var rows = [10, 20, 30]
 
 func FallbackEnumError() {
@@ -725,6 +733,7 @@ narrows `found`, `if not left or not right { return -1 }` narrows both, and `if 
 
 ```gdscript title=leaving_if/leaving_if.spite entry
 var console = Console()
+
 var prices = Dictionary<String, Integer>()
 
 func LeavingIf() {
@@ -821,6 +830,7 @@ so, and compiles the fixed file:
 
 ```gdscript title=default_guard_error/default_guard_error.spite entry
 var console = Console()
+
 var names = List<String>()
 
 func DefaultGuardError() {
@@ -850,6 +860,7 @@ The file then reads top to bottom:
 
 ```gdscript title=default_guard_fixed/default_guard_fixed.spite entry
 var console = Console()
+
 var names = List<String>()
 
 func DefaultGuardFixed() {
@@ -884,6 +895,7 @@ rewritten the same way into the `fallback` it is:
 
 ```gdscript title=default_answer/default_answer.spite entry
 var console = Console()
+
 var text = ""
 
 func DefaultAnswer() {
@@ -960,6 +972,7 @@ names `crash` for when absence there is a bug:
 
 ```gdscript title=constructor_assert_error/constructor_assert_error.spite entry error
 var console = Console()
+
 var ready = false
 
 func ConstructorAssertError() {
@@ -980,6 +993,7 @@ operands and of the other names in scope, so nothing has to be written and nothi
 
 ```gdscript title=crash_guard/crash_guard.spite entry
 var console = Console()
+
 var names = Dictionary<String, String>()
 
 func CrashGuard() {
@@ -1062,6 +1076,7 @@ time, whose answer is `null` for a function that answers nothing
 
 ```gdscript title=dropped_answer_error/dropped_answer_error.spite entry error
 var console = Console()
+
 var names = ["Ada", "Grace"]
 
 func DroppedAnswerError() {

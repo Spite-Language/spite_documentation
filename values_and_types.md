@@ -38,6 +38,7 @@ as in a hash or a noise function, the code says so with a function named for it:
 
 ```gdscript title=numeric_overflow/numeric_overflow.spite entry
 var console = Console()
+
 var _value_that_fits_a_byte = 200
 var _large_hash: UnsignedInteger = 4000000000
 
@@ -113,6 +114,7 @@ function that says so:
 
 ```gdscript title=wrapping_by_name/wrapping_by_name.spite entry
 var console = Console()
+
 var _hash_offset_basis: UnsignedLong = 1469598103934665603
 var _hash_prime: UnsignedLong = 1099511628211
 
@@ -160,6 +162,7 @@ not fit (`nan`, infinity, a `Double` beyond the largest `Float`), so it is decla
 
 ```gdscript title=narrowing_a_cast/narrowing_a_cast.spite entry
 var console = Console()
+
 var _reading = 3.75
 var _count = 300
 
@@ -255,6 +258,7 @@ the assignment's error: narrow one side by hand on its own line (`var converted:
 
 ```gdscript title=wider_comparison/wider_comparison.spite entry
 var console = Console()
+
 var _past_a_byte = 262
 
 func WiderComparison() {
@@ -263,7 +267,7 @@ func WiderComparison() {
     var written = encoded[0]
     var color_type = _past_a_byte
     console.print("same byte", color_type == written)
-    var progress: Integer = 0
+    var progress = 0
     console.print("mathematically true", -0.5 < progress)
 }
 ```
@@ -278,10 +282,10 @@ Arithmetic still works in the left side's type and asks for the wider operand fi
 var console = Console()
 
 func CastingFixed() {
-    var progress: Integer = 0
+    var progress = 0
     console.print("mathematically true", -0.5 < progress)
-    var price: Float = 3.0
-    var quantity: Integer = 2
+    var price = 3.0
+    var quantity = 2
     console.print("total", price * quantity)
 }
 ```
@@ -406,6 +410,7 @@ hashes and binary formats use; each is written in place, touches no memory and a
 
 ```gdscript title=bitwise_basics/bitwise_basics.spite entry
 var console = Console()
+
 var _upper_four_bits_set: Byte = 240
 
 func BitwiseBasics() {
@@ -484,8 +489,12 @@ A number that means something is given a name: a private attribute whose default
 of three or more digits that is neither a power of ten nor a power of two is an error asking for that attribute,
 and so is a decimal that is a library preset (`3.14159` names `Float.Pi()`), which the compiler rewrites to the preset
 when it is that preset digit for digit in the class it is built as (`3.1415927` as a `Float` becomes `Float.Pi()`); an attribute's default, the body of a
-preset, a number compared inside a `crash` in a test (`crash total == 1001` in `test_...`), numbers of one or two
-digits and text are left alone. The rule and its exact message are in
+preset, a number compared inside a `crash` in a test (`crash total == 1001` in `test_...`), a number written as a
+tag attribute's whole value (`attack_speed={1.2}`, `width={146}`: the prop's name is the number's name; a preset's exact
+decimal still becomes the preset), numbers of one or two digits and text are left alone. The same number inside an
+expression in the brace (`width={146 * scale}`) still needs its name. A private attribute that only named a number
+for one prop (`var _attack_speed = 1.2`, nothing writes it and its one read is `attack_speed={_attack_speed}`) is
+removed and its number written in the brace, with a `fixed:` line. The rule and its exact message are in
 [style.md](style.md#a-number-gets-a-name). A named number costs nothing: an attribute nothing writes is read as
 its default where it is read, so it compiles to the number itself, and it bounds a range as the number does
 (`floor.minimum(_hundred) * 1000` keeps no overflow check). A preset may be the default
@@ -582,6 +591,19 @@ each holds, and two of different classes are not equal ([Every class has equals]
 `===` and `!==` ask whether two values hold the very same object, on a value read as any `type` and on a union
 whose members are all classes, with nothing to narrow first ([The same instance](functions_and_operators.md#the-same-instance)).
 
+### A literal says its own type
+
+`0.0` is a `Float` and `0` an `Integer`, so a type written beside such a literal says it twice, and the compiler
+removes it with a `fixed:` line, wherever the `var` is (an attribute or a local): `var grow: Float = 0.0` becomes
+`var grow = 0.0`, `var count: Integer = 0` becomes `var count = 0`, and a `Float` written over a whole number writes
+the decimal literal instead, `var scale: Float = 1` becoming `var scale = 1.0`. A written type that says more stays:
+`var size: Long = 0`, `var ratio: Double = 1.0`, `var maybe: Float? = 0.0`, a `type` or a union.
+
+The same holds for the `<...>` of a construction whose literal arguments already decide every codegen value:
+`Vector3<Float>(1.2, 1.3, 1.8)` becomes `Vector3(1.2, 1.3, 1.8)`, an argument, a `return` or a default alike, while
+`List<Integer>()` and `Dictionary<String, Long>()` keep theirs, since nothing in their arguments says them
+([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)).
+
 ## `String`
 
 Immutable, length-prefixed (not a bare `char*`), reference counted. A value is placed inside written text rather
@@ -610,6 +632,7 @@ itself, so the value is written directly, and where text is wanted it becomes te
 
 ```gdscript title=lone_hole/lone_hole.spite entry error
 var console = Console()
+
 var label = ""
 
 func LoneHole() {
@@ -630,6 +653,7 @@ ordinary text.
 
 ```gdscript title=direct_text/direct_text.spite entry
 var console = Console()
+
 var label = ""
 
 func DirectText() {
@@ -827,6 +851,7 @@ naming the place:
 
 ```gdscript title=anything_named/anything_named.spite entry error
 var console = Console()
+
 var held: Anything? = null
 
 func AnythingNamed() {
@@ -994,8 +1019,9 @@ enum Course {
     'dessert'
 }
 
-var served: Course = 'soup'
 var console = Console()
+
+var served: Course = 'soup'
 
 func EnumWalk() {
     Course.values.each(list_course)
@@ -1355,7 +1381,11 @@ wanted, a class's attribute or function checked against a member's type, a gener
 fits when it has each member the `type` writes, in its form and typed as the `type` says. An attribute member needs
 an attribute; a function member needs a function with as many parameters, each of exactly the type asked, answering the
 type asked, or an attribute holding such a function that cannot be `null`, or a function one of the class's member
-templates makes. A parameter is matched exactly because a caller through the `type` may hand it anything the member
+templates makes. An attribute member is also met by a getter with no parameters answering the member's type
+(`func get_part(): Part` beside a private `_part` meets `part: Part`), the way a read of `part` on the class calls
+that getter, as long as nothing in the program writes the member through the `type`: a write through it is refused,
+naming the setter the class lacks. A function held in an attribute member, `on_ring: Function<Integer, Nothing>?`, is
+called through the `type` as through the class, `listener.on_ring(3)` after `fallback listener.on_ring`. A parameter is matched exactly because a caller through the `type` may hand it anything the member
 takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
 a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`
 either. A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s

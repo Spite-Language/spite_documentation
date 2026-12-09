@@ -1467,8 +1467,9 @@ the pass, the loop is the loop as written.
 ```spite
 var angle = 0.0
 var turns = 0
-var _full_turn = Float.Tau()
 var speed: Float
+
+var _full_turn = Float.Tau()
 
 func Orbit(seed: Integer) {
     speed = seed % 17 + 1
@@ -1628,7 +1629,7 @@ several times does not run its conversions one after another.
 
 ```spite
 func scaled_sum(values: List<Float>, shift: Float): Float {
-    var total: Float = 0.0
+    var total = 0.0
     var index = 0
     while index < values.count() {
         total = total + (values[index] + shift) * 1.5 + 0.25

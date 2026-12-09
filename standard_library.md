@@ -119,6 +119,7 @@ call wrote through every name holding the text and a rewrite would change what t
 
 ```gdscript title=text_built_anew/text_built_anew.spite entry
 var console = Console()
+
 var _letter_a = 97
 
 func TextBuiltAnew() {
@@ -194,6 +195,7 @@ characters) halts, like a cast that cannot fit. So a test of one character is wr
 
 ```gdscript title=rune_members/rune_members.spite entry
 var console = Console()
+
 var _e_acute = 233
 
 func RuneMembers() {
@@ -451,6 +453,7 @@ one call and walk the buffer rather than record by record.
 
 ```gdscript title=byte_records/byte_records.spite entry
 var console = Console()
+
 var _first_record_value: Long = 1111
 var _second_record_value: Long = 2222
 
@@ -650,6 +653,7 @@ program that calls `changes()` once a frame sees a save about 100 ms after it ha
 ```gdscript title=watch_folder/watch_folder.spite entry
 var console = Console()
 var program = Program()
+
 var _most_tries = 250
 
 func WatchFolder() {
@@ -750,6 +754,7 @@ What the child writes to its error stream goes to the program's own error stream
 
 ```gdscript title=process_limits/process_limits.spite entry
 var console = Console()
+
 var _patience_seconds = 300
 
 func ProcessLimits() {
@@ -1073,7 +1078,9 @@ and so is a game server.
 
 ```gdscript title=tcp_echo/tcp_echo.spite entry
 var console = Console()
+
 var server = Tcp.Server()
+
 var _echo_port = 47401
 
 func TcpEcho() {
@@ -1147,6 +1154,7 @@ by asking for the wrong one.
 
 ```gdscript title=udp_ping/udp_ping.spite entry
 var console = Console()
+
 var _ping_port = 47402
 
 func UdpPing() {
@@ -1424,6 +1432,7 @@ read inside the window is one load, with no test at all
 
 ```gdscript title=byte_numbers/byte_numbers.spite entry
 var console = Console()
+
 var _first_record = 1200
 
 func ByteNumbers() {

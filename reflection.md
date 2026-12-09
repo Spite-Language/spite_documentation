@@ -501,6 +501,7 @@ type Component {
 }
 
 var console = Console()
+
 var components = List<Component>()
 
 func PassingAClass() {
@@ -702,6 +703,7 @@ var speed = 2.5
 ```
 ```gdscript title=walk_numbers/walk_numbers.spite entry
 var console = Console()
+
 var monster = Monster()
 
 func WalkNumbers() {
@@ -2045,7 +2047,7 @@ generic $uniforms_type
 var key = "custom"
 ```
 ```gdscript title=generic_copies_are_classes/glow.spite
-var strength: Float = 1.0
+var strength = 1.0
 ```
 ```gdscript title=generic_copies_are_classes/generic_copies_are_classes.spite entry
 var console = Console()
@@ -2084,6 +2086,7 @@ name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error
 var console = Console()
+
 var attributes = List<String>()
 
 func ReflectionNames() {

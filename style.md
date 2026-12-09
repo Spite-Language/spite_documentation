@@ -43,7 +43,9 @@ that only formats: `--check` formats and checks without building ([compiler.md](
 - The fewest parentheses that keep the meaning: `1 + 2 * 3`, not `1 + (2 * 3)`.
 - A list, object or call that fits in 120 columns goes on one line with `, `; a longer one is broken one entry
   per line, with no commas for a list or object literal and with trailing commas for a call.
-- One blank line between declarations at file level; consecutive `var`s may stay grouped.
+- One blank line between declarations at file level, except inside a group of attributes: the attributes holding
+  singletons, the public ones and the private ones each stand together, with one blank line between two groups
+  ([below](#a-file-is-ordered)).
 - A self-closing tag has one space before `/>` and an opening tag none before `>`: `<Ui.Image />`, `<Ui.Text>`
   ([markup.md](markup.md#how-it-is-written)).
 - A switch case with one short statement stays on its line; `crash false` becomes a bare `crash`, the one form
@@ -81,9 +83,13 @@ short form is made the only form the compiler accepts. In the same spirit:
 ## A file is ordered
 
 A file holds, in this order: the `singleton` line, `generic` lines, enums, unions, types, variables, the
-constructor, then functions ([classes_and_files.md](classes_and_files.md#what-a-file-holds)). A file of yours
-that is out of order is put back in order by the compiler, which moves each declaration (with the comment lines
-right above it) and says so, then compiles the fixed file:
+constructor, then functions ([classes_and_files.md](classes_and_files.md#what-a-file-holds)). The variables come in
+three groups: those holding a singleton (a class whose file starts with `singleton`, whatever the variable's own
+name), then public ones, then private ones (`_name`); inside each, one with a default comes before one without, and
+otherwise the order written is kept. One blank line stands between two groups that both have variables, and none
+inside a group. The functions after the constructor, conversions and presets are the public ones, then the private
+ones, each in the order written. A file of yours that is out of order is put back in order by the compiler, which
+moves each declaration (with the comment lines right above it) and says so, then compiles the fixed file:
 
 ```gdscript title=declaration_order_error/declaration_order_error.spite entry
 var console = Console()
@@ -98,7 +104,57 @@ var label = "late"
 late
 ```
 ```diagnostic
-fixed: a variable came after the constructor here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, variables with a default, variables without one, the constructor, conversions, presets, then functions
+fixed: a variable came after the constructor here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, conversions, presets, public functions, then private functions
+```
+
+A file written in any order of groups is grouped the same way, and since the compiler gives defaults in the order
+their reads need ([classes_and_files.md](classes_and_files.md#defaults-are-given-in-the-order-their-reads-need)), a
+public default may read a private attribute below it:
+
+```gdscript title=grouped_file/grouped_file.spite entry
+var _count = 2
+var total: Integer = _count * 10
+var console = Console()
+
+func GroupedFile() {
+    _show()
+    report()
+}
+
+func _show() {
+    console.print(_count)
+}
+
+func report() {
+    console.print(total)
+}
+```
+```output
+2
+20
+```
+
+is rewritten as:
+
+```gdscript
+var console = Console()
+
+var total: Integer = _count * 10
+
+var _count = 2
+
+func GroupedFile() {
+    _show()
+    report()
+}
+
+func report() {
+    console.print(total)
+}
+
+func _show() {
+    console.print(_count)
+}
 ```
 
 ## The compiler fixes what has one fix
@@ -214,9 +270,9 @@ What the compiler fixes for you, and what it leaves as an error:
   ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)). A read of a library member
   that was renamed is rewritten to its new name: `call.line` on a `Spite.CallDeclaration` becomes `call.source_line`
   ([reflection.md](reflection.md#the-calls-written-in-the-source)).
-- **Placement.** A declaration out of order is moved with the comment lines above it, a comment in the wrong place
-  moves to the top of the file, a `var` that a default above it reads moves above that default
-  ([classes_and_files.md](classes_and_files.md#a-default-reads-only-what-is-above-it)), and a `union` or `type` two
+- **Placement.** A declaration out of order is moved with the comment lines above it (attributes grouped as
+  singletons, public, private, and public functions before private ones, [below](#a-file-is-ordered)), a comment in
+  the wrong place moves to the top of the file, and a `union` or `type` two
   classes of one root declare alike moves to the class of the lowest folder holding both, with every use rewritten.
 - **Paths.** A path that names a folder and then its own file, `Framework.Framework.Component`, becomes
   `Framework.Component`, since a folder is its own class ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)),
@@ -263,6 +319,7 @@ spelling (an abbreviation of several meanings, a single letter) stays an error, 
 
 ```gdscript title=lint_error/lint_error.spite entry
 var console = Console()
+
 var msg = ""
 
 func LintError() {
@@ -285,6 +342,7 @@ The old spellings of the number types are errors that name the new one: `Int` is
 
 ```gdscript title=single_letter/single_letter.spite entry error
 var console = Console()
+
 var n = 0
 
 func SingleLetter() {
@@ -364,6 +422,7 @@ var world = World()
 ```
 ```gdscript title=unused_marker/unused_marker.spite entry error
 var console = Console()
+
 var mover = Mover()
 
 func UnusedMarker() {
@@ -497,7 +556,8 @@ func days_of(cycles: Integer, remaining: Integer): Integer {
 ```
 
 `146097` in the middle of the arithmetic is an error that asks for this form:
-`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`.
+`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`. A tag attribute's whole value is already named by the prop, so `width={146}` stands
+([values_and_types.md](values_and_types.md#named-numbers)).
 It covers a whole number of three or more digits that is neither a power of
 ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Double.Pi()` and `Float.Pi()`).
 A decimal written digit for digit as a preset of the class it is built as has one fix, so the compiler writes the
