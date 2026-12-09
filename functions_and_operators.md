@@ -37,7 +37,7 @@ Calling it is `change(text)` or `change.call_function(text)`, which are the same
 like any call; and the value is also its own reflection, with `.name`, `.arguments` (all but the last type),
 `.returns` (the last), `.declaration` and `.owner`, the instance it runs on. A typed value goes where a plain `Function`
 is expected, never the other way round. `.returns` is exactly the declared answer, a `Class`, a `Union` or
-a `Type`, and the `Nothing` union for a function declared without a return type. A function that is a text's or a number's (`greeting.contains`) is bound to a copy of the value.
+a `Type`, and the `Nothing` union for a function declared without a return type. A function value is what `each`, `map`, `filter` and the other forms of a list or a [range](collections.md#a-range-of-numbers) take: `names.map(shout)` collects what `shout` answers for each name, and `names.each_with_index(show)` calls `show(name, index)` ([Passing a function for each element](collections.md#passing-a-function-for-each-element)). A function that is a text's or a number's (`greeting.contains`) is bound to a copy of the value.
 A function value whose answer may be null answers it as null wherever it is held. Two function values are `==`
 when they name the same function bound to equal owners, however each was made (`shouter.shout == shouter.shout`
 is true, `shouter.shout == other.shout` only when `shouter == other`;
