@@ -516,10 +516,10 @@ worked out while compiling, so the check folds away with the branch it guards.
   compile server in the background, which builds the program once and keeps what it built. The running program asks
   it itself, over the server's port on `127.0.0.1`, with no compiler started per save, so a save or a line keeps
   reloading after the window the program was started from is closed. A reload asks it first:
-  when the saved files changed function bodies, defaults or added private attributes (the same signatures, enums
-  and other attributes), the server parses only the changed files, builds just their functions again and answers in
+  when the saved files changed function bodies, defaults or added private attributes or private functions (the same
+  signatures, enums and other attributes), the server parses only the changed files, builds just their functions again and answers in
   seconds, with the same lines a reload prints, and a line that only calls a function of the entry with literals
-  (`shot("intro", 2)`) then runs as usual. A changed function may call, read, write and make other things as long as
+  (`shot("intro", 2)`) then runs as usual. A save of the same bytes answers `unchanged` at once. A changed function may call, read, write and make other things as long as
   the program's whole-program answers stay: the same functions wait, the same singletons are locked or shared, and no
   rebuilt function may write an attribute it could not write before. A changed default reaches the objects already
   made as in a full reload. A typed line is answered by the server the same way (its `run_line` is a changed body),

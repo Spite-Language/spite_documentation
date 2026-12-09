@@ -499,7 +499,7 @@ and so is a decimal that is a library preset (`3.14159` names `Float.Pi()`), whi
 when it is that preset digit for digit in the class it is built as (`3.1415927` as a `Float` becomes `Float.Pi()`); an attribute's default, the body of a
 preset, a number compared inside a `crash` in a test (`crash total == 1001` in `test_...`), a number written as a
 tag attribute's whole value (`attack_speed={1.2}`, `width={146}`: the prop's name is the number's name; a preset's exact
-decimal still becomes the preset), numbers of one or two digits and text are left alone. The same number inside an
+decimal still becomes the preset), numbers of one or two digits, text, and the numbers in code the compiler writes itself (the piece numbers of a `--hot-reload` build's `_live_written` and `_live_run`, past 100 for a class with many braces) are left alone. The same number inside an
 expression in the brace (`width={146 * scale}`) still needs its name. A private attribute that only named a number
 for one prop (`var _attack_speed = 1.2`, nothing writes it and its one read is `attack_speed={_attack_speed}`) is
 removed and its number written in the brace, with a `fixed:` line. The rule and its exact message are in
