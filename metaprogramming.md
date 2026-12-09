@@ -632,6 +632,7 @@ func reset() {
 generic $system_type
 
 var console = Console()
+
 var system = $system_type()
 
 func run_all(amount: Integer) {
@@ -703,6 +704,7 @@ func update_each(amount: Integer, label: String, scale: Float) {
 generic $system_type
 
 var console = Console()
+
 var system = $system_type()
 
 func run(start: Integer) {

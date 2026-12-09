@@ -371,6 +371,7 @@ leaves `size` at most `limit`); a total assigned once per pass holds at most as 
 
 ```gdscript title=ranged/ranged.spite entry
 var console = Console()
+
 var _two_billion = 2000000000
 
 func Ranged() {

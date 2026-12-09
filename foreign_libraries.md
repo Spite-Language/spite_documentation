@@ -471,6 +471,7 @@ var numbers = DynamicLibrary(
         ),
     },
 )
+
 var scale = 3
 
 func MappedByC() {
@@ -535,6 +536,7 @@ var user32 = DynamicLibrary(
         ),
     },
 )
+
 var windows = Dictionary<Long, Window>()
 var procedure: ForeignCallback? = null
 
@@ -597,6 +599,7 @@ var vulkan = DynamicLibrary(
         "stop_listening": DynamicLibrary.FunctionDeclaration("stop_listening", [], Nothing),
     },
 )
+
 var _messenger: ForeignCallback? = null
 
 func Device() {
@@ -824,6 +827,7 @@ var library = DynamicLibrary(
         "destroy": DynamicLibrary.FunctionDeclaration("pack_destroy", [DynamicLibrary.Argument("packer", Long)], Nothing),
     },
 )
+
 var handle: Long = 0
 
 func Packer(level: Integer) {

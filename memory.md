@@ -211,6 +211,7 @@ func update_each(moving: Moving) {
 ```
 ```gdscript title=row_doc/row_doc.spite entry
 var console = Console()
+
 var positions = List<Position>()
 var velocities = List<Velocity>()
 var mover = Mover()
@@ -291,6 +292,7 @@ func fill_attribute(attribute: AttributeDeclaration, row: $row_type, index: Inte
 ```gdscript title=walked_row_doc/walked_row_doc.spite entry
 var console = Console()
 var columns = Columns()
+
 var runner = Runner<Mover.Moving>()
 var mover = Mover()
 
@@ -426,11 +428,12 @@ type Moving {
 }
 
 var console = Console()
-var runner = Runner<Moving>()
-var mover = Mover()
 var positions = Column<Position>()
 var velocities = Column<Velocity>()
 var trails = Column<Trail>()
+
+var runner = Runner<Moving>()
+var mover = Mover()
 
 func SparseRowDoc() {
     var first = Position()
@@ -530,6 +533,7 @@ func made_argument(argument: Argument, rows: List<Integer>): argument.class {
 var console = Console()
 var positions = Column<Position>()
 var velocities = Column<Velocity>()
+
 var runner = Runner<Mover>()
 
 func FilledArgumentsDoc() {
@@ -559,6 +563,7 @@ back-reference). The compiler calls it automatically the moment the last referen
 
 ```gdscript title=drop_basics/resource.spite
 var console = Console()
+
 var name: String
 
 func Resource(new_name: String) {
@@ -590,6 +595,7 @@ fine. A `drop()` that needs the object's data afterwards keeps a copy:
 
 ```gdscript title=drop_keeps_a_copy/note.spite
 var keeper = Keeper()
+
 var is_a_copy = false
 var name: String
 
@@ -718,6 +724,7 @@ with a count even though `leaf` is the attribute that can be `null`, and the pai
 
 ```gdscript title=back_reference_family/parent.spite
 var console = Console()
+
 var children = List<Child>()
 var name: String
 
@@ -826,6 +833,7 @@ where the names go.
 
 ```gdscript title=partner_pair_doc/person.spite
 var console = Console()
+
 var partner: Person? = null
 var name: String
 
@@ -881,6 +889,7 @@ the last holder of the parent goes, its `drop()` runs, then each child's, in the
 
 ```gdscript title=parent_without_null_doc/parent.spite
 var console = Console()
+
 var children = List<Child>()
 var name: String
 
@@ -899,6 +908,7 @@ func drop() {
 ```
 ```gdscript title=parent_without_null_doc/child.spite
 var console = Console()
+
 var parent: Parent
 var name: String
 
@@ -971,6 +981,7 @@ object reaches what is being filled, so the compiler marks nothing there.
 
 ```gdscript title=joined_pair_doc/person.spite
 var console = Console()
+
 var partner: Person? = null
 var name: String
 

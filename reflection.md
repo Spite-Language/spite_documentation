@@ -501,6 +501,7 @@ type Component {
 }
 
 var console = Console()
+
 var components = List<Component>()
 
 func PassingAClass() {
@@ -702,6 +703,7 @@ var speed = 2.5
 ```
 ```gdscript title=walk_numbers/walk_numbers.spite entry
 var console = Console()
+
 var monster = Monster()
 
 func WalkNumbers() {
@@ -2084,6 +2086,7 @@ name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error
 var console = Console()
+
 var attributes = List<String>()
 
 func ReflectionNames() {

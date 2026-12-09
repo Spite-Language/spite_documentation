@@ -38,6 +38,7 @@ as in a hash or a noise function, the code says so with a function named for it:
 
 ```gdscript title=numeric_overflow/numeric_overflow.spite entry
 var console = Console()
+
 var _value_that_fits_a_byte = 200
 var _large_hash: UnsignedInteger = 4000000000
 
@@ -113,6 +114,7 @@ function that says so:
 
 ```gdscript title=wrapping_by_name/wrapping_by_name.spite entry
 var console = Console()
+
 var _hash_offset_basis: UnsignedLong = 1469598103934665603
 var _hash_prime: UnsignedLong = 1099511628211
 
@@ -160,6 +162,7 @@ not fit (`nan`, infinity, a `Double` beyond the largest `Float`), so it is decla
 
 ```gdscript title=narrowing_a_cast/narrowing_a_cast.spite entry
 var console = Console()
+
 var _reading = 3.75
 var _count = 300
 
@@ -255,6 +258,7 @@ the assignment's error: narrow one side by hand on its own line (`var converted:
 
 ```gdscript title=wider_comparison/wider_comparison.spite entry
 var console = Console()
+
 var _past_a_byte = 262
 
 func WiderComparison() {
@@ -406,6 +410,7 @@ hashes and binary formats use; each is written in place, touches no memory and a
 
 ```gdscript title=bitwise_basics/bitwise_basics.spite entry
 var console = Console()
+
 var _upper_four_bits_set: Byte = 240
 
 func BitwiseBasics() {
@@ -627,6 +632,7 @@ itself, so the value is written directly, and where text is wanted it becomes te
 
 ```gdscript title=lone_hole/lone_hole.spite entry error
 var console = Console()
+
 var label = ""
 
 func LoneHole() {
@@ -647,6 +653,7 @@ ordinary text.
 
 ```gdscript title=direct_text/direct_text.spite entry
 var console = Console()
+
 var label = ""
 
 func DirectText() {
@@ -844,6 +851,7 @@ naming the place:
 
 ```gdscript title=anything_named/anything_named.spite entry error
 var console = Console()
+
 var held: Anything? = null
 
 func AnythingNamed() {
@@ -1011,8 +1019,9 @@ enum Course {
     'dessert'
 }
 
-var served: Course = 'soup'
 var console = Console()
+
+var served: Course = 'soup'
 
 func EnumWalk() {
     Course.values.each(list_course)

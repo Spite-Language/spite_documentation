@@ -187,11 +187,15 @@ A file contains only declarations, in this order:
    and one that two classes of a folder declare moves to the folder's class
    ([below](#a-union-or-type-two-classes-declare)). Other classes give an enum's values by their short form
    (`'mage'`) and write `Player.Job` only where a variable must hold one;
-4. `var` declarations: the attributes, each with a default value;
+4. `var` declarations, the attributes, in three groups: those holding a singleton (`var console = Console()`), then
+   public ones, then private ones (`_name`), with one blank line between two groups and none inside one;
 5. the constructor;
-6. the other `func`s.
+6. the other `func`s: public ones, then private ones.
 
-Anything out of that order is an error naming what came before it ([style.md](style.md#a-file-is-ordered)).
+A file of yours out of that order is put back in order by the compiler, which says so with a `fixed:` line; one
+it never rewrites (the library, a package) is refused naming what came before it ([style.md](style.md#a-file-is-ordered)),
+except for where an attribute holding a singleton sits: whether its class is a singleton can depend on what the
+reading program has loaded, so such a file keeps it in its public or private group if it likes.
 There are **no file-level statements**: no loop, `if` or call outside a function. Move the statement into a
 function, or into the constructor:
 
@@ -473,6 +477,7 @@ defaults run, so it may name a function that reads an attribute the constructor 
 
 ```gdscript title=default_names_a_function/holder.spite
 var console = Console()
+
 var act: Function<Nothing> = rest
 var name: String
 
@@ -508,16 +513,18 @@ and the class is built by this constructor, where the constructor never gives it
 `JsonReader` and `BinaryReader` make the object with its constructor without parameters before they fill it, and
 refuse a class whose constructor takes arguments, so they never leave such an attribute without a value either.
 
-An attribute without a default written above one with a default is moved below it (a `fixed:` line), since a
-file is ordered: the singleton line, generic lines, enums, unions, types, variables with a default, variables
-without one, the constructor, conversions, presets, then functions. In a generic class this is how an attribute of
-`$held_type` is declared, `var held: $held_type`, whatever type is given.
+Inside its group (singletons, public, private), an attribute without a default written above one with a default
+is moved below it (a `fixed:` line), since a file is ordered: the singleton line, generic lines, enums, unions,
+types, variables holding singletons, public variables, private variables (each with a default before those without
+one), the constructor, conversions, presets, public functions, then private functions. In a generic class this is
+how an attribute of `$held_type` is declared, `var held: $held_type`, whatever type is given.
 
 #### A class of a fixed layout keeps its order
 
 The standard library's `Buffer`, `ForeignCallback` and `Spite` reflection classes are laid out in memory in the
 order their attributes are written, and the compiler builds and reads them by that layout. Their attributes stay
-where they are written: one without a default may sit above one with a default, and nothing moves it.
+where they are written: one without a default may sit above one with a default, a private one above a public one,
+and nothing moves them or the blank lines between them. Their functions are ordered like any class's.
 
 ### A default the constructor replaces is removed
 
@@ -543,18 +550,19 @@ before any statement that reads it, names `this` or calls a function of its own 
 do more, such as `Pet()`, stays and runs as written; write the attribute without a default yourself when the
 constructor fills it.
 
-### A default reads only what is above it
+### Defaults are given in the order their reads need
 
-The defaults run in the order they are written, so a default may only read or write an attribute that was already
-given a value: one declared above it, used directly or through a function of its object it calls. A read of one
-declared below it would see no value yet, and a write to it would be undone when its own default runs after. A
-default that reads or writes one declared below it is moved for you when the compiler can: it moves the `var` lines
-into an order where each default uses only those above it, says so with a `fixed:` line, and compiles the fixed
-file, so a development build and any other read the same values:
+The compiler gives the attributes their defaults in the order their reads need, not the order they are written: a
+default that reads or writes another attribute, directly or through a function of its object it calls, runs after
+that attribute's own default. So the file stays grouped for reading (singletons, public, private) and a public
+default may read a private attribute declared below it; nothing is moved and nothing is refused for the order.
+Defaults that need nothing from each other run in the order they are written:
 
 ```gdscript title=default_order/default_order.spite entry
 var console = Console()
+
 var tripled: Integer = _hundred * 3
+
 var _hundred = 100
 
 func DefaultOrder() {
@@ -564,16 +572,15 @@ func DefaultOrder() {
 ```output
 300
 ```
-```diagnostic
-fixed: '_hundred' was declared below 'tripled', whose default reads it; moved it above, since a default may only read or write attributes already given a value
-```
 
-A write counts the same way. Here `start()` sets `_ready`, so `_ready` is moved above `started`, and its default
-`false` runs before the write instead of after it:
+A write counts the same way. Here `start()` sets `_ready`, so `_ready` is given its default `false` first and the
+write in `started`'s default comes after it, instead of being undone by it:
 
 ```gdscript title=default_write_order/default_write_order.spite entry
 var console = Console()
+
 var started: Boolean = start()
+
 var _ready = false
 
 func DefaultWriteOrder() {
@@ -588,15 +595,18 @@ func start(): Boolean {
 ```output
 true true
 ```
-```diagnostic
-fixed: '_ready' was declared below 'started', whose default writes it; moved it above, since a default may only read or write attributes already given a value
-```
 
-When no order can work, or the compiler cannot move the lines, it is an error. Defaults that read or write each
-other in a circle, or a default reading or writing its own attribute, could never run:
+The same holds across the files of a reopened class and for a default in a file the compiler never rewrites: the
+order is the compiler's, decided on every compile, so a normal, a `--development` and a kept-slot build read the
+same values. The singletons the defaults make are made in that order too, and destroyed newest first
+([below](#singletons)).
+
+When no order can work it is an error. Defaults that read or write each other in a circle, or a default reading or
+writing its own attribute, could never run:
 
 ```gdscript title=default_circle/default_circle.spite entry error
 var console = Console()
+
 var _first: Integer = _second + 1
 var _second: Integer = _first + 1
 
@@ -605,19 +615,13 @@ func DefaultCircle() {
 }
 ```
 ```diagnostic
-the default of '_first' reads '_second', whose default reads '_first': a default may only read or write attributes already given a value, directly or through the functions it calls, so none of them can come first: give one of them a default that reads or writes none of the others
+the default of '_first' reads '_second', whose default reads '_first': the defaults are given in the order their reads need, and these need each other in a circle, so none of them can come first: give one of them a default that reads or writes none of the others
 ```
 
 The words say `writes` where the default only writes the attribute: `the default of 'started' writes '_ready',
 whose default reads 'started': ...` for a circle through a write, and `the default of '_count' writes '_count'
-itself: ...` for a default whose function sets its own attribute, a write its default would undo.
-
-A line is only moved inside its own file, and only a file of the program's own is rewritten: a loaded package's
-file, a pinned repository's and the standard library's never are ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
-A default reading an attribute that a later file adds to its class, in a reopening, is the error `the default of
-'total' reads 'extra', declared below it in another file of the class: ...` (`writes 'extra'` when its function
-only sets it); one in a file the compiler never
-rewrites is `... declared below it in a file the compiler never rewrites: ..., so declare 'extra' above 'total'`.
+itself, and '_count' has no value until its default is done: give it a default that does not write it` for a
+default whose function sets its own attribute, a write its default would undo.
 
 There is one function per name. A file declaring a name twice is an error, `'DuplicateFunction' declares 'twice'
 twice: a later file may reopen a class and replace a declaration, but one file declares each name once`, and there

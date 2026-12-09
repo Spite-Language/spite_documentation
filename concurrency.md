@@ -169,6 +169,7 @@ the rest of it runs while the loop sleeps. Nothing in the program says so.
 
 ```gdscript title=frame_waits/report_file.spite
 var program = Program()
+
 var text = ""
 
 func fetch() {
@@ -183,6 +184,7 @@ func fetch() {
 ```gdscript title=frame_waits/frame_waits.spite entry
 var console = Console()
 var program = Program()
+
 var report = ReportFile()
 var frames = 0
 
@@ -244,8 +246,10 @@ but lines. None of this is written by the program.
 ```gdscript title=frame_loop/frame_loop.spite entry
 var console = Console()
 var program = Program()
+
 var frame = 0
 var running = true
+
 var _frames_to_run = 200
 
 func FrameLoop() {
@@ -280,8 +284,10 @@ two frames:
 
 ```gdscript title=busy_loop/busy_loop.spite entry
 var console = Console()
+
 var passes: Long = 0
 var running = true
+
 var _passes_to_run: Long = 300000000
 
 func BusyLoop() {

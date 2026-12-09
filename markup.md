@@ -656,8 +656,9 @@ var node = Node(this)
 var zoom = 2
 ```
 ```gdscript title=tree_by_node/gun.spite
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 
 func aim() {
     var camera = node.closest(Camera)
@@ -721,9 +722,10 @@ var node = Node(this)
 var zoom = 2
 ```
 ```gdscript title=passed_where_placed/bloom.spite
+var console = Console()
+
 var node = Node(this)
 var intensity = 0
-var console = Console()
 
 func show() {
     var camera = node.closest(Camera)
@@ -782,8 +784,9 @@ back when a brace of that object calls it. So each `Orbit` below gets the `index
 or however often its brace makes its children:
 
 ```gdscript title=kept_for_the_children/kept_for_the_children.spite entry
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 
 func KeptForTheChildren() {
     var index = 0
@@ -836,8 +839,9 @@ state and gets every attribute the tag writes again. Each set keeps its own obje
 from one tag, never take each other's. An object no tag takes back leaves the tree.
 
 ```gdscript title=matched_among_passed/matched_among_passed.spite entry
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 var shown = true
 var size = 2
 
@@ -920,8 +924,9 @@ Each run gives it again from what is written, its `var` and the assignments to i
 block, so a counter starts again from `0` each time the block runs.
 
 ```gdscript title=local_among_passed/local_among_passed.spite entry
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 var size = 2
 
 func LocalAmongPassed() {
@@ -980,8 +985,9 @@ func LiveLookup() {
 }
 ```
 ```gdscript title=live_lookup/shelf.spite
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 
 func Shelf() {
     <Lamp />

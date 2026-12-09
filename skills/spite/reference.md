@@ -191,15 +191,22 @@ func is_alive(): Boolean {
 ```
 
 - The file name is the class name (`monster.spite` is `Monster`). A file holds declarations only, in this
-  order: a `singleton` line, `generic $name` lines, enums, unions, types, variables with a default, variables without one, the constructor, conversions, presets, then
-  functions (`a file holds declarations and nothing else` for a statement at file level). A file in
-  the wrong order is put back in order by the compiler (`fixed: ... moved it up, since a file is ordered`), except the library's `Buffer`, `ForeignCallback` and `Spite.*` classes, whose attributes keep their written order because the compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is declared, so write '=' and the value`), except an attribute the constructor gives a value on every path (below). A
-  default may only read or write attributes declared above it (directly or through a function of its object, so a
-  function a default calls that sets another attribute counts as a write). One reading or writing an attribute
-  declared below it in the same file is moved for you (`fixed: '_hundred' was declared below 'tripled', whose
-  default reads it; moved it above, ...`, or `whose default writes it`); a circle, a default reading or writing its
-  own attribute, or a use the compiler cannot move (another file of a reopened class, a library file) is an error
-  (`the default of '_first' reads '_second', whose default reads '_first': ...`, `writes` where it only writes). A
+  order: a `singleton` line, `generic $name` lines, enums, unions, types, variables holding singletons
+  (`var console = Console()`), public variables, private variables (`_name`), each group with a default before
+  those without one, the constructor, conversions, presets, public functions, then private functions (`a file holds
+  declarations and nothing else` for a statement at file level). One blank line stands between two groups of
+  variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
+  (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
+  the library's `Buffer`, `ForeignCallback` and `Spite.*` classes keep their attributes as written because the
+  compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is
+  declared, so write '=' and the value`), except an attribute the constructor gives a value on every path (below).
+  Defaults are given in the order their reads need, not the written order: a default reading or writing another
+  attribute (directly or through a function of its object it calls) runs after that attribute's default, so a public
+  default may read a private attribute below it, in any file of the class, and nothing is moved or refused for the
+  order. A circle, or a default reading or writing its own attribute, is an error (`the default of '_first' reads
+  '_second', whose default reads '_first': the defaults are given in the order their reads need, and these need each
+  other in a circle, ...`, `writes` where it only writes). Reflection (`.attributes`, `.functions`) and what follows
+  it (JsonWriter keys, BinaryWriter/BinaryReader) follow the written order after the rewrite. A
   name starting with `_` is private to its class, for reads and writes alike (`'_hidden' is private to 'Secret'`).
 - The function named like the class is the constructor. Do not write an empty one: a class without a constructor
   is made from its defaults, and `func Monster() { }` is an error (`has an empty constructor: delete it`).

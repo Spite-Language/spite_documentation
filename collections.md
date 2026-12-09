@@ -180,6 +180,7 @@ The key type is what you look up by, and the dictionary finds a key the way that
 
 ```gdscript title=number_keys_tasks/number_keys_tasks.spite entry
 var console = Console()
+
 var names = Dictionary<Integer, String>()
 
 func NumberKeysTasks() {
@@ -459,6 +460,7 @@ func Velocity(new_across: Float) {
 ```
 ```gdscript title=bulk_removal_doc/bulk_removal_doc.spite entry
 var console = Console()
+
 var despawned = [false, true, false, true, false]
 
 func BulkRemovalDoc() {
@@ -798,6 +800,7 @@ func Post(new_title: String, new_stage: Stage) {
 ```
 ```gdscript title=post_stages/post_stages.spite entry
 var console = Console()
+
 var posts = List<Post>()
 
 func PostStages() {
@@ -865,6 +868,7 @@ func greet(name: String) {
 ```
 ```gdscript title=passed_function/passed_function.spite entry
 var console = Console()
+
 var greeter = Greeter()
 
 func PassedFunction() {
