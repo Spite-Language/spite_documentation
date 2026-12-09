@@ -1180,7 +1180,8 @@ stays in the package with no error, since another program loading it may need it
   the attributes the same way. A binding nothing reads is an error, even in a loaded package, except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
   binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
   shares a singleton one of them writes. Singletons whose attributes bind each other, even through an ordinary object
-  (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are allowed while no default or
+  (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`; a literal default makes its class,
+`var home: Path = "home"`), are allowed while no default or
   constructor on the circle reads the attribute that closes it (directly or through a function of its class); one that
   reads is an error naming the circle (`singletons initialise each other in a circle`): read it later, or bind one of
   them in the class that uses both. Ordinary
