@@ -3,7 +3,7 @@
 ## Install the compiler
 
 The compiler is [spite_compiler](https://github.com/Spite-Language/spite_compiler), a program written in Spite that
-builds itself and writes Windows x64 machine code directly. It needs no C compiler, linker or other toolchain. Its
+builds itself, runs on Windows x64 and writes machine code directly, for Windows x64 and Linux x64. It needs no C compiler, linker or other toolchain. Its
 standard library is [spite_standard_library](https://github.com/Spite-Language/spite_standard_library). Clone both
 side by side in one folder, under their own names, put the latest release's `spite.exe` and `spite.functions` in
 `spite_compiler/.spite/`, and build the compiler:
@@ -19,7 +19,8 @@ the same bytes, and installs that compiler in its place (the one before it is ke
 that folder on your `PATH`. The latest compiler is what builds the next one, so an old release may no longer build
 today's source: a compiler built from a recent commit is the reliable start.
 [ARCHITECTURE.md](https://github.com/Spite-Language/spite_compiler/blob/master/ARCHITECTURE.md) says how it is built.
-Only Windows x64 is written for now.
+The compiler runs on Windows x64; a program it builds runs on Windows x64, or on Linux x64 with
+`--target-operating-system=linux` ([compiler.md](compiler.md#linux-builds)).
 
 Every program has the standard library with no `load` line: the compiler carries the library it was built with
 inside its own executable, and `--standard-library-path=<folder>` names another

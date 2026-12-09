@@ -673,7 +673,7 @@ the code, the way a class name is written for a `Class`:
 
 | Written | Answers `true` for |
 |---|---|
-| a `type` the code can name, `Named` | a class with each of its members, typed as the type says ([values_and_types.md](values_and_types.md#inline-types-and-duck-typing)) |
+| a `type` the code can name, `Named` | a class with each of its members, typed as the type says, an attribute member met by a getter too ([values_and_types.md](values_and_types.md#inline-types-and-duck-typing)) |
 | a union the code can name, `Pet` | each of its member classes |
 | a class, `Monster` or `List<Integer>` | that class, its generic arguments included |
 | `Number` | a class answering a number's operators: every number class, `Byte` to `Double`, and a program's own |

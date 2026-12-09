@@ -306,11 +306,11 @@ func describe(attribute: Attribute<Console.Printable>) {
 The maths of a game or a renderer are members of the number classes, spelled out in full
 ([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root()`, `sine()`, `arc_tangent_over(run)`,
 `power(exponent)`, `logarithm()`, `ceiling()`, `absolute()`, `minimum(other)`, `is_not_a_number()`. Another language's short
-name is an error that gives the Spite one, on the class that lacks it: `side.sqrt()` is "Float has no function 'sqrt':
-Spite spells it 'square_root', since no name is abbreviated", and so are `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,
+name called on a number is renamed to the Spite one with a `fixed:` line: `side.sqrt()` becomes `side.square_root()`
+("Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it"), and so are `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,
 `atan2`, `pow`, `exp`, `log`, `ln`, `log2`, `log10`, `ceil`, `trunc`, `fabs`, `min`, `max`, `isnan`, `isinf` and
-`isfinite`. There is no `fused_multiply_add`: without a processor flag telling the C compiler the machine has the
-instruction it is a slow exact routine, a cost a reader would not expect from one multiply and add.
+`isfinite`. There is no `fused_multiply_add`: the compiler assumes no fused multiply-add instruction of the machine
+it builds for, so it would be a slow exact routine, a cost a reader would not expect from one multiply and add.
 
 Floats keep infinity and not-a-number, so every edge answers the IEEE 754 value (`(-1.0).square_root()` is
 not-a-number) and nothing halts. Not-a-number is never dropped on the way: `minimum`, `maximum` and `clamp` answer it
@@ -532,8 +532,9 @@ there is no separate reader to open and close.
 
 Two reads in a row run one after the other
 ([concurrency.md](concurrency.md#reads-in-a-row-wait-in-turn)). A read or write of a
-`File`, `console.read_line()`, a `Tcp.Server`'s `accept()`, a connection's `read_line()`, `read_as_string()` and
-`read_as_buffer()`, and `program.sleep()` are the library's waits: inside a state machine the compiler writes, each lets other work run.
+`File`, a file's `lock()`, `console.read_line()`, a `Tcp.Server`'s `accept()`, a `Tcp.Client`'s `connect()`, a
+connection's `read_line()`, `read_as_string()` and `read_as_buffer()`, a UDP `receive`, and `program.sleep()` are the
+library's waits: inside a state machine the compiler writes, each lets other work run.
 Everything else, `Process.run()` included, blocks the thread that calls it.
 
 ## List a directory
@@ -1135,7 +1136,8 @@ the client left: true
 state machine the compiler writes, `accept`, `read_line`, `read_as_string` and `read_as_buffer` are points it returns
 from, so other work runs meanwhile ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). A frame
 loop that serves connections keeps running because the compiler parks the wait, not
-because the program asks whether anything has arrived. Resolving a host name and connecting always wait in place.
+because the program asks whether anything has arrived. Connecting is parked the same way; resolving a host name
+always waits in place.
 
 **A closed peer is an answer, not a failure.** A read answers `null` when the connection has ended, and sets
 `closed`; `read_line()` answers `null` too for a line whose bytes are not UTF-8, and the next call reads the line
@@ -1394,7 +1396,7 @@ binary format, or `_big_endian`, which puts the most significant byte first (PNG
 it reads, one buffer may hold both orders, each read where its format says, and the order of every read is known
 while compiling. A `byte` and a `tiny` are one byte and have no order. A buffer is made with
 `Buffer()`, and how much room it keeps is the compiler's: it grows as bytes are appended. `Buffer(size)` and
-`take_written` are the standard library's own; memory a foreign function writes into is a room declared with that
+`_take_written` are the standard library's own; memory a foreign function writes into is a room declared with that
 function, and the compiler sizes it and reads back what was written
 ([foreign_libraries.md](foreign_libraries.md#rooms)).
 

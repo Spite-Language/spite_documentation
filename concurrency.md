@@ -307,7 +307,7 @@ $ spite --connect=4000 --command="running = false"
 {"ok":true,"value":"","type":""}
 ```
 
-A build without those flags has no check points at all, and its C is byte for byte what it would be if check
+A build without those flags has no check points at all, and its machine code is byte for byte what it would be if check
 points did not exist. The standard library's own loops have none either, so a command waits
 for a library call to return.
 

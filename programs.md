@@ -314,7 +314,8 @@ program has without a line asking for it, then the program's own folder and the 
 ### The standard library needs no load
 
 Every program has the standard library for the system it is compiled for, with no `load` line. The library
-holds `common`, what every system shares, and one folder for each operating system (`windows`, `linux`, `mac`) whose
+holds `common`, what every system shares, and one folder for each operating system (`windows`, `linux`, and `mac`,
+which holds only `Program` so far and is not yet a target) whose
 files reopen the classes that system does differently
 ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). The compiler reads the
 folder of the system the program is compiled for, `windows` or the one `--target-operating-system` names, and that

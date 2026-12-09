@@ -389,8 +389,8 @@ func PersonBasics() {
 age 30
 ```
 
-A class with no constructor is made from its defaults with `Member()`, and writing an empty one is an error,
-because it says nothing. A generic class needs no constructor either:
+A class with no constructor is made from its defaults with `Member()`, and an empty one is removed, because it
+says nothing. A generic class needs no constructor either:
 
 ```gdscript title=team_roster/member.spite
 var name = "unnamed"
@@ -632,7 +632,7 @@ is no overloading: an argument is cast to the parameter's type instead
 
 A constructed object is kept and used. A constructor call written as a statement of its own, `Report(text)`,
 makes an object and throws it away. The construction was the whole point, so it is an error saying to write a
-function instead. `Box<Integer>(3)` on a line of its own is the same error. An object stored in a variable that
+function instead. `Box(3)` on a line of its own is the same error. An object stored in a variable that
 nothing reads is already the unused-name error, and a singleton is exempt, since it is bound as an attribute:
 
 ```gdscript title=dropped_report/report.spite
@@ -741,8 +741,8 @@ for it`). Text held in a local, or with a hole in it, is read at run time. A con
 answer (it prints, reads the system, changes a singleton) always runs at run time, literal or not, and stays a `T?`. A
 conversion with no `null` path needs no narrowing. A class has at most one conversion from each type. It is never
 called by name: where a `String` is given and a `Meters?` is wanted, the compiler calls it, and writing the call
-yourself is an error. `var walked: Meters? = Meters("1200")` is refused with "'Meters("1200")' is what writing
-'"1200"' here already does: the compiler casts a value to the class its place wants, so write '"1200"'", and
+yourself is not kept. `var walked: Meters? = Meters("1200")` is rewritten to `var walked: Meters? = "1200"` with
+`fixed: 'Meters("1200")' is what writing '"1200"' here already does, since its place casts it; wrote '"1200"'`, and
 `var walked = Meters("1200")`, where nothing wants a `Meters`, asks for a place that does, `var converted: Meters? =
 "1200"`. The same holds for numbers and enums: `Float(count)` and `Mood(text)` are written `count` and `text` where a
 `Float` or a `Mood?` is wanted. An enum or a union declared in a class gets its conversions in that class, named by the type
@@ -792,8 +792,8 @@ func SingletonBasics() {
 
 Call sites never change: `var console = Console()` reads the same whether or not the class is a singleton, and
 the class file is where that is said. `.is_singleton` is answered by `Class` for every class, from the
-line. Writing a `func is_singleton()` in a class of your own is an error that tells you to write `singleton` as
-the file's first line, and declaring it in a reopening of `Class` (`spite/class.spite`) is an error too,
+line. A `func is_singleton()` that returns `true` in a class of your own is removed and `singleton` written as
+the file's first line, with a `fixed:` line, and declaring it in a reopening of `Class` (`spite/class.spite`) is an error too,
 since a reopening cannot replace a reflection function ([packages.md](packages.md#the-spite-class-is-reserved)).
 A later file may reopen a class and add the `singleton` line, and the class is then a singleton everywhere.
 
@@ -1007,7 +1007,8 @@ independent level 9
 ## `this`
 
 A class reads and calls its own members by name: `level`, `score(2)`. There is no `self.` to write, and writing
-`this.level` is an error that says `level`. What `this` is for, in every class, is handing the instance itself
+`this.level` is rewritten to `level` with a `fixed:` line (unless a local or parameter of the function is named
+`level`). What `this` is for, in every class, is handing the instance itself
 to something else or returning it:
 
 ```gdscript title=this_basics/registry.spite
@@ -1090,7 +1091,8 @@ reads it from outside`. A private function with no getter gets the same error wi
 of its name without the `_` from outside, `secret.compute()` for a private `_compute` of the program's own class:
 `'compute' is private to 'Secret', as '_compute': ...`. A library class's private functions are no part of the
 language, so a call of such a name says the class has no such function, except
-[`String`'s `append_code`](standard_library.md#string), public until D4090. A
+[`String`'s `append_code`](standard_library.md#string), which names its private `_append_code` and says to build a
+new text. A
 private attribute's setter and getter are private too, `_set_open(value)` and `_get_open()`, and a bare `_open`
 inside the class goes through them ([functions_and_operators.md](functions_and_operators.md#settergetter-interception)). On a parameter, and only there, the prefix says
 instead that the body ignores it on purpose; a private attribute nothing reads is an error like any other, and
@@ -1122,7 +1124,7 @@ line, since it is the class that runs.
 A reopening sees every function of the class, wherever it is declared, so a local, a parameter or an attribute it
 names like one (`var absolute = this * 2` in a reopening of `Integer`) is the same error as in the class's own file.
 An attribute replaced this way keeps its type: a reopening changes its default, never its type, however each file
-gives it (`var level: Integer = 1`, then `var level = "one"`, is `'level' is an Integer where the class first
+gives it (`var level = 1`, then `var level = "one"`, is `'level' is an Integer where the class first
 declares it, and this reopening makes it a String: a reopening replaces an attribute's default, never its type, so
 give the new attribute a name of its own`). A function replaced this way keeps what it answers, for the same
 reason: the class's other functions call it expecting the first answer (`func level(): Integer`, then

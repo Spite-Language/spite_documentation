@@ -337,8 +337,8 @@ are `temp`, `res`, `dir`, `init`, `ext`, `desc`, `pos`, `cur`, `curr`, `auth`, `
 `val`, `doc`, `spec`, `calc`, `arr`, `cb`, `int`, `opt`, `lst` and `fmt`. A keyword one letter off at the start of a line is
 corrected the same way: `retrun` to `return`.
 
-The old spellings of the number types are errors that name the new one: `Int` is `Integer`, `Bool` is `Boolean`,
-`UnsignedInt` is `UnsignedInteger`.
+The old spellings of the class names are rewritten the same way: `Int` becomes `Integer`, `Bool` `Boolean` and
+`UnsignedInt` `UnsignedInteger` ([above](#the-compiler-fixes-what-has-one-fix)).
 
 ```gdscript title=single_letter/single_letter.spite entry error
 var console = Console()
@@ -456,7 +456,8 @@ unrelated `Tag.label`.
 
 Unused means unread anywhere in the source, not unreachable. A function nobody calls is not an error, private or
 public: its callers may be code this compile cannot see, and the production build drops it anyway
-([compiler.md](compiler.md#development-builds-and-tree-shaking)). It still reads what it names, so what it
+([compiler.md](compiler.md#development-builds-and-tree-shaking)). A member of a `type` nothing reads is never an
+error for the same reason: a `type` may be there for code in other packages. It still reads what it names, so what it
 reads counts as used. Every build compiles and checks it, so its `other.name` reads the class of `other`, as a
 called one does. Only a body the compiler does not build (in a generic class, or one that
 takes a function, a shape or a member a walk hands it) counts its `x.name` for every class with a `name`, and so does one in a function a codegen
@@ -693,7 +694,25 @@ call (`"{shout(count_words(text))} words"`) is an error. A method called on a ca
 error for the call it is passed to.
 
 **A constructor call is not an argument either.** An object is made on a line of its own and passed by
-name, however short the line:
+name, however short the line. This has one fix, so the compiler makes it for you, naming the object for its class:
+
+```gdscript
+func ConstructorArgument() {
+    var labels = List<Label>()
+    labels.append(Label("new"))
+    var count = labels.count()
+    var first = labels.first()
+    crash first
+    console.print(first.text, count)
+}
+```
+
+The compiler prints `fixed: 'Label("new")' was constructed inside an argument of 'labels.append', and a constructor
+call is never an argument; made it first on a line of its own, 'var label = Label("new")', and passed 'label'`, and
+the call becomes two lines, `var label = Label("new")` and `labels.append(label)`. It stays an error, naming the line to
+write, where the fix would need a choice: when the name is already taken in the function or the class, when an
+argument may be a conversion by name of a class that declares one, and in an `if`, `while` or `switch` condition. A
+singleton made inline is bound once beside the attributes instead ([above](#the-compiler-fixes-what-has-one-fix)):
 
 ```gdscript title=constructor_argument_error/label.spite
 var text: String
@@ -706,10 +725,12 @@ func Label(starting_text: String) {
 var console = Console()
 
 func ConstructorArgumentError() {
+    var label = "old"
     var labels = List<Label>()
     labels.append(Label("new"))
-    var count = labels.count()
-    console.print(count)
+    var first = labels.first()
+    crash first
+    console.print(label, first.text)
 }
 ```
 ```diagnostic
@@ -774,25 +795,26 @@ computed value, `(first + second).x`, is not a call, and is allowed.
 
 ## The short form is the only form
 
-When the language has a short way to say something, the long way is an error that names it. Each has its own
-page:
+When the language has a short way to say something, the long way is not kept: where the short form is the one fix,
+the compiler writes it with a `fixed:` line ([above](#the-compiler-fixes-what-has-one-fix)), and where it needs a
+choice the long way is an error that names it. Each has its own page:
 
-| Written | Is an error naming | Page |
+| Written | Becomes | Page |
 |---|---|---|
 | `if not ready { return }`, `if names.is_empty() { return null }` | `fallback ready`, `fallback not names.is_empty()` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
 | a last `if value { ... }` with no `else` | `fallback value` | [failure.md](failure.md#the-last-if-of-a-function) |
 | `var watcher = tracker` then `fallback watcher` | `fallback tracker` | [failure.md](failure.md#narrowing-a-path) |
-| `fallback tracker` on a value that cannot be null | removing it | [failure.md](failure.md#narrowing-a-path) |
+| `fallback tracker` on a value that cannot be null | nothing: it is removed | [failure.md](failure.md#narrowing-a-path) |
 | a switch that is one class case and `_:`, each a `return` | `if value.class == Class` or `return value.class == Class` | [control_flow.md](control_flow.md#valueclass--class) |
 | a switch whose cases all share one body but one | `if value.class == Class { ... } else { ... }` | [control_flow.md](control_flow.md#switch-over-a-union) |
-| three `if`s comparing one value with its enum values, each only returning | the `switch` it spells | [control_flow.md](control_flow.md#switch-over-values) |
+| three `if`s comparing one value with its enum values, each only returning | the `switch` it spells, when they cover every value; otherwise an error naming it | [control_flow.md](control_flow.md#switch-over-values) |
 | a `while` over `items` whose body only adds up `items[index].price` | `var total = items.sum_price()` | [collections.md](collections.md#member-templates-loops-you-do-not-write) |
-| an `if`/`else` directly inside a branch of another `if`/`else` | a function named for what the inner one decides, or one `switch` | [control_flow.md](control_flow.md#if) |
+| an `if`/`else` directly inside a branch of another `if`/`else` | an error naming a function named for what the inner one decides, or one `switch` | [control_flow.md](control_flow.md#if) |
 | `"hello " + name` | `"hello {name}"` | [values_and_types.md](values_and_types.md#string) |
-| `count * total` with an `Integer` `count` and a `Long` `total` | `total * count` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
-| `(65536 - 120) * 65536` | `4287102976` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
-| `func Holder() { }` | deleting it: a class without a constructor is made from its defaults | [classes_and_files.md](classes_and_files.md#constructors) |
-| `Report(text)` as a statement of its own | a function, `report(text)`, on the class that needs it | [classes_and_files.md](classes_and_files.md#constructors) |
+| `count * total` with an `Integer` `count` and a `Long` `total` | an error naming `total * count` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
+| `(65536 - 120) * 65536` | an error naming `4287102976` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
+| `func Holder() { }` | nothing: a class without a constructor is made from its defaults | [classes_and_files.md](classes_and_files.md#constructors) |
+| `Report(text)` as a statement of its own | an error naming a function, `report(text)`, on the class that needs it | [classes_and_files.md](classes_and_files.md#constructors) |
 | `this.name` | `name` | [classes_and_files.md](classes_and_files.md#this) |
 | `Console().print(value)`, `Build().program`, `greet(Console())` | `var console = Console()` beside the attributes, then `console.print(value)` | [classes_and_files.md](classes_and_files.md#singletons) |
 | `enum Job = { 'knight', 'mage' }` | one entry per line, no `=`, no commas | [values_and_types.md](values_and_types.md#enums) |

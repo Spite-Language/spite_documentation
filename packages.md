@@ -425,8 +425,7 @@ generates.
 Every class of the standard library is nested in the class `Spite`: `String` is `Spite.String` as `Class` is
 `Spite.Class`, since the library keeps every class in a `spite/` folder (`common/spite/string.spite`). `Spite` is the
 namespace every name reaches last, so nobody writes the `Spite.` part: `Class`, `String` and `Color` mean the
-library's wherever nothing nearer has that name. A class of the program wins over the library's (decision A of
-spite_compiler#706): inside `game/`, with the program's `game/color.spite`, `Color` is `Game.Color`, and the library's
+library's wherever nothing nearer has that name. A class of the program wins over the library's: inside `game/`, with the program's `game/color.spite`, `Color` is `Game.Color`, and the library's
 is written `Spite.Color`.
 
 ```gdscript title=nearest_class_wins/color.spite

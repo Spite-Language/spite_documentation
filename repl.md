@@ -22,8 +22,8 @@ Ogre roars!
 ([Live reload](#live-reload---hot-reload)), and `--repl-port` serves the same lines to a tool or an AI over a local
 socket ([Remote](#remote---repl-port)).
 
-The REPL and live reload compile new code into a program while it runs, so they run on Windows, the system every
-executable is written for. A REPL or live-reload
+The REPL and live reload compile new code into a program while it runs, so they run on Windows: a
+Linux build has neither ([compiler.md](compiler.md#linux-builds)). A REPL or live-reload
 build is slower on purpose: it trades speed for what it tells you while the program runs. Never measure
 performance with one; benchmarks use a production build
 ([Measure only a production build](compiler.md#measure-only-a-production-build)).
