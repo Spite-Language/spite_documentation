@@ -453,7 +453,7 @@ func Game() {
 ```
 
 The compiler looks for the folder the linked page sits in, under a folder named after the repository
-(`spite_documentation` here, `spite_standard_library/docs` for `.../spite_standard_library/blob/master/docs/memory.md`),
+(`spite_documentation` here, `spite_compiler/compiler/proofs` for `.../spite_compiler/blob/master/compiler/proofs/contract.md`),
 beside the file's folder or beside any folder above it, the nearest first, and checks the page there, file and
 heading, as it checks a relative link. Where no such folder is found the link is not checked, so a file read anywhere
 compiles, a library copied without its markdown too. Any other absolute link is an error.
