@@ -756,7 +756,7 @@ A conversion and a preset answer with `return` and never assign `this`. Only the
 A file whose first line is `singleton` has one instance: calling its constructor anywhere answers that same
 instance, made the first time it is asked for (one instance *per argument values* when the constructor takes
 arguments, [below](#one-instance-per-argument-values)). `Console`, `Program`,
-`Environment`, `Build`, `Clock` and the system libraries (`Windows.Kernel32`, `Linux.C`, ...) are singletons; `File`, `Directory` and `Process` are not, since
+`Environment`, `Build`, `Clock` and the system libraries (`Windows.Kernel32`, `Linux.Kernel`, ...) are singletons; `File`, `Directory` and `Process` are not, since
 several may exist at once.
 
 ```gdscript title=singleton_basics/scoreboard.spite

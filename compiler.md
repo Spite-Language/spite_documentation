@@ -229,9 +229,10 @@ while compiling, naming what is missing, never left to fail while running:
   with `'crash build._files_are_built_for_linux' always halts ...` (or `_sockets_`, `_processes_`, ...), in the
   library function the program reached;
 - a foreign library (`DynamicLibrary`, `ForeignCallback`) is refused, since a static executable has no loader to open
-  one: only the C library's functions that are one system call each (`write`, `read`, `open`, `close`, `mmap` and the
-  rest `Linux.C` declares, from `libc.so.6`) are compiled, as that system call, so reading a
-  decimal number from text (`Double(text)`, which reads it with the C library's `strtod`) is refused by `--build`;
+  one yet (Spite-Language/spite_standard_library#57): the kernel's system calls `Linux.Kernel` declares (`write`, `read`,
+  `open`, `close`, `ioctl`, `exit_group` and the rest) are compiled as those system calls, and no C library is used
+  (D4189), so reading a decimal number from text (`Double(text)`) is refused with
+  `'crash build._decimals_are_read_for_linux' always halts ...`;
 - `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
 

@@ -344,7 +344,7 @@ that answers the size first is asked with an empty room. Each is the same few li
 
 The standard library declares the system functions it uses in one singleton per library, in each system's own
 folder: `Windows.Kernel32`, `Windows.Ucrt` (the C runtime), `Windows.Ws2` (sockets), `Windows.Bcrypt` and
-`Windows.Icu` in `windows/`, and `Linux.C` in `linux/`. Each function has a Spite name and Spite types, and every
+`Windows.Icu` in `windows/`, and `Linux.Kernel`, the kernel's system calls, in `linux/`. Each function has a Spite name and Spite types, and every
 class of the standard library (`File`, `Clock`, `Console`, `Process`, `Fault`, `String`, ...) reaches the system only
 through them. They grow with what the library needs; they are not a copy of the whole system interface.
 
@@ -714,9 +714,9 @@ func working_directory(): String? {
 The standard library's own functions that call C start with `_`, so they add nothing to what a program can call.
 
 `common` names no system's library: what each system calls its own way (`Program.exit`, the console's write) is in
-`windows` and `linux`. A Linux build is a static executable and opens no foreign library: only the C library's
-functions that are one system call each, which `Linux.C` declares from `libc.so.6`, are compiled, as that
-system call ([compiler.md](compiler.md#linux-builds)). The compiler reads exactly one of these folders, the one for the
+`windows` and `linux`. A Linux build is a static executable that uses no C library (D4189) and opens no foreign
+library yet: `Linux.Kernel` declares the kernel's system calls on a library loaded as `"kernel"`, which opens no file,
+and each declaration names a system call and compiles as it ([compiler.md](compiler.md#linux-builds)). The compiler reads exactly one of these folders, the one for the
 system a program is compiled for, and it loads `common` itself ([programs.md](programs.md#the-standard-library-needs-no-load)), so their functions replace
 or add members by the ordinary reopening rule ([packages.md](packages.md#monkey-patching-mods)).
 `--final-classes` prints each class as it came out, its system's functions included.

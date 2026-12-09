@@ -142,7 +142,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   or a `CPointer` answer cast into a `CMemory` with its `size` set; `var bytes: Buffer? = memory` is a `Buffer` over
   C's memory, written in place with no copy, never freed by Spite, a write past its size halting.
 - The standard library's own system calls are public singletons per library in each system's folder:
-  `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Linux.C`
+  `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Linux.Kernel`
   (`var kernel = Windows.Kernel32()`, `kernel.move_file(from, to, 0)`). Naming `Windows.` builds only for Windows.
 - Wrap it in a class of its own, and let nothing else touch the `DynamicLibrary`. Only Spite shapes come out: full
   word snake_case names, a Spite enum for each status (map each C number with an `if` per number, then a bare
