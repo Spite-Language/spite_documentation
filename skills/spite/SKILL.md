@@ -464,7 +464,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
   mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
-  folder) fixes; what the compiler removes only because of this program's reach (a copy or check across a call that
+  folder) fixes, except the order of a file: one of the program's own repository (nearest `.git` at or above the
+  program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across a call that
   may run a function value or callback, a value proven present only in this program) stays in the package with no error. A check or `if` it would remove because of a narrowing
   stays when a later call or loop pass takes that narrowing back: the compile fails on that instead.
 - To tell readers that something changed, hold an `Observer<Value>`: one per watched field, private and named after
