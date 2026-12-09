@@ -61,6 +61,7 @@ code when a reload or a REPL line first reaches it.
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
+| `Windows.Kernel32`, `Linux.Kernel`, ... | the system libraries the standard library calls, one singleton each | [foreign_libraries.md](foreign_libraries.md#the-windows-and-linux-namespaces) |
 | `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the compiler's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
 | `Class`, `Function`, ... | reflection | [reflection.md](reflection.md) |
 
@@ -989,7 +990,7 @@ slept
 
 Each system reads its own clock, in its own folder of the library (`QueryPerformanceCounter`,
 `GetSystemTimeAsFileTime` on Windows, `clock_gettime` with `CLOCK_MONOTONIC` and
-`CLOCK_REALTIME`), through `DynamicLibrary`. The operating system writes a reading into a slot in the calling function's frame
+`CLOCK_REALTIME`), through `Windows.Kernel32` and `Linux.Kernel`. The operating system writes a reading into a slot in the calling function's frame
 ([memory.md](memory.md#memory-belongs-to-the-compiler)),
 and Windows' counter frequency, fixed at boot, is read once when `Clock()` is first made. A reading is a `Duration`,
 two `Long`s, exact to the nanosecond on every system; the resolution is the hardware's (100 ns for Windows' usual

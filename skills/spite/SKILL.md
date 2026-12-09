@@ -113,36 +113,38 @@ rather than rewriting it in Spite; rewrite only what is small or what the progra
 can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn` in a `cdylib`, Zig through
 `export fn`, Go through `//export` in a `c-shared` build.
 
-- Describe it with a `type` and open it once beside the attributes: `type Pack { pack_block: Function<Long, Buffer,
-  Integer> }`, `var library = DynamicLibrary<Pack>("libpack.so")`, then `library.pack_block(packer, input)`. Each
-  member is `name: Function<arguments..., answer>`, its snake_case Spite name, which the compiler finds in the
-  library's exports by the naming rule (`cursor_position` finds `GetCursorPos`; a `String` picks the `A` of an
-  `A`/`W` pair); no match, two matches, or a library it cannot read while compiling is a compile error. The types
-  are trusted, never checked against C. A C enum is a Spite enum with every value numbered (`'r8g8b8a8_unorm' =
-  37`); an answer it does not list halts at the call. There are no headers and no C constants: write the number.
-- In the type: a `Function<...>` parameter hands C a function pointer for that call (`enum_windows:
-  Function<Function<Long, Long, Boolean>, Long, Boolean>`); a number-only `type` crosses by value (`Point`) and with
-  `?` by address (`Point?`, C's writes come back, `null` is `NULL`), and a `type` answer is a new value; a member
-  answering `Function<...>` answers a function C hands out (`proc_address: Function<Long, String, Function<String,
-  Integer>>`), called like any function value, a null address halting at the call. The library is a value of its
-  type: `use(kernel)` with `func use(library: Kernel32)`, and `kernel.lstrlen` unread is a function value.
-- A function the type cannot describe yet (one with a room) is declared by hand: `var library =
-  DynamicLibrary("libpack.so", {"pack_block": DynamicLibrary.FunctionDeclaration("pack_block",
-  [DynamicLibrary.Argument("packer", Long), DynamicLibrary.Argument("input", Buffer)], Integer)})`. The key is the
-  Spite name, the first argument the C symbol, then C's arguments (name and Spite type) and its answer (`Long` for
-  64-bit or a pointer, `Double`, `String` for a `const char*`, `Nothing` for `void` or an unread answer).
+- Make a `DynamicLibrary()` (a plain class), open the file in the wrapper's constructor with `var opened =
+  library.load("libpack.so")` (answers whether it opened; `crash opened` or handle `false`), and write each function
+  the program calls into `library.functions` there: `library.functions["pack_block"] =
+  DynamicLibrary.FunctionDeclaration("pack_block", [DynamicLibrary.Argument("packer", DynamicLibrary.CPointer),
+  DynamicLibrary.Argument("input", Buffer)], DynamicLibrary.CInt)`. The key is the Spite name, the first argument the
+  C name (or a `DynamicLibrary.Export`), then C's arguments in C's order and its answer (`Nothing` for `void` or an
+  unread answer). One name written with two different declarations is a compile error.
+- Name C's types with the C classes, each made from a Spite value by a cast and cast back: `CString` (`String`),
+  `CWideString` (Windows UTF-16 `String`), `CBool` (`Boolean`, 4 bytes), `CInt` (`Integer`), `CLong` (32 bits on
+  Windows, 64 on Linux), `CSize` and `CPointer` (`Long`). A plain number, `String`, `Buffer`, list of numbers or
+  number-only `type` (by address; `DynamicLibrary.CValue<Point>` passes it by value, and an answer declared
+  `CValue<Point>` is a new `Point`) still crosses as it does. A C enum is a Spite enum with every value numbered
+  (`'r8g8b8a8_unorm' = 37`); an answer it does not list halts at the call. No headers, no C constants: write the number.
 - Call it like a `Call`: `var call = DynamicLibrary.Call(library.functions["pack_block"])`, then
-  `call.arguments["packer"] = packer` for every argument, then `var code = call.call()`. `library.pack_block(...)`
-  by its C name is a compile error whose words write the entry.
-- Name the key by one rule: the symbol in snake_case, without a Windows `W`/`A` suffix, the library's prefix
-  (`vk`) or a leading `get`, abbreviations written out (`GetCurrentDirectoryW` is `current_directory`).
-- Memory C writes into is a room: a `type` with one `DynamicLibrary.WideText`, `DynamicLibrary.Text` or
-  `DynamicLibrary.Bytes` field, declared in the arguments as `DynamicLibrary.Room("room", PathRoom, sizing)`, the
-  sizing a `DynamicLibrary.Sizing` (`'answer_is_the_size_needed'`, `'doubled_until_it_fits'`,
-  `'asked_with_no_room_first'`, `'answer_is_what_arrived'`, `'fixed_size'` for a `type` of numbers). The argument
-  carrying its size is `DynamicLibrary.RoomSize("size", Integer)` in place of its `Argument` (none for `'fixed_size'`). Fill neither the room nor its size (except the `RoomSize` for
-  `'answer_is_what_arrived'`): `call()` answers the room filled (`room.text.to_string()`, `room.bytes.to_buffer()`)
-  or `null` when C failed. Never `Buffer(size)` or `take_written`: a `Buffer` is `Buffer()`.
+  `call.arguments["packer"] = packer` for every argument (cast to its declared class), then `return call.call()`. An
+  entry is not callable itself. An entry written only on some paths (inside an `if`, or outside the constructor) is
+  read into a variable and guarded first: `var declared = library.functions["x"]`, `fallback declared`,
+  `DynamicLibrary.Call(declared)`. `library.pack_block(...)` by its C name is a compile error whose words write the
+  declaration. A function is looked up at its first call; a missing one halts there, naming the function and file.
+- `library.exports` is a `List<DynamicLibrary.Export>` (`name`, `address`): `exports.find_by_name("lstrlenA")`
+  asks whether a function is there. A declaration can name an `Export`, found there or made from an address C hands
+  out (`DynamicLibrary.Export("add", address)`), and the call goes through that address.
+- Memory C writes into is a room: `DynamicLibrary.CBuffer(size)` (bytes; set `room.count` to what C wrote, then cast
+  into `Buffer`, or into `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (Windows UTF-16,
+  cast into `String`). Write the retry in Spite: call, and while C answers that the room was short, make a bigger one
+  and call again. Never `Buffer(size)` or `take_written` in a program.
+- Memory C hands out (a mapped Vulkan buffer) is a `DynamicLibrary.CMemory(size)` passed where C writes the address,
+  or a `CPointer` answer cast into a `CMemory` with its `size` set; `var bytes: Buffer? = memory` is a `Buffer` over
+  C's memory, written in place with no copy, never freed by Spite, a write past its size halting.
+- The standard library's own system calls are public singletons per library in each system's folder:
+  `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Linux.Kernel`
+  (`var kernel = Windows.Kernel32()`, `kernel.move_file(from, to, 0)`). Naming `Windows.` builds only for Windows.
 - Wrap it in a class of its own, and let nothing else touch the `DynamicLibrary`. Only Spite shapes come out: full
   word snake_case names, a Spite enum for each status (map each C number with an `if` per number, then a bare
   `crash`, so a number it does not list halts at the boundary), `T?` instead of a null handle or a not-found code,
