@@ -1430,7 +1430,9 @@ whose functions only compute a number; blocking IO runs on the pool's helper thr
 an `each_<member>()` walk in bands when it proves each pass
 touches only its own element and what it made, and a `while index < list.count()` loop that takes `list[index]`
 first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
-made and its own slot (checked held once when it runs); a pass may take `fallback`s and call a singleton's
+made and its own slot (checked held once when it runs); `list.each(f)`, `list.map(f)`, their `_with_index` forms and
+the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
+holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
