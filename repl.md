@@ -278,7 +278,12 @@ $ spite --connect=4000 --command="monstrs"
 {"ok":false,"error":"monstrs: error: 'monstrs' is not a local, an attribute or a function of 'Spite.Session'"}
 ```
 
-A line that does not compile answers the compiler's error, and the program and the session stay as they were. For
+A line that does not compile answers the compiler's error, and the program and the session stay as they were. So
+does a line whose reload is refused because a saved file does not compile or changes what a reload cannot take: the
+answer is `{"ok":false,"error":"..."}` with the compiler's words, and a file the compiler fixes on the way (a Windows
+line end) is fixed by the compile the server runs, never by a second server. A line the compile server does not answer
+at all (it is not listening after ten minutes) answers `{"ok":false,"error":"the compile server did not answer, so the
+line was not compiled: send it again once the server listens"}`; a line is never left without an answer. For
 an AI driving this: send one line per `spite --connect=4000 --command="..."` call, read the JSON back, and branch on
 `"ok"`. Ask reflection first (`Monster.attributes.count()`) to see what is there.
 
@@ -383,6 +388,7 @@ Goblin roars louder
 | an enum: a value's number (`'red' = 1` saved as `'red' = 5`) | refused: `the reload changes Palette.Shade's 'red' from 1 to 5 ... start the program again, or give 'red' its number 1 back` |
 | the tags of a constructor: added, removed, moved or wrapped | every running component of the class is assembled again: each tag takes back the object it made, with its state, a new tag makes one, a removed tag's object leaves the tree ([markup.md](markup.md#a-reload-that-changes-the-tags)) |
 | a class's attributes: added, removed, renamed or retyped | every object of the class moves in place: kept attributes keep their values, new ones take their defaults; refused only when the class outgrows the room its objects have ([Changing a class's attributes](#changing-a-classs-attributes)) |
+| what reflection answers about the source: a construction added, moved or removed (`.call_declarations`), a function's or attribute's line | the next question gets the new answer: every reflection object the program already asked for (`Psd.call_declarations`, `Hero.functions`) is filled again in place, so one the program holds answers the new source too |
 | a file that does not compile | refused with the compiler's error, and the program keeps all of its code |
 | a function of a class the program reopens, a class of the standard library or a number (`func doubled(): Integer` in `spite/integer.spite`) | the whole program is compiled again and every function whose code changed is swapped in, the standard library's and the compiler's helpers included |
 | nothing the program runs | `unchanged`, or, when a file changed but no code the program runs did, `no code the program runs changed, so nothing was rebuilt`; the saved file still counts as loaded, so later lines compile against it |
