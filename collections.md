@@ -180,6 +180,7 @@ The key type is what you look up by, and the dictionary finds a key the way that
 
 ```gdscript title=number_keys_tasks/number_keys_tasks.spite entry
 var console = Console()
+
 var names = Dictionary<Integer, String>()
 
 func NumberKeysTasks() {
@@ -437,7 +438,9 @@ func OneList() {
 1.5 1.5
 ```
 
-Writing `Vector<Integer>` or `Items<Integer>` is an error that tells you to write `List<Integer>`. There is no `Heap<Integer>` either:
+There is no `Vector` or `Items` class: `Vector<Integer>` or `Items<Integer>`, a list of numbers or `Boolean`s, is
+rewritten to `List<Integer>` with a `fixed:` line, and one of any other class is an error, since no `Vector` class
+exists. There is no `Heap<Integer>` either:
 a class, a list and a text are references already, so a class that holds one of its own kind declares an ordinary
 attribute (`var left: Expression? = null`).
 
@@ -459,6 +462,7 @@ func Velocity(new_across: Float) {
 ```
 ```gdscript title=bulk_removal_doc/bulk_removal_doc.spite entry
 var console = Console()
+
 var despawned = [false, true, false, true, false]
 
 func BulkRemovalDoc() {
@@ -798,6 +802,7 @@ func Post(new_title: String, new_stage: Stage) {
 ```
 ```gdscript title=post_stages/post_stages.spite entry
 var console = Console()
+
 var posts = List<Post>()
 
 func PostStages() {
@@ -836,7 +841,10 @@ two it could read. Write the comparison as a `Boolean` member, pass a function, 
 ## Passing a function for each element
 
 A template sees only the element and the list: `names.each_say_hello()` looks for a member `say_hello` of each
-name, never for a function of the class the call is written in. A function of yours is passed as a value
+name, never for a function of the class the call is written in. When the elements have no such member and the class
+the call is written in has a `say_hello`, the compiler passes that function instead and says so (`fixed: a template
+reads a member of each element, never a function of this class, so 'names.each_say_hello()' passes this class's
+'say_hello'; wrote 'names.each(say_hello)'`). A function of yours is passed as a value
 instead: `names.each(say_hello)` calls `say_hello` once for every name, in order, and there is no
 `say_hello_to_everyone` to write. The function is bound to whoever owns it ([functions_and_operators.md](functions_and_operators.md#functions-are-values)):
 `say_hello` alone is this instance's, and `people.each(greeter.greet)` calls `greet` on `greeter`. The library's
@@ -865,6 +873,7 @@ func greet(name: String) {
 ```
 ```gdscript title=passed_function/passed_function.spite entry
 var console = Console()
+
 var greeter = Greeter()
 
 func PassedFunction() {

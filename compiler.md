@@ -3,7 +3,8 @@
 The compiler compiles one program. A program is a folder, and its entry file is the one named after the folder:
 compiling `game` compiles `game/game.spite`, whose class `Game` is constructed to start the program. The compiler
 builds the folder it is run from: `cd game`, then `spite`. The compiler
-is written in Spite, builds itself, and writes machine code directly (Windows x64): there is no C compiler, linker
+is written in Spite, builds itself, runs on Windows x64, and writes machine code directly, for Windows x64 and, with
+[`--target-operating-system=linux`](#linux-builds), for Linux x64: there is no C compiler, linker
 or other toolchain behind it, and nothing to install beside the compiler, which carries the standard library every program has without a `load` line inside it ([where the standard library comes from](#where-the-standard-library-comes-from)). The command
 below is written `spite`, for the compiler's executable, `spite.exe`.
 
@@ -56,7 +57,8 @@ marks a release build: `Build.optimized` is true, which the program's own code c
 optimised the same way with it or without it, so `--optimized` does not make the program faster. `--optimized=false` stays allowed and switches it off even where
 the program's `spite/build.spite` says `true`. `--target-operating-system=linux` (or `windows`, or `mac`) sets
 `Build.target_operating_system`, which a program reads to choose its own code, and with `linux` the executable is a
-static ELF64 Linux one ([Linux builds](#linux-builds)); `mac` writes a Windows x64 one still. There is no `--mode`,
+static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target yet: the library's `mac` folder holds
+only `Program`, so a `mac` compile is refused, naming a library member the compiler needs that the folder lacks. There is no `--mode`,
 no `--output` and no `--format`: each is an unknown flag.
 
 How the compiler is built from source, and how it is put together, is in
@@ -218,7 +220,7 @@ The program and the standard library are compiled from the library's `linux` fol
 `windows` does ([below](#where-the-standard-library-comes-from)).
 
 What a Linux build runs today is the plain language: arithmetic, classes, lists, dictionaries, text, the console, the
-command line and the environment (`Program.arguments` and the `Environment` settings), `Program.exit`, `sleep`, the
+command line and the environment (the `Environment` settings), `Program.exit`, `sleep`, the
 `Clock`, and a `crash` with its words on the error stream and its exit code (the low 8 bits of the code, as Linux
 keeps). It runs on one thread: the work the compiler spreads over the processors runs on the thread that hands it
 over, and a thread of its own (the alarm of a wait with a time limit) is refused. What is not built yet is refused
@@ -237,7 +239,7 @@ while compiling, naming what is missing, never left to fail while running:
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
 
 None of it has run on Linux yet: the executables are checked byte by byte on Windows, and the first run on a Linux
-machine is still to come (spite_compiler#210).
+machine is still to come.
 
 A crash that is a native fault (a null read, a stack overflow) is not reported by a Linux build yet: the kernel stops
 the program with its signal.
@@ -262,7 +264,7 @@ Every option is a `Build` field with a literal default, declared by the standard
 | `hot_reload` | `false` | swaps changed classes into the running program; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
 | `debug_memory` | `false` | counts allocations and frees and prints them when the program ends ([below](#counting-memory---debug-memory)) |
 | `trace_fallbacks` | `false` | writes each `fallback` taken of the program to the error stream as it fails, not only in a crash's report ([failure.md](failure.md#what-a-crash-reports)) |
-| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `linux` writes a static ELF64 Linux executable ([Linux builds](#linux-builds)), the others a Windows x64 one; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
+| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `windows` writes a Windows x64 executable and `linux` a static ELF64 Linux one ([Linux builds](#linux-builds)), and `mac` is refused, since its library folder holds only `Program` so far; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
 | `operating_system` | `windows` | cannot be given, nor declared in `spite/build.spite`: the compiler supplies the system it runs on |
 | `standard_library_path` | `spite_standard_library://` | the folder holding the standard library; the default is the copy inside the compiler ([above](#where-the-standard-library-comes-from)) |
 | `program` | the folder named | cannot be given: it is the folder on the command line |

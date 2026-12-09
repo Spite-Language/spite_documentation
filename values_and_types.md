@@ -18,14 +18,16 @@ assignment, a function argument (toward the parameter type), and `return` (towar
 | `Float` (default decimal) | `float` (32-bit) |
 | `Double` | `double` (64-bit) |
 
-The names are written in full, as every name is: `Int` or `UnsignedInt` is an error that names the spelling to
-use (`'Int' is spelled 'Integer'`). `count()`, `length()` and `index_of()` always answer an `Integer`, whatever they
+The names are written in full, as every name is: `Int` or `UnsignedInt` is rewritten to its full spelling
+(`fixed: 'Int' is spelled 'Integer'; renamed it`), unless the program declares a class of that name. `count()`, `length()` and `index_of()` always answer an `Integer`, whatever they
 count.
 
 A number is written in plain digits, and `_` may separate them for reading: `1_000_000` is a million and
-`0.000_01` a hundred-thousandth, a `_` standing only between two digits: `1__000`, `1000_` and `12._5` are errors.
-A decimal has digits on both sides of its point (`.5` is not a number). There is no exponent: `2.5e3` is an
-error naming `2_500`.
+`0.000_01` a hundred-thousandth, a `_` standing only between two digits: the compiler takes a misplaced one out,
+so `1__000` becomes `1_000`, `1000_` becomes `1000` and `12._5` becomes `12.5`, each with a `fixed:` line.
+A decimal has digits on both sides of its point (`.5` is not a number). There is no exponent: a number written with
+one is written out in full, so `2.5e3` becomes `2_500.0` (a decimal stays a decimal) and `1e-5` becomes `0.00001`
+([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
 An integer literal is an `Integer` and a decimal literal a `Float`. A whole number too big for an `Integer` is a
 compile error that asks for a wider type: declare the name `Long` (`var _total: Long = 3000000000`). **A number
@@ -38,6 +40,7 @@ as in a hash or a noise function, the code says so with a function named for it:
 
 ```gdscript title=numeric_overflow/numeric_overflow.spite entry
 var console = Console()
+
 var _value_that_fits_a_byte = 200
 var _large_hash: UnsignedInteger = 4000000000
 
@@ -113,6 +116,7 @@ function that says so:
 
 ```gdscript title=wrapping_by_name/wrapping_by_name.spite entry
 var console = Console()
+
 var _hash_offset_basis: UnsignedLong = 1469598103934665603
 var _hash_prime: UnsignedLong = 1099511628211
 
@@ -160,6 +164,7 @@ not fit (`nan`, infinity, a `Double` beyond the largest `Float`), so it is decla
 
 ```gdscript title=narrowing_a_cast/narrowing_a_cast.spite entry
 var console = Console()
+
 var _reading = 3.75
 var _count = 300
 
@@ -255,6 +260,7 @@ the assignment's error: narrow one side by hand on its own line (`var converted:
 
 ```gdscript title=wider_comparison/wider_comparison.spite entry
 var console = Console()
+
 var _past_a_byte = 262
 
 func WiderComparison() {
@@ -263,7 +269,7 @@ func WiderComparison() {
     var written = encoded[0]
     var color_type = _past_a_byte
     console.print("same byte", color_type == written)
-    var progress: Integer = 0
+    var progress = 0
     console.print("mathematically true", -0.5 < progress)
 }
 ```
@@ -278,10 +284,10 @@ Arithmetic still works in the left side's type and asks for the wider operand fi
 var console = Console()
 
 func CastingFixed() {
-    var progress: Integer = 0
+    var progress = 0
     console.print("mathematically true", -0.5 < progress)
-    var price: Float = 3.0
-    var quantity: Integer = 2
+    var price = 3.0
+    var quantity = 2
     console.print("total", price * quantity)
 }
 ```
@@ -314,7 +320,8 @@ How wide a number is comes from its class too: each one reaches its own value th
 any class reaches an attribute through `set_x` and `get_x`, and `set_this` checks the range it holds
 (`crash value >= _smallest_value and value <= _largest_value`, with `-128` and `127` named in `Tiny`), and the
 compiler reads the width and the sign from that range. Reading and writing `this` are the compiler's own, so
-`count.get_this()` and `count.set_this(4)` are errors that tell you to write `count` and `count = 4`. `Number`, the
+`count.get_this()` is rewritten to `count`, and `count.set_this(4)` on a line of its own to `count = 4`, each with a
+`fixed:` line; a `set_this` whose receiver is not a name or a member path stays an error. `Number`, the
 operators a number answers, is only asked about (`kind.satisfies_type(Number)`,
 [reflection.md](reflection.md#whether-a-class-satisfies-a-type)): no value is typed `Number`, and a class written
 over numbers is generic ([below](#a-number-library-declares-the-type-it-needs)).
@@ -370,17 +377,20 @@ a run to answer (one that asks the system, as `"localhost"` does, or prints) sta
 name: write `name`, not `this.name`.
 
 A decimal is worked out for speed, and its last bits are never a promise. A decimal literal is a `Float`, so
-`tenth * 3.0` with a `Float` `tenth` multiplies in `Float` precision, and `tenth == 0.1` is `true` after `var tenth:
-Float = 0.1`. Inside a loop the compiler may fuse a multiply and an add into one step and add up a sum in another
+`tenth * 3.0` with a `Float` `tenth` multiplies in `Float` precision, and `tenth == 0.1` is `true` after `var tenth =
+0.1`. Inside a loop the compiler may fuse a multiply and an add into one step and add up a sum in another
 order, which is what lets a loop over decimals run several at a time; `Float.NotANumber()` and the infinities still
 behave as they always do. A loop that compares decimals with `==` or `!=` keeps every step in the order written,
 so what an exact comparison sees is exact.
 
 ### Bitwise functions
 
-There are no bitwise operator symbols: `value << 3` and `value >> 3` are errors that name `value.shifted_left(count)`
-and `value.shifted_right(count)`, and a lone `&`, `|`, `^` or `~` names `bits_and`, `bits_or`, `bits_exclusive_or`
-and `bits_inverted`. Every whole-number class (`Tiny` to `UnsignedLong`, not `Float`, `Double`
+There are no bitwise operator symbols: `value << 3` and `value >> 3` name `value.shifted_left(count)` and
+`value.shifted_right(count)`, and a lone `&`, `|`, `^` or `~` names `bits_and`, `bits_or`, `bits_exclusive_or` and
+`bits_inverted`. Between two plain operands that make the whole value of a `var`, an assignment or a `return`, the
+compiler writes the function for you (`var shifted = flags << 3` becomes `var shifted = flags.shifted_left(3)`, with a
+`fixed:` line); anywhere else the symbol is an error naming the function
+([style.md](style.md#the-compiler-fixes-what-has-one-fix)). Every whole-number class (`Tiny` to `UnsignedLong`, not `Float`, `Double`
 or `Boolean`) answers them as functions, each compiled to the one C operation and inlined in an optimised build:
 
 | Function | Answers |
@@ -406,6 +416,7 @@ hashes and binary formats use; each is written in place, touches no memory and a
 
 ```gdscript title=bitwise_basics/bitwise_basics.spite entry
 var console = Console()
+
 var _upper_four_bits_set: Byte = 240
 
 func BitwiseBasics() {
@@ -445,10 +456,12 @@ no one value ([classes_and_files.md](classes_and_files.md#constructors-conversio
 `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()` and `Smallest()` on `Float` and `Double`, and
 `Largest()` and `Smallest()` on every whole number. `Integer.Largest()` is 2147483647 and `Float.Smallest()` the
 most negative `Float` there is. A preset builds its value on each call, and the compiler folds it. It is always
-called on the class, with its PascalCase name: `angle.pi` is `'Pi' is a preset of the class Float, not of a value:
-write 'Float.Pi()'`, `Float.pi()` names `Float.Pi()` the same way, and a function of a value called on the class,
-`Float.square_root()`, is an error too. Another language's short name (`sqrt`, `sin`, `pow`, `min`) is an error
-that gives the Spite one: `Float has no function 'sqrt': Spite spells it 'square_root'`.
+called on the class, with its PascalCase name: `angle.pi` and `Float.pi()` are each rewritten to `Float.Pi()`
+(`fixed: a special value of a class is a preset, named in PascalCase and called on the class, so 'angle.pi' is
+'Float.Pi()'; wrote it`), while a function of a value called on the class, `Float.square_root()`, is an error.
+Another language's short name called on a number is renamed to the Spite one: `angle.sqrt()` becomes
+`angle.square_root()` (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is
+abbreviated; renamed it`).
 
 ```gdscript title=maths_basics/maths_basics.spite entry
 var console = Console()
@@ -484,8 +497,12 @@ A number that means something is given a name: a private attribute whose default
 of three or more digits that is neither a power of ten nor a power of two is an error asking for that attribute,
 and so is a decimal that is a library preset (`3.14159` names `Float.Pi()`), which the compiler rewrites to the preset
 when it is that preset digit for digit in the class it is built as (`3.1415927` as a `Float` becomes `Float.Pi()`); an attribute's default, the body of a
-preset, a number compared inside a `crash` in a test (`crash total == 1001` in `test_...`), numbers of one or two
-digits and text are left alone. The rule and its exact message are in
+preset, a number compared inside a `crash` in a test (`crash total == 1001` in `test_...`), a number written as a
+tag attribute's whole value (`attack_speed={1.2}`, `width={146}`: the prop's name is the number's name; a preset's exact
+decimal still becomes the preset), numbers of one or two digits and text are left alone. The same number inside an
+expression in the brace (`width={146 * scale}`) still needs its name. A private attribute that only named a number
+for one prop (`var _attack_speed = 1.2`, nothing writes it and its one read is `attack_speed={_attack_speed}`) is
+removed and its number written in the brace, with a `fixed:` line. The rule and its exact message are in
 [style.md](style.md#a-number-gets-a-name). A named number costs nothing: an attribute nothing writes is read as
 its default where it is read, so it compiles to the number itself, and it bounds a range as the number does
 (`floor.minimum(_hundred) * 1000` keeps no overflow check). A preset may be the default
@@ -582,6 +599,21 @@ each holds, and two of different classes are not equal ([Every class has equals]
 `===` and `!==` ask whether two values hold the very same object, on a value read as any `type` and on a union
 whose members are all classes, with nothing to narrow first ([The same instance](functions_and_operators.md#the-same-instance)).
 
+### A literal says its own type
+
+`0.0` is a `Float` and `0` an `Integer`, so a type written beside such a literal says it twice, and the compiler
+removes it with a `fixed:` line, wherever the `var` is (an attribute or a local): `var grow: Float = 0.0` becomes
+`var grow = 0.0`, `var count: Integer = 0` becomes `var count = 0`, and a `Float` written over a whole number writes
+the decimal literal instead, `var scale: Float = 1` becoming `var scale = 1.0`. A written type that says more stays:
+`var size: Long = 0`, `var ratio: Double = 1.0`, `var maybe: Float? = 0.0`, a `type` or a union.
+
+The same holds for the `<...>` of a construction whose literal arguments already decide every codegen value:
+`Vector3<Float>(1.2, 1.3, 1.8)` becomes `Vector3(1.2, 1.3, 1.8)`, an argument, a `return` or a default alike, while
+`List<Integer>()` and `Dictionary<String, Long>()` keep theirs, since nothing in their arguments says them, and so
+does a construction with an argument that is not a literal
+([metaprogramming.md](metaprogramming.md#generics-and-codegen-values-)). Neither fix is written where it cannot be:
+inside a generic class, in a walk's copy, in a file holding markup, or in the standard library seen from a program.
+
 ## `String`
 
 Immutable, length-prefixed (not a bare `char*`), reference counted. A value is placed inside written text rather
@@ -605,31 +637,48 @@ closes`), and a text that never closes by the end of its line (`this text never 
 
 ### Values in text
 
-A text that is one hole and nothing else, `"{clicks}"`, is an error: it is the value
-itself, so the value is written directly, and where text is wanted it becomes text on its own. The error gives the line to write:
+A text that is one hole and nothing else, `"{clicks}"`, is the value itself, so the compiler writes the value
+directly, and where text is wanted it becomes text on its own:
 
-```gdscript title=lone_hole/lone_hole.spite entry error
-var console = Console()
-var label = ""
-
+```gdscript
 func LoneHole() {
     var clicks = 3
     label = "{clicks}"
     console.print(label)
 }
 ```
+
+becomes `label = clicks`, with `fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value
+directly, 'label = clicks'`.
+
+What it writes depends on where the text stands: the value itself where the place converts it (assigned,
+declared, returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =
+clicks`), and `clicks.to_string()` anywhere else. A call in the hole stays the error where it would become an
+argument or a key, since a call is never inside another, and the error gives the line to write:
+
+```gdscript title=lone_hole_error/lone_hole_error.spite entry error
+var console = Console()
+
+func LoneHoleError() {
+    var words = List<String>()
+    words.append("{count_words()}")
+    var shown = words.join(", ")
+    console.print(shown)
+}
+
+func count_words(): Integer {
+    return 3
+}
+```
 ```diagnostic
-'"{clicks}"' is a text of one value and nothing else: assign the value directly, 'label = clicks'
+'"{count_words()}"' is a text of one value and nothing else: pass the value directly, 'words.append(count_words())'
 ```
 
-The line depends on where the text stands: `declare the value directly, 'var shown = clicks'` for a `var` (a written
-type stays: `'var shown: String = clicks'`), `return the value directly`, `pass the value directly`, `join the
-value directly` beside a `+`, `look it up by the value directly` as a dictionary key, and `write its text as
-'clicks.to_string()'` anywhere else. A text with a written character beside the hole, or with two holes, is
-ordinary text.
+A text with a written character beside the hole, or with two holes, is ordinary text.
 
 ```gdscript title=direct_text/direct_text.spite entry
 var console = Console()
+
 var label = ""
 
 func DirectText() {
@@ -827,6 +876,7 @@ naming the place:
 
 ```gdscript title=anything_named/anything_named.spite entry error
 var console = Console()
+
 var held: Anything? = null
 
 func AnythingNamed() {
@@ -994,8 +1044,9 @@ enum Course {
     'dessert'
 }
 
-var served: Course = 'soup'
 var console = Console()
+
+var served: Course = 'soup'
 
 func EnumWalk() {
     Course.values.each(list_course)
@@ -1355,7 +1406,11 @@ wanted, a class's attribute or function checked against a member's type, a gener
 fits when it has each member the `type` writes, in its form and typed as the `type` says. An attribute member needs
 an attribute; a function member needs a function with as many parameters, each of exactly the type asked, answering the
 type asked, or an attribute holding such a function that cannot be `null`, or a function one of the class's member
-templates makes. A parameter is matched exactly because a caller through the `type` may hand it anything the member
+templates makes. An attribute member is also met by a getter with no parameters answering the member's type
+(`func get_part(): Part` beside a private `_part` meets `part: Part`), the way a read of `part` on the class calls
+that getter, as long as nothing in the program writes the member through the `type`: a write through it is refused,
+naming the setter the class lacks. A function held in an attribute member, `on_ring: Function<Integer, Nothing>?`, is
+called through the `type` as through the class, `listener.on_ring(3)` after `fallback listener.on_ring`. A parameter is matched exactly because a caller through the `type` may hand it anything the member
 takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
 a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`
 either. A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s

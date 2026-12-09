@@ -20,9 +20,10 @@ parameter changes it for the caller too. There is nothing to write at the call o
 classes: when you want a copy, ask for it with `copy()` or `deep_copy()` ([memory.md](memory.md)).
 
 Writing `&Monster` for "by reference" is rewritten to `Monster` with a `fixed:` line, since every class,
-list and text is passed by reference already. A lone `&` anywhere else is an error too: there are no bit
-operators, bits are functions on the whole numbers (`flags.bits_and(mask)`, see
-[values_and_types.md](values_and_types.md#bitwise-functions)).
+list and text is passed by reference already. There are no bit operators either: bits are functions on the whole
+numbers (`flags.bits_and(mask)`, see [values_and_types.md](values_and_types.md#bitwise-functions)), so `flags & mask`
+making the whole value of a `var`, an assignment or a `return` is rewritten to `flags.bits_and(mask)`, and a lone `&`
+anywhere else is an error naming it ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
 ## Functions are values
 
@@ -82,6 +83,7 @@ proves it:
 
 ```gdscript title=function_list/function_list.spite entry
 var console = Console()
+
 var steps = List<Function<Integer, Integer>>()
 
 func FunctionList() {
@@ -128,6 +130,7 @@ that knows it (see [memory.md](memory.md#every-other-cycle-is-freed-by-a-count-t
 
 ```gdscript title=own_function_default_doc/holder.spite
 var console = Console()
+
 var name = "nobody"
 var act: Function<Nothing> = rest
 
@@ -185,7 +188,7 @@ and a function nothing calls.
 
 A function value fits where another is needed when each of its parameters is the needed one or that type's nullable
 form, and its answer is the same: a function taking a `Body?` can always be given a `Body`, so it goes where a
-`Function<Body, Nothing>` is needed (spite_compiler#680). This holds for every function value, a function
+`Function<Body, Nothing>` is needed. This holds for every function value, a function
 named in place, a setter (`_set_body` of a `Body?` attribute), one held in a local, an attribute or a list, a
 nullable one (`null` stays `null`), and a markup prop (`<Hook on_enter={_set_body} />`). The other way round is
 refused: a function taking a `Body` cannot be handed a `null`. The answer is never widened or narrowed.
@@ -203,6 +206,7 @@ var mass = 1
 ```
 ```gdscript title=wider_parameter_doc/wider_parameter_doc.spite entry
 var console = Console()
+
 var _body: Body? = null
 
 func WiderParameterDoc() {
@@ -512,6 +516,7 @@ func greater_than(other: Money): Boolean {
 ```
 ```gdscript title=operators_as_functions/operators_as_functions.spite entry
 var console = Console()
+
 var _wallet_cents = 150
 var _expected_total_cents = 200
 
@@ -578,6 +583,7 @@ value, and a present right side goes into the left side's type as above (`color_
 
 ```gdscript title=comparison_call/comparison_call.spite entry error
 var console = Console()
+
 var _huge: UnsignedLong = 7
 var _below_zero = -1
 
@@ -715,6 +721,7 @@ owners and lets go.
 
 ```gdscript title=function_value_compare_doc/listener.spite
 var console = Console()
+
 var name: String
 
 func Listener(starting_name: String) {
@@ -727,6 +734,7 @@ func heard(amount: Integer) {
 ```
 ```gdscript title=function_value_compare_doc/function_value_compare_doc.spite entry
 var console = Console()
+
 var handlers = List<Function<Integer, Nothing>>()
 
 func FunctionValueCompareDoc() {
@@ -827,6 +835,10 @@ any the class writes that way, are compiled as the plain write and read: they co
 and leave no function behind. A default (`var age = 3`) is the storage's starting value, set before the constructor
 runs, and runs no setter.
 
+The function questions see the ones the compiler writes as they see written ones: `has_function("set_age")` and
+`argument_count("set_age")` answer for them (`_set_` and `_get_` of a private attribute too). A class's `functions`
+lists only the functions it writes.
+
 ```gdscript title=interception_inside/thermostat.spite
 var changes = 0
 var target: Integer
@@ -901,6 +913,7 @@ through their own accessors. A setter that compares the new value with the one i
 
 ```gdscript title=storage_behind_the_accessors/lamp.spite
 var console = Console()
+
 var level = 0
 
 func set_level(value: Integer) {
@@ -979,10 +992,11 @@ func ReadOnlyError() {
 ## Use the operator, not its function
 
 When a class offers an operator for a function, **the operator is the only way to call it**. Writing the
-function's name instead is a compile error that names the shortcut, so every program says the same thing the same
-way and a reader never wonders whether `get_x()` and `.x` differ:
+function's name instead is rewritten to the operator with a `fixed:` line (an error naming it where no operator
+form can be written), so every program says the same thing the same way and a reader never wonders whether
+`get_x()` and `.x` differ:
 
-| Written | Error: write instead |
+| Written | Becomes |
 |---|---|
 | `point.get_x()` | `point.x` |
 | `point.set_x(4)` | `point.x = 4` |
@@ -1006,6 +1020,7 @@ func sum(other: Money): Money {
 ```
 ```gdscript title=operator_by_name/operator_by_name.spite entry
 var console = Console()
+
 var _wallet_cents = 150
 var _found_cents = 50
 

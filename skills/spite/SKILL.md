@@ -80,10 +80,11 @@ Leave the loop only when you need to:
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
-- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`; add `--desugar` to see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor
+- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`
   prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
   adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
-  for reading. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
+  for reading; add `--desugar` to also see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as
+  `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
   rewrites nothing (it is printed by the formatter's own printer).
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
@@ -157,7 +158,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 
 - A file is a class named after the file; a program is a folder whose entry file is named after the folder. A file
   holds declarations only, in a fixed order, and at most 1200 statements (its file content budget: split a concern
-  into a file of its own, never cut at the number); every `var` has a default.
+  into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
+  one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
+  its functions after the constructor are public, then private. Defaults are given in the order their reads need,
+  so a public default may read a private attribute declared below it.
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
@@ -192,7 +196,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Full words only: `message`, never `msg`; `Integer`, never `Int`. `snake_case` values and functions, `PascalCase`
   types. No single letters except the axis names `x`, `y`, `z`, `w`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
-  `names.each(say_hello)`); a `while` that only does what a template does is an error naming the template.
+  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
   `while running` and set `running = false` where it ends. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too.
@@ -202,7 +206,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
-  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`.
+  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. `has_function` and
+  `argument_count` see the ones the compiler writes (`has_function("set_age")` is true); `.functions` lists the written
+  ones and the `equals` the compiler gives, not the accessors it writes.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
@@ -286,8 +292,13 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count() == 1001`
-  inside a `test_...` function stands as written.
+  inside a `test_...` function stands as written, and so does a number that is a tag attribute's whole value
+  (`attack_speed={1.2}`, `width={146}`: the prop names it; `width={146 * scale}` still needs a name, and a private
+  attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`).
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
+- A local or attribute nothing reads is an error (or removed for you when making it does nothing); a function nobody
+  calls and a `type` member nothing reads are not, since other code or packages may use them. Never add a read only
+  to silence the check.
 - A `crash` whose condition the compiler decides is false, in a function the program always reaches, refuses the build.
 - No lambdas, no destructuring, no overloading, no `async`/`await`. Pass a named function; one name is one
   function; the compiler decides what runs at once. A function is passed by its name alone (`_set_body`, never
@@ -316,7 +327,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   brace's tag and `closest(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
   and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live
   `if`/`while` among them matches its tags by `key` or position in each set, like any live block, and a `var`
-  written among them before it is a local it reads. A live piece
+  written among them before it is a local it reads. Where tags are placed, an `if`/`else` may sit directly inside a
+  branch of another `if`/`else` when its branches place tags (`if themed { if disabled { <Grey /> } else { <Lit /> } }
+  else { <Plain /> }`); anywhere else, and for an inner choice that only picks a value, that nesting is an error:
+  name the inner choice in a function. A live piece
   only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
   refused (write in a handler). See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
@@ -355,8 +369,15 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (written like `load`, a folder or one file) and `var assets = Volume("assets")` beside the attributes, named by the
   last folder as spelled on disk; `assets.file("levels/first.txt")` is a read-only `File` whose path is
   `assets://levels/first.txt`. A `preload` no `Volume` reads, or a `Volume` nothing preloads, is an error.
+- Write the literal, not its type: `var grow = 0.0`, `var count = 0`, `var scale = 1.0` (a `Float`/`Integer` written
+  beside a literal that already says it is removed with a `fixed:` line, `var scale: Float = 1` becoming
+  `var scale = 1.0`; `Long`, `Double`, `T?`, a `type` or a union stay), and leave out the `<...>` literal arguments
+  decide: `Vector3(1.2, 1.3, 1.8)`, not `Vector3<Float>(...)` (rewritten the same way); `List<Integer>()` and a
+  construction with a non-literal argument keep theirs. Neither is fixed in a generic class, a walk's copy or a file
+  with markup.
 - An attribute's type may be left out when the compiler reads it from the default's signatures, as a local's: a literal,
-  a list or dictionary literal, a constructor, a class's function (`var full = Thing.Full()` is what `Full` answers),
+  a list or dictionary literal (a literal is the library's type whatever the class is named), a constructor (a generic
+  one's `<...>` read from its arguments, `var still = Vector3(0.0, 0.0, 0.0)`), a class's function (`var full = Thing.Full()` is what `Full` answers),
   another attribute, a member read (`class.source_files`), a `[ ]` read or a chain of calls whose functions declare their
   answers (`var texture = _source.with_layer("a").texture()`). A default that reads its own type through other
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or

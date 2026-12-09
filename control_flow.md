@@ -67,7 +67,9 @@ function named for what it decides, or, when both test which member of a union o
 is, use one `switch`. The body of an `else if` counts as a branch too, so an `if`/`else` inside it is refused the
 same way. A flat
 `else if` chain is fine, and so is an `if` with no `else` inside a branch, or an `if`/`else` inside a `while` or a
-`switch` inside the branch, since the loop or the switch is the unit.
+`switch` inside the branch, since the loop or the switch is the unit. Markup is the one exception: an inner
+`if`/`else` whose branches place tags is allowed, since there each branch is a piece of the tree as written
+([markup.md](markup.md#a-choice-inside-a-choice)); one that only chooses a value is still the error.
 
 ```gdscript title=nested_decision_error/nested_decision_error.spite entry error
 var console = Console()
@@ -609,17 +611,11 @@ func CodegenClassTestDoc() {
 hello 43
 ```
 
-**So a switch that is one early return is an error.** A switch with one class case and `_:`, each a single
+**So a switch that is one early return is rewritten.** A switch with one class case and `_:`, each a single
 `return`, says no more than `if value.class == Class { return ... }` followed by what `_:` returns, and when both
-return `Boolean` literals, it is `return value.class == Class`. The error names the form to write:
+return `Boolean` literals, it is `return value.class == Class`. The compiler writes that form for you:
 
-```gdscript title=single_case_switch_error/cat.spite
-var lives = 9
-```
-```gdscript title=single_case_switch_error/fish.spite
-var fins = 2
-```
-```gdscript title=single_case_switch_error/single_case_switch_error.spite entry error
+```gdscript
 union Creature {
     Cat
     Fish
@@ -627,7 +623,7 @@ union Creature {
 
 var console = Console()
 
-func SingleCaseSwitchError() {
+func SingleCaseSwitch() {
     var fish = Fish()
     var swims = is_fish(fish)
     console.print(swims)
@@ -640,12 +636,18 @@ func is_fish(creature: Creature): Boolean {
     }
 }
 ```
-```diagnostic
-this switch only asks what 'creature' is: write 'return creature.class == Fish'
+
+The compiler prints `fixed: this switch only asked what 'creature' is; wrote 'return creature.class == Fish'`, and
+`is_fish` is rewritten as:
+
+```gdscript
+func is_fish(creature: Creature): Boolean {
+    return creature.class == Fish
+}
 ```
 
-A `_:` is refused anyway (above); for a switch shaped like this one, this error comes first, since it names the
-shorter form.
+A `_:` is refused anyway (above), but a switch shaped like this one never reaches that error: the fix removes the
+`_:` with the switch.
 
 ## A value narrowed by a type it may fit
 
@@ -679,7 +681,7 @@ func strength(): Float {
 }
 ```
 ```gdscript title=type_test_doc/glow.spite
-var strength: Float = 1.5
+var strength = 1.5
 ```
 ```gdscript title=type_test_doc/plain.spite
 var shown = "plain"

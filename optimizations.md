@@ -814,7 +814,10 @@ The items stay in their order, so `list[index]`, `count()` and `each` read them 
 twice is found at its first place. The compiler follows the list through names, parameters, answers, attributes
 and the lists and dictionaries that hold it, and keeps no index when any of them writes it otherwise (`list[index]
 = `, `insert`, `prepend`, `remove_*`, `clear`, `reverse`, `swap`, `truncate`), hands it to a foreign function, a
-function value, a call through a `type`, a union or a shape, or when its items are decimals or objects. Comparing
+function value, a union, a shape or a call through a `type` that some class fills with something other than a
+function the program builds (an attribute, a function value, a collection), or when its items are decimals or
+objects. A call through a `type` whose every filler is such a function is followed like a call of each of them, so
+the list keeps its index. Comparing
 two lists with `==` only reads them, so a class whose given `equals` compares a set it holds keeps its index. A list
 searched or appended to from code the compiler runs at once (the bands of a loop, calls overlapped with each other,
 and everything they call) keeps no index either, since building one is a write, unless each pass of a band made
@@ -1467,8 +1470,9 @@ the pass, the loop is the loop as written.
 ```spite
 var angle = 0.0
 var turns = 0
-var _full_turn = Float.Tau()
 var speed: Float
+
+var _full_turn = Float.Tau()
 
 func Orbit(seed: Integer) {
     speed = seed % 17 + 1
@@ -1628,7 +1632,7 @@ several times does not run its conversions one after another.
 
 ```spite
 func scaled_sum(values: List<Float>, shift: Float): Float {
-    var total: Float = 0.0
+    var total = 0.0
     var index = 0
     while index < values.count() {
         total = total + (values[index] + shift) * 1.5 + 0.25
