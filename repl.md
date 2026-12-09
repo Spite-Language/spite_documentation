@@ -548,6 +548,10 @@ worked out while compiling, so the check folds away with the branch it guards.
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
   Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
   is no kept build, the compiler changed, the flags differ, or the first file that changed).
+- **The first build says how far it is.** While it builds, a hot-reload or REPL run prints a line on the error stream
+  as it enters each phase, with the seconds so far: `spite --hot-reload: reading the program (0 s)`, `resolving
+  names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
+  executable`. A reload and `--check` print none.
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when
