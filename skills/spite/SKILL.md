@@ -288,8 +288,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count() == 1001`
-  inside a `test_...` function stands as written, and a number that is a tag attribute's whole value, `attack_speed={1.2}`
-  (the prop names it; `width={146 * scale}` still needs a name, and a private attribute read only as one prop's whole
+  inside a `test_...` function stands as written, and a number that is a tag attribute's whole value, `attack_speed={1.2}`,
+  `key={146}` (the prop names it, in a `--hot-reload` build too; `width={146 * scale}` still needs a name, and a private attribute read only as one prop's whole
   value is inlined into the brace for you, `fixed:`).
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
 - A `crash` whose condition the compiler decides is false, in a function the program always reaches, refuses the build.
