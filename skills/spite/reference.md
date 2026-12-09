@@ -352,9 +352,11 @@ A mistake whose fix is a choice stays an error. Fixes are written only inside th
 root: the program's folder and the `spite/` beside it. A loaded package's or loaded folder's file, a repository pinned
 to a commit and the standard library are never rewritten, formatted or renamed: a mistake with one fix there is the
 error, naming that file and line, and the package's own compile (`--check` in its folder) fixes it. What the compiler
-would remove only because of this program's reach (a copy or a check kept across a call that may run a function
-value, a callback or a wait; a check of a value proven present only because this program never stores `null` there)
-stays in the package with no error, since another program loading it may need it; optimising it is invisible.
+would remove only because of this program's reach (a copy or a check kept across any call, or read through a getter,
+since what a call reaches depends on the program; a check of a value proven present only because this program never
+stores `null` there) stays in the package with no error, since another program loading it may need it; optimising it
+is invisible. So a loaded file is judged the same by a small check and by the whole game; a copy with no call before
+its read is the error everywhere.
 
 ## Values
 

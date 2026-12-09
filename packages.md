@@ -581,7 +581,9 @@ read as far as the program uses it.
 A `load` nothing in the program names is removed with a `fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 Naming a class of the package, an enum through its class, or one of its folders (`Test(Pkg.Tests)`) is a use,
 and so is a name that starts inside the package and does not resolve (`Pkg.Missing`): the load stays and the
-error names that name.
+error names that name. A name counts in any file of the program's folder or of a folder it loads, whether the program
+reaches that file or not, since `--check` checks every one of them: a check that loads `monster` and `effect` and names
+only monsters keeps `load "../game/effect"` while a monster file it never places names `Effect.Sparks`.
 
 ## A package declares its own `Build` fields
 
@@ -630,10 +632,10 @@ The compiler still optimises a package's code as it likes, invisibly: nothing it
 into the package's files, and nothing it would only remove because of what this program does is an error there,
 since another program loading the same package may need it:
 
-- a copy made to narrow, or a check of a narrowed value, with a call between the narrowing and the read that may run
-  code another program supplies (a function value, a callback, a wait while other work runs): what that code
-  assigns depends on the program, so the copy or the check stays. A call that reaches only the package's and the
-  library's own functions is judged as in the program's files;
+- a copy made to narrow, or a check of a narrowed value, with any call between the narrowing and the read, or a read
+  through a getter: which functions a call reaches depends on the program (the classes a `type` or a union hands it,
+  a function value, a callback, a wait while other work runs, what a drop frees), so the copy or the check stays. A
+  copy or a check with no call before its read is judged the same in every program, so there it is the error it is;
 - a check of a value proven present only because nothing in this program ever stores `null` there: another program
   may.
 
@@ -648,7 +650,10 @@ func pump() {
 
 In a program's own file the copy goes when nothing the program reaches through `hear()` assigns `_stream`; in a
 package's file it stays, with no error, since a program that sets `on_heard = pipe.close` reaches a function that
-does. The same holds in the `spite/` folder beside the program, which several programs in one folder share.
+does. So a file is judged the same whoever loads it: a small check loading the package and the whole game loading it
+give the same answer. The same holds in the `spite/` folder beside the program, which several programs in one folder
+share, and in a folder of the program's own repository past its root
+([below](#a-file-of-the-programs-repository-is-grouped-by-its-compile)).
 
 ### A file of the program's repository is grouped by its compile
 
