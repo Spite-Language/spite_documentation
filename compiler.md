@@ -226,25 +226,34 @@ calls: memory with `mmap` and `munmap`, the console with `write` and `read`, the
 The program and the standard library are compiled from the library's `linux` folder, which reopens `common` as
 `windows` does ([below](#where-the-standard-library-comes-from)).
 
-What a Linux build runs today is the plain language: arithmetic, classes, lists, dictionaries, text, the console, the
-command line and the environment (the `Environment` settings), `Program.exit`, `sleep`, the
-`Clock`, and a `crash` with its words on the error stream and its exit code (the low 8 bits of the code, as Linux
-keeps). It runs on threads as a Windows build does: the work the compiler spreads over the processors runs on a pool
-of Linux threads (`clone`, each with its own stack and thread block), and the pool's locks, condition variables and
-joins wait on futexes. What is not built yet is refused while compiling, naming what is missing, never left to fail
-while running:
+What a Linux build runs is the language and its standard library: arithmetic, classes, lists, dictionaries, text,
+the console, the command line and the environment (the `Environment` settings), `Program.exit`, `sleep`, the `Clock`,
+files, folders and locks (`open`, `read`, `write`, `statx`, `getdents64`, `flock`), file watching (`inotify`, a watch
+on each folder of a watched tree), child processes (`fork`, then `execve` of `/bin/sh -c` with the command line, its
+output read through pipes and `poll`), time zones (the TZif files of `/usr/share/zoneinfo`, and `/etc/localtime` or
+`TZ` for the machine's own), secure random bytes (`getrandom`), reading a decimal number from text (Spite's own exact
+reading, rounded as `strtod` rounds), and sockets (TCP, UDP, WebSocket, HTTP; a host name is looked up in `/etc/hosts`,
+then asked of the name servers `/etc/resolv.conf` lists). Every one of them is a system call `Linux.Kernel` declares,
+and no C library is used (D4189). A crash prints its words on the error stream and ends with its exit code (the low 8
+bits of the code, as Linux keeps). It runs on threads as a Windows build does: the work the compiler spreads over the
+processors runs on a pool of Linux threads (`clone`, each with its own stack and thread block), and the pool's locks,
+condition variables and joins wait on futexes. What is not built yet is refused while compiling, naming what is
+missing, never left to fail while running:
 
-- files, folders and file watching, sockets (TCP, UDP, WebSocket, HTTP), child processes, time zones and secure
-  random numbers are refused by the library's `linux` folder
-  with `'crash build._files_are_built_for_linux' always halts ...` (or `_sockets_`, `_processes_`, ...), in the
-  library function the program reached;
 - a foreign library (`DynamicLibrary`, `ForeignCallback`) is refused, since a static executable has no loader to open
-  one yet (Spite-Language/spite_standard_library#57): the kernel's system calls `Linux.Kernel` declares (`write`, `read`,
-  `open`, `close`, `ioctl`, `exit_group` and the rest) are compiled as those system calls, and no C library is used
-  (D4189), so reading a decimal number from text (`Double(text)`) is refused with
-  `'crash build._decimals_are_read_for_linux' always halts ...`;
+  one yet (Spite-Language/spite_standard_library#57): only the kernel's system calls `Linux.Kernel` declares are
+  compiled, as those system calls;
+- hot reload and the REPL inside a Linux program are refused by the library's `linux` folder with
+  `'crash build._hot_reload_is_built_for_linux' always halts ...` (or `_the_repl_`);
 - `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
+
+A compiler is a program too, so it builds for Linux and runs there: with no `--target-operating-system` a compiler
+builds for the system it was built for, so a compiler built for Linux builds Linux programs, itself included, and runs
+what it builds (`--build` and a run; its own restarts after a fix name its path the Linux way). The compiler's
+`scripts/selfbuild_on_linux.sh` builds it on Linux round after round to its fixed point, starting from a compiler a
+Windows compiler built with `--target-operating-system=linux`, and `spite_spec`'s `runner/suite_on_linux.sh` builds and
+runs the Linux suite there, so a proof can be split between a Windows and a Linux machine.
 
 The spec suite runs on a Linux machine with one command from Windows
 ([spite_spec's README](https://github.com/Spite-Language/spite_spec#the-suite-on-linux)): every test whose Linux
