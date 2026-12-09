@@ -23,7 +23,7 @@ var empty = List<String>()
 ```
 
 A `[` reads an item only on the line of the value it follows, so a line that starts with `[` is a list literal
-starting a statement of its own: `[Root].each(registry.register)` below another statement stays its own statement.
+starting a statement of its own: `[Root].each(registry.register)` below another statement stays its own statement. A `(` likewise calls only on the line of what it follows, so `(0..count - 1).each(show)` below another statement starts a statement of its own too.
 
 | Member | Result | Notes |
 |---|---|---|

@@ -604,7 +604,7 @@ stays in the package with no error, since another program loading it may need it
   is `Range(from, to, 1)`, both ends included (`1..3` is 1, 2, 3; `0..count - 1` the indices of `count` elements,
   `..` looser than arithmetic, tighter than comparisons); a written `Range(a, b, 1)` is rewritten to `a..b`
   (`fixed:`). A range has `each`, `map`, `filter`, `count`, `sum`, `any`, `all`, `find`, `contains`, `first`,
-  `last`, `is_empty`, `reversed()`, `to_list()`, `each_with_index`, `map_with_index`; write `(1..count).each(show)`.
+  `last`, `is_empty`, `reversed()`, `to_list()`, `each_with_index`, `map_with_index`; write `(1..count).each(show)` (a `(` calls only on the line of what it follows, so a line starting with `(` is a statement of its own, as one starting with `[` is).
   The fixer rewrites a counter `while` whose body is one call of your function with the element (`each`), with the
   element and the counter (`each_with_index`), or `var x = f(element)` then `made.append(x)` into a list made empty
   just before (`var made = list.map(f)`, `map_with_index`), and a counter over numbers the same way into
