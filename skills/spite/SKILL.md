@@ -291,8 +291,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count() == 1001`
   inside a `test_...` function stands as written, and so does a number that is a tag attribute's whole value
-  (`attack_speed={1.2}`, `width={146}`: the prop names it; `width={146 * scale}` still needs a name, and a private
-  attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`).
+  (`attack_speed={1.2}`, `width={146}`, `key={146}`: the prop names it, in a `--hot-reload` build too; `width={146 * scale}`
+  still needs a name, and a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`).
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
 - A local or attribute nothing reads is an error (or removed for you when making it does nothing); a function nobody
   calls and a `type` member nothing reads are not, since other code or packages may use them. Never add a read only
