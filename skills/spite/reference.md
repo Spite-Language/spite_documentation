@@ -197,6 +197,9 @@ func is_alive(): Boolean {
   declarations and nothing else` for a statement at file level). One blank line stands between two groups of
   variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
+  a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
+  folder at or above the program holding `.git`), and a file outside it (another repository, a package, the library)
+  is never refused over its order;
   the library's `Buffer`, `ForeignCallback` and `Spite.*` classes keep their attributes as written because the
   compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is
   declared, so write '=' and the value`), except an attribute the constructor gives a value on every path (below).
