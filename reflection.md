@@ -454,11 +454,10 @@ branch is never compiled: `copy_told` is the plain write `kept.told = fresh.told
 lookup that finds nothing (`functions["reset_{name}"]` for an attribute with no `reset_` function), where it is the
 branch kept.
 
-A setter or getter the compiler writes has no declaration object while running, so a `var` naming one is only tested
-(`if setter`) and called through (`Call(setter, kept)`); anything else is refused (`'setter' is 'set_told',
-which the compiler writes for every attribute and keeps no declaration of while running: ...`). A walk over
-`.functions` lists the functions a class writes and the `equals` it is given, as a lookup by a name known only while
-running does, so a class that writes no `equals` never has an empty `.functions`.
+A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it
+(D4185): a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
+the functions a class writes, the `equals` it is given and the setters and getters the compiler writes, as a lookup
+by a name known only while running does, so a class never has an empty `.functions`.
 
 A hole that reads a value known only while running leaves the lookup to run time, as above: a `Call` through
 it fills no arguments.
@@ -609,8 +608,10 @@ Three fields stay nullable, each because the value can really be absent:
 | `Attribute<Value>.value` | the instance's field holds `null` when the attribute is itself nullable |
 | `FunctionDeclaration._returned_literal`, behind `.returned_literal` | only a function whose body is one `return` of a text literal has one; reading it of another halts |
 
-A class's `.functions` lists the functions it declares, the template instances generated for it and the `equals` the
-compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals)), once compiling
+A class's `.functions` lists the functions it declares, the template instances generated for it, the `equals` the
+compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
+and the `get_` and `set_` it writes for each attribute that has none written
+([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
 ends and in the order they were made, so it does not depend on the order classes were compiled in. A constructor is
 not one of them: it makes an instance, it does not answer on one. A class of the standard library describes its members
 the same way, `Console.functions` included.
