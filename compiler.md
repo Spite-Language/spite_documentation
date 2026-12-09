@@ -35,6 +35,13 @@ statement in the high representation, and each `function` line, ends the same wa
 in braces, `{name=x ...}`, a list of values `[{...}, {...}]`, a block `{statements=3 statements line=12 ...}`, a type
 its name, a function its key, and a missing one `null`.
 
+Where a program goes parallel shows in the low representation by name (D4432): a thread starts as
+`r5 = a thread running _pool_worker(r3)`, and the pool and the scheduler take a lock (`lock r4`, `unlock r4`), wait
+(`wait on the condition r6, giving back the lock r4 while it waits`), wake (`wake one thread waiting on the condition
+r6`), let a thread go, read the clock and pause with instructions of their own. No system's function (`CreateThread`,
+a futex) is named there: each system writes its own form of them
+([the list](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#the-thread-primitives-are-instructions-of-their-own)).
+
 Every drop, free and retain also ends with ` | site: ` and where it comes from: the name it lets go (a local, a
 parameter, an attribute, or `a made Badge` for a value nothing names), the line, and why it happens there, for example
 `` site: `badge` at line 26: the end of its scope ``. The reasons are the end of a scope, the function returning, an
