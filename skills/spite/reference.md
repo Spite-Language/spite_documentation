@@ -7,7 +7,9 @@ statement or declaration); the other errors come as `path:line: error: message (
 waits for the earlier one to be clean, so fix the list and compile again. Every compile first rewrites your files into the one
 style (`formatted path` is printed), so what you read back may differ from what you wrote (a UTF-8 byte order mark at the
 very start of a file is removed with a `fixed:` line; one anywhere else is an error). A file must be UTF-8: a byte that is not, such as a Latin-1 `é` a script saved, is an error at its line naming the byte, its offset in the file and its column, so write files from scripts as UTF-8. Where a mistake has
-exactly one fix the compiler makes it and prints `fixed: ...`; the list is under
+exactly one fix the compiler makes it and prints `fixed: ...`. A file you save while a compile (or a hot reload) runs
+is never overwritten by its fix: the compiler leaves it (`note: it changed while it was being compiled, so it is left
+as it is ...`) and the next compile or reload reads your text. The list is under
 [the compiler fixes](#the-compiler-fixes-what-has-one-fix).
 The [documentation](https://github.com/Spite-Language/spite_documentation/blob/master/README.md) has a page for
 each part of the language; this page is the working set.

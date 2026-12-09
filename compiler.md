@@ -341,8 +341,10 @@ sees it. The files formatted are the ones read from the program's folder and eve
 reads it again; if it no longer holds the text the compile read (another editor or agent changed it meanwhile), it is
 left as it is now,
 `<path>: note: it changed while it was being compiled, so it is left as it is and the program is read again` is
-printed, and the program is read again from disk. A file whose formatting does not change is never written, so its
-modification time never moves.
+printed, and the program is read again from disk. This holds in every mode that writes fixes (a build, `--check`,
+`--hot-reload` and its compile server), and a file the compile never read is never written either. The compile server
+never starts itself again for such a file: it says `... left as it is and the next reload compiles it`, and the save
+reloads as any other. A file whose formatting does not change is never written, so its modification time never moves.
 
 There is no command that only formats. A linter or a language server runs `spite --check` in the program's folder, which formats the
 program and checks it without building, and there is no mode that checks the formatting without writing it: the
