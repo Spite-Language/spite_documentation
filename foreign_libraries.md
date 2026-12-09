@@ -1,7 +1,7 @@
 # Foreign libraries and operating systems
 
-A native library is a class, not a keyword. `DynamicLibrary()` makes an ordinary object, `load(path)` opens a
-`.dll`, `.so` or `.dylib`, and the program writes into its `functions` a declaration of each function it calls,
+A native library is a class, not a keyword. `DynamicLibrary()` makes an ordinary object, `load_file(path)` opens a
+`.dll`, `.so` or `.dylib`, and the program writes into its `declarations` a declaration of each function it calls,
 the way reflection describes a Spite function. A call is built from a declaration and run, as a
 [`Call`](reflection.md#a-call-built-before-it-runs) is. There is no `extern` keyword, no header, no binding file and
 no generated shim. The standard library reaches the operating system the same way, through the public
@@ -16,9 +16,9 @@ var console = Console()
 var c_runtime = DynamicLibrary()
 
 func ForeignCall() {
-    var opened = c_runtime.load("ucrtbase.dll")
+    var opened = c_runtime.load_file("ucrtbase.dll")
     crash opened
-    c_runtime.functions["length_of"] = DynamicLibrary.FunctionDeclaration(
+    c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
         "strlen",
         [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
         DynamicLibrary.CSize,
@@ -28,7 +28,7 @@ func ForeignCall() {
 }
 
 func length_of(text: String): Long {
-    var call = DynamicLibrary.Call(c_runtime.functions["length_of"])
+    var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])
     call.arguments["text"] = text
     return call.call()
 }
@@ -47,9 +47,9 @@ singleton
 var _library = DynamicLibrary()
 
 func Kernel32() {
-    var opened = _library.load("kernel32.dll")
+    var opened = _library.load_file("kernel32.dll")
     crash opened
-    _library.functions["move_file"] = DynamicLibrary.FunctionDeclaration(
+    _library.declarations["move_file"] = DynamicLibrary.FunctionDeclaration(
         "MoveFileExW",
         [
             DynamicLibrary.Argument("from", DynamicLibrary.CWideString),
@@ -61,7 +61,7 @@ func Kernel32() {
 }
 
 func move_file(from: String, to: String, flags: Integer): Boolean {
-    var call = DynamicLibrary.Call(_library.functions["move_file"])
+    var call = DynamicLibrary.Call(_library.declarations["move_file"])
     call.arguments["from"] = from
     call.arguments["to"] = to
     call.arguments["flags"] = flags
@@ -75,9 +75,9 @@ func move_file(from: String, to: String, flags: Integer): Boolean {
 
 | Member | What it is |
 |---|---|
-| `load(path)` | opens the file, as `LoadLibrary` or `dlopen` does, and answers whether it opened; the path is written as it is on disk, extension included |
+| `load_file(path)` | opens the file, as `LoadLibrary` or `dlopen` does, and answers whether it opened; the path is written as it is on disk, extension included |
 | `exports` | a `List<DynamicLibrary.Export>`, the functions the file exports ([below](#what-a-library-exports)) |
-| `functions` | a `Dictionary<String, DynamicLibrary.FunctionDeclaration>` the program fills ([below](#declaring-a-foreign-function)) |
+| `declarations` | a `Dictionary<String, DynamicLibrary.FunctionDeclaration>` the program fills ([below](#declaring-a-foreign-function)) |
 | `file_name`, `handle` | the path last loaded and the library's handle, a `Long` (`0` while nothing is open) |
 | `drop()` | closes the library when the object goes |
 
@@ -95,7 +95,7 @@ library does not export stops the program at its first call with the same words.
 
 ### What a library exports
 
-`load()` makes the library's export table readable as `exports`, a `List<DynamicLibrary.Export>`; each `Export` has a
+`load_file()` makes the library's export table readable as `exports`, a `List<DynamicLibrary.Export>`; each `Export` has a
 `name` and an `address`. Asking whether a function is there is a search of that list, `exports.find_by_name(...)`
 ([collections.md](collections.md#member-templates-loops-you-do-not-write)), and there is no `has`. The table is read the first time `exports` is read, so a program
 that never reads it pays nothing. A Linux build is a static executable whose C functions are compiled as system calls
@@ -104,13 +104,13 @@ that never reads it pays nothing. A Linux build is a static executable whose C f
 ## Declaring a foreign function
 
 Each function the program calls is a `DynamicLibrary.FunctionDeclaration(name, arguments, answer)` written into
-the library's `functions` under the Spite name the program calls it by:
+the library's `declarations` under the Spite name the program calls it by:
 
 | Class | What it is | Mirrors |
 |---|---|---|
 | `DynamicLibrary.FunctionDeclaration(name, arguments, returns)` | one function: its C name, or an `Export` ([below](#a-function-at-an-address)), its arguments and its answer | `FunctionDeclaration` |
 | `DynamicLibrary.Argument(name, class)` | one argument: a Spite name and the class that crosses | `Argument` |
-| `DynamicLibrary.Call(declaration)` | a call built from an entry of `functions`, its `arguments` filled by name, run by `call()` | `Call` |
+| `DynamicLibrary.Call(declaration)` | a call built from an entry of `declarations`, its `arguments` filled by name, run by `call()` | `Call` |
 
 - **The key is the Spite name** the program uses (`"length_of"`); the C name (`"strlen"`) is written once, in its
   declaration, and nowhere else.
@@ -121,34 +121,34 @@ the library's `functions` under the Spite name the program calls it by:
   program declares, or `Nothing` for a `void` function or one whose answer the program never reads: an answer
   [must be used](failure.md#an-answer-is-used).
 - **An entry is not a function.** A declaration says what a C function is; only `DynamicLibrary.Call` calls one, and
-  `library.functions["length_of"](...)` is not a call.
+  `library.declarations["length_of"](...)` is not a call.
 
 **The compiler follows the declarations.** A declaration whose name, arguments and answer are written out where
-it is put into `functions` is read while compiling: `call.arguments[...]` is typed by it, each value is cast to its
+it is put into `declarations` is read while compiling: `call.arguments[...]` is typed by it, each value is cast to its
 argument's class when it is filled, and `call()` is one direct call through the address looked up at the first call,
 with no lookup in the dictionary at run time. One name written with two different declarations is refused, since a
 call could not know which it makes:
 
 ```text
-error: 'c_runtime.functions["length_of"]' is written with two different declarations, 'DynamicLibrary.FunctionDeclaration("strlen", ...)' and 'DynamicLibrary.FunctionDeclaration("wcslen", ...)', so a call through it cannot know which one it makes: keep one declaration under 'length_of' and write the other under a name of its own
+error: 'c_runtime.declarations["length_of"]' is written with two different declarations, 'DynamicLibrary.FunctionDeclaration("strlen", ...)' and 'DynamicLibrary.FunctionDeclaration("wcslen", ...)', so a call through it cannot know which one it makes: keep one declaration under 'length_of' and write the other under a name of its own
 ```
 
 A foreign function called by its C name is refused too, with the declaration to write:
 
 ```text
-error: 'c_runtime.strlen' calls a foreign function by its C name, and a foreign function is called only through its declaration: write 'c_runtime.functions["strlen"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)' where 'c_runtime' is loaded, ...
+error: 'c_runtime.strlen' calls a foreign function by its C name, and a foreign function is called only through its declaration: write 'c_runtime.declarations["strlen"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", String)], Integer)' where 'c_runtime' is loaded, ...
 ```
 
 ### An entry filled on some paths
 
 An entry the constructor of the class holding the library writes on every path (a statement of the constructor's
 own body, before any `return` or `fallback`), or a local library's function writes the same way, is always there,
-and `DynamicLibrary.Call(library.functions["name"])` takes it as it is. An entry written only on some paths (inside
+and `DynamicLibrary.Call(library.declarations["name"])` takes it as it is. An entry written only on some paths (inside
 an `if`, a `while`, or a function other than the constructor) may be missing when the call is made, so it is read
 like any `T?`: into a variable, guarded, then called. Calling it directly is refused with the words to write:
 
 ```text
-error: 'c_runtime.functions["length_of"]' is written only on some paths, so it may be null here: read it into a variable and guard it, 'var declared = c_runtime.functions["length_of"]', 'fallback declared', then 'var call = DynamicLibrary.Call(declared)'
+error: 'c_runtime.declarations["length_of"]' is written only on some paths, so it may be null here: read it into a variable and guard it, 'var declared = c_runtime.declarations["length_of"]', 'fallback declared', then 'var call = DynamicLibrary.Call(declared)'
 ```
 
 ### A function at an address
@@ -163,11 +163,11 @@ var console = Console()
 var kernel = DynamicLibrary()
 
 func FunctionAtAnAddress() {
-    var opened = kernel.load("kernel32.dll")
+    var opened = kernel.load_file("kernel32.dll")
     crash opened
     var found = kernel.exports.find_by_name("lstrlenA")
     if found {
-        kernel.functions["length_of"] = DynamicLibrary.FunctionDeclaration(
+        kernel.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
             found,
             [DynamicLibrary.Argument("text", DynamicLibrary.CString)],
             DynamicLibrary.CInt,
@@ -178,7 +178,7 @@ func FunctionAtAnAddress() {
 }
 
 func length_of(text: String): Integer? {
-    var declared = kernel.functions["length_of"]
+    var declared = kernel.declarations["length_of"]
     fallback declared
     var call = DynamicLibrary.Call(declared)
     call.arguments["text"] = text
@@ -221,9 +221,9 @@ var console = Console()
 var kernel = DynamicLibrary()
 
 func CClasses() {
-    var opened = kernel.load("kernel32.dll")
+    var opened = kernel.load_file("kernel32.dll")
     crash opened
-    kernel.functions["wide_length"] = DynamicLibrary.FunctionDeclaration(
+    kernel.declarations["wide_length"] = DynamicLibrary.FunctionDeclaration(
         "lstrlenW",
         [DynamicLibrary.Argument("text", DynamicLibrary.CWideString)],
         DynamicLibrary.CInt,
@@ -233,7 +233,7 @@ func CClasses() {
 }
 
 func wide_length(text: String): Integer {
-    var call = DynamicLibrary.Call(kernel.functions["wide_length"])
+    var call = DynamicLibrary.Call(kernel.declarations["wide_length"])
     call.arguments["text"] = text
     return call.call()
 }
@@ -269,9 +269,9 @@ type Rectangle {
 var user32 = DynamicLibrary()
 
 func Pointer() {
-    var opened = user32.load("user32.dll")
+    var opened = user32.load_file("user32.dll")
     crash opened
-    user32.functions["point_in_rectangle"] = DynamicLibrary.FunctionDeclaration(
+    user32.declarations["point_in_rectangle"] = DynamicLibrary.FunctionDeclaration(
         "PtInRect",
         [DynamicLibrary.Argument("rectangle", Rectangle), DynamicLibrary.Argument("point", DynamicLibrary.CValue<Point>)],
         DynamicLibrary.CBool,
@@ -301,9 +301,9 @@ var console = Console()
 var kernel = DynamicLibrary()
 
 func ARoom() {
-    var opened = kernel.load("kernel32.dll")
+    var opened = kernel.load_file("kernel32.dll")
     crash opened
-    kernel.functions["current_directory"] = DynamicLibrary.FunctionDeclaration(
+    kernel.declarations["current_directory"] = DynamicLibrary.FunctionDeclaration(
         "GetCurrentDirectoryW",
         [DynamicLibrary.Argument("size", DynamicLibrary.CInt), DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer)],
         DynamicLibrary.CInt,
@@ -326,7 +326,7 @@ func working_directory(): String {
 }
 
 func current_directory(size: Integer, room: DynamicLibrary.CWideBuffer): Integer {
-    var call = DynamicLibrary.Call(kernel.functions["current_directory"])
+    var call = DynamicLibrary.Call(kernel.declarations["current_directory"])
     call.arguments["size"] = size
     call.arguments["room"] = room
     return call.call()
@@ -373,7 +373,7 @@ does.
 
 ## Calling a declared function
 
-`DynamicLibrary.Call(library.functions["name"])` names a declaration the compiler can follow, and each
+`DynamicLibrary.Call(library.declarations["name"])` names a declaration the compiler can follow, and each
 `call.arguments["argument"] = value` fills one argument, cast to its declared class; `call.call()` runs it and
 answers what the declaration answers. Every argument is filled once before the call runs and is taken when it is
 filled, exactly as for a `Call`; a fill nothing changes before `call()` is handed over as it is, with no copy.
@@ -413,8 +413,8 @@ on any other `type` is a compile error, and so is passing a `type` with a `Strin
 in it to a foreign call: the error names the type (`a Labelled cannot cross into C`), not the field. C's field names
 are not matched to yours: the fields of a `type` are laid out in the order you declare them, at their natural
 alignment, so the order and the widths are yours to get right. `DynamicLibrary` is an ordinary class, so a
-`List<DynamicLibrary>` can `find_by_file_name` and `sort_by_file_name`; on a library object `functions` is its
-dictionary of declarations, and `DynamicLibrary.functions` is reflection's list of the class's own functions.
+`List<DynamicLibrary>` can `find_by_file_name` and `sort_by_file_name`; on a library object `declarations` is its
+dictionary of declarations, and `functions` stays reflection's list of its class's functions (an attribute may not take that name, so the dictionary is `declarations`).
 
 ### Argument widths
 
@@ -487,9 +487,9 @@ var numbers = DynamicLibrary()
 var scale = 3
 
 func MappedByC() {
-    var opened = numbers.load("numbers.dll")
+    var opened = numbers.load_file("numbers.dll")
     crash opened
-    numbers.functions["sum_mapped"] = DynamicLibrary.FunctionDeclaration(
+    numbers.declarations["sum_mapped"] = DynamicLibrary.FunctionDeclaration(
         "sum_mapped",
         [
             DynamicLibrary.Argument("count", DynamicLibrary.CInt),
@@ -497,7 +497,7 @@ func MappedByC() {
         ],
         DynamicLibrary.CInt,
     )
-    var call = DynamicLibrary.Call(numbers.functions["sum_mapped"])
+    var call = DynamicLibrary.Call(numbers.declarations["sum_mapped"])
     call.arguments["count"] = 4
     call.arguments["mapping"] = scaled
     var total = call.call()
@@ -548,9 +548,9 @@ var windows = Dictionary<Long, Window>()
 var procedure: ForeignCallback? = null
 
 func WindowProcedures() {
-    var user32_opened = user32.load("user32.dll")
+    var user32_opened = user32.load_file("user32.dll")
     crash user32_opened
-    user32.functions["default_window_procedure"] = DynamicLibrary.FunctionDeclaration(
+    user32.declarations["default_window_procedure"] = DynamicLibrary.FunctionDeclaration(
         "DefWindowProcW",
         [
             DynamicLibrary.Argument("window", Long),
@@ -573,7 +573,7 @@ func handle_message(window: Long, message: UnsignedInteger, word: UnsignedLong, 
     if found {
         return found.handle_message(message, word, long_word)
     }
-    var call = DynamicLibrary.Call(user32.functions["default_window_procedure"])
+    var call = DynamicLibrary.Call(user32.declarations["default_window_procedure"])
     call.arguments["window"] = window
     call.arguments["message"] = message
     call.arguments["word"] = word
@@ -614,14 +614,14 @@ var vulkan = DynamicLibrary()
 var _messenger: ForeignCallback? = null
 
 func Device() {
-    var vulkan_opened = vulkan.load("vulkan-1.dll")
+    var vulkan_opened = vulkan.load_file("vulkan-1.dll")
     crash vulkan_opened
-    vulkan.functions["listen"] = DynamicLibrary.FunctionDeclaration(
+    vulkan.declarations["listen"] = DynamicLibrary.FunctionDeclaration(
         "listen",
         [DynamicLibrary.Argument("reporter", Long), DynamicLibrary.Argument("context", Long)],
         Nothing,
     )
-    vulkan.functions["stop_listening"] = DynamicLibrary.FunctionDeclaration("stop_listening", [], Nothing)
+    vulkan.declarations["stop_listening"] = DynamicLibrary.FunctionDeclaration("stop_listening", [], Nothing)
     var reporting = ForeignCallback(report, 'context_last')
     _messenger = reporting
     listen(reporting.address, reporting.context)
@@ -636,14 +636,14 @@ func drop() {
 }
 
 func listen(reporter: Long, context: Long) {
-    var call = DynamicLibrary.Call(vulkan.functions["listen"])
+    var call = DynamicLibrary.Call(vulkan.declarations["listen"])
     call.arguments["reporter"] = reporter
     call.arguments["context"] = context
     call.call()
 }
 
 func stop_listening() {
-    var call = DynamicLibrary.Call(vulkan.functions["stop_listening"])
+    var call = DynamicLibrary.Call(vulkan.declarations["stop_listening"])
     call.call()
 }
 ```
@@ -756,9 +756,9 @@ is declared and called from Spite exactly as a C function is, its name already s
 var measure = DynamicLibrary()
 
 func Measure() {
-    var measure_opened = measure.load("libmeasure.so")
+    var measure_opened = measure.load_file("libmeasure.so")
     crash measure_opened
-    measure.functions["sum_of"] = DynamicLibrary.FunctionDeclaration(
+    measure.declarations["sum_of"] = DynamicLibrary.FunctionDeclaration(
         "sum_of",
         [DynamicLibrary.Argument("values", List<Integer>), DynamicLibrary.Argument("count", Long)],
         Long,
@@ -767,7 +767,7 @@ func Measure() {
 
 func total(values: List<Integer>): Long {
     var values_count: Long = values.count()
-    var call = DynamicLibrary.Call(measure.functions["sum_of"])
+    var call = DynamicLibrary.Call(measure.declarations["sum_of"])
     call.arguments["values"] = values
     call.arguments["count"] = values_count
     return call.call()
@@ -795,7 +795,7 @@ library is later written in Spite, the binding is the only thing that changes.
 - **A status is a Spite enum.** A C function that answers a C enum (or a status code) answers, through the binding,
   an enum the binding writes in Spite, with Spite names. A declaration may answer the
   enum itself, each value given its C number with `=` (`'busy' = 5`,
-  [values_and_types.md](values_and_types.md#numbering-an-enums-values)); a function declared in a `functions`
+  [values_and_types.md](values_and_types.md#numbering-an-enums-values)); a function declared in a library's `declarations`
   dictionary answers the number, and the binding maps it with an `if` per number ending in a bare `crash`, as below. A number the enum does
   not list crashes at the boundary, so a library that grows a new value is caught where it enters, never carried
   along as a wrong answer.
@@ -819,10 +819,10 @@ var library = DynamicLibrary()
 var handle: Long = 0
 
 func Packer(level: Integer) {
-    var library_opened = library.load("libpack.so")
+    var library_opened = library.load_file("libpack.so")
     crash library_opened
-    library.functions["create"] = DynamicLibrary.FunctionDeclaration("pack_create", [DynamicLibrary.Argument("level", Integer)], Long)
-    library.functions["pack_block"] = DynamicLibrary.FunctionDeclaration(
+    library.declarations["create"] = DynamicLibrary.FunctionDeclaration("pack_create", [DynamicLibrary.Argument("level", Integer)], Long)
+    library.declarations["pack_block"] = DynamicLibrary.FunctionDeclaration(
         "pack_block",
         [
             DynamicLibrary.Argument("packer", Long),
@@ -833,7 +833,7 @@ func Packer(level: Integer) {
         ],
         Integer,
     )
-    library.functions["destroy"] = DynamicLibrary.FunctionDeclaration("pack_destroy", [DynamicLibrary.Argument("packer", Long)], Nothing)
+    library.declarations["destroy"] = DynamicLibrary.FunctionDeclaration("pack_destroy", [DynamicLibrary.Argument("packer", Long)], Nothing)
     handle = _create(level)
     crash handle != 0
 }
@@ -863,13 +863,13 @@ func drop() {
 }
 
 func _create(level: Integer): Long {
-    var call = DynamicLibrary.Call(library.functions["create"])
+    var call = DynamicLibrary.Call(library.declarations["create"])
     call.arguments["level"] = level
     return call.call()
 }
 
 func _pack_block(packer: Long, input: Buffer, input_count: Integer, output: Buffer, output_count: Integer): Integer {
-    var call = DynamicLibrary.Call(library.functions["pack_block"])
+    var call = DynamicLibrary.Call(library.declarations["pack_block"])
     call.arguments["packer"] = packer
     call.arguments["input"] = input
     call.arguments["input_count"] = input_count
@@ -879,7 +879,7 @@ func _pack_block(packer: Long, input: Buffer, input_count: Integer, output: Buff
 }
 
 func _destroy(packer: Long) {
-    var call = DynamicLibrary.Call(library.functions["destroy"])
+    var call = DynamicLibrary.Call(library.declarations["destroy"])
     call.arguments["packer"] = packer
     call.call()
 }
@@ -931,7 +931,7 @@ fault the library leaves alone is reported ([failure.md](failure.md#a-fault-a-fo
 The members whose bodies the compiler supplies, such as opening a library and finding a symbol, are declared in
 Spite as a `func` with a signature and no body, which the compiler merges into the class as its own reopening
 ([compiler.md](compiler.md#inspect-merged-classes)). Everything else of `DynamicLibrary` is ordinary Spite:
-`load`, `file_name` and `handle` (the library's handle, a `Long`), `functions`, `exports` (read from the image by
+`load_file`, `file_name` and `handle` (the library's handle, a `Long`), `declarations`, `exports` (read from the image by
 Spite in `windows/`) and `drop()`, and so are the C classes and the rooms.
 
 ---
