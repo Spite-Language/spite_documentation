@@ -406,14 +406,17 @@ piece's last run:
 
 - a tag with a `key` takes the one whose `key` equals its own, compared as in a live block
   ([above](#a-tag-in-a-live-block-is-matched));
-- a tag without one takes them by position and depth: the first object the tag made on the last run at the same depth
-  for the first one it makes now, and so on, the depth being how many tags are being filled around it (a tag made
-  while another tag's children are built is one deeper).
+- a tag without one takes them by position and depth: the first object the tag made on the last run under the same
+  parent for the first one it makes now, and so on. The parent is the object whose tag is being filled around it (a
+  tag made while another tag's children are built), or none at the top of the run, so a row taken back by its `key`
+  takes back its own children, wherever the row moved.
 
 A new object is made only when none matches, and an object no tag takes back is dropped with the rest of the last
 run. A taken-back object gets every attribute its tag writes again, its children included, as on any run; nothing
-else of it is made again. The same function called where no piece is running makes new objects, as written: only a
-piece that runs again has a last run to take from. Two tags are never one object, even of one class, as in a live
+else of it is made again. In a tree ([below](#a-tree-the-language-keeps)) the children its tag placed under it on the
+last run are taken out first, and those of this run are placed after the ones its constructor placed. The same
+function called where no piece is running makes new objects, as written: only a piece that runs again has a last run
+to take from. Two tags are never one object, even of one class, as in a live
 block. Each component keeps what each of its pieces made, so two components, or two braces calling the same function,
 never take each other's objects.
 
