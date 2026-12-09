@@ -499,7 +499,8 @@ message naming the function and the line that handed it over; that is what the s
 ### For as long as the program keeps it: `ForeignCallback`
 
 `ForeignCallback(function, where_context)` hands C a function it keeps: `.address` is the C function pointer, and
-it stays valid for as long as the program keeps the `ForeignCallback`. The function is named directly
+it stays valid for as long as the program keeps the `ForeignCallback`. The compiler writes the trampoline beside each
+`ForeignCallback(...)` and fills `.address` and `.context` there. The function is named directly
 (`order.compare`, or `compare` inside the class), and the second argument, a literal the compiler reads like a
 library's file name, says how C gets the owner back to the trampoline:
 
@@ -634,7 +635,8 @@ only in its attributes, directly or through the local it was made in, and nothin
 owner alive with a count as before, and the two are a cycle like any other, freed once nothing else holds them
 ([memory.md](memory.md#every-other-cycle-is-freed-by-a-count-that-knows-it)). An attribute holding a
 `ForeignCallback` counts as read, since
-keeping it is what it is for. After one is dropped, a late call from C stops the program with a message naming the
+keeping it is what it is for. After one is dropped (its `drop()` calls `_let_go`, which empties the trampoline's
+place), a late call from C stops the program with a message naming the
 function and the line that made the `ForeignCallback`, so the owner's `drop()` must still tell C to stop first: the
 check only makes forgetting loud.
 
