@@ -69,7 +69,7 @@ production build (no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`
 `Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
 writes a static ELF64 Linux executable (System V, one thread, `--build` or `--check` only); what it does not build yet
-(foreign libraries, threads of their own, hot reload and the REPL inside the program) is refused while compiling; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc
+(foreign libraries, threads of their own, hot reload and the REPL inside the program) is refused while compiling; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included
 ([compiler.md](https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds)). Every answer is one JSON line. The
 REPL is in [repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
 

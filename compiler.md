@@ -240,6 +240,13 @@ built yet is refused while compiling, naming what is missing, never left to fail
 - `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
 
+A compiler is a program too, so it builds for Linux and runs there: with no `--target-operating-system` a compiler
+builds for the system it was built for, so a compiler built for Linux builds Linux programs, itself included, and runs
+what it builds (`--build` and a run; its own restarts after a fix name its path the Linux way). The compiler's
+`scripts/selfbuild_on_linux.sh` builds it on Linux round after round to its fixed point, starting from a compiler a
+Windows compiler built with `--target-operating-system=linux`, and `spite_spec`'s `runner/suite_on_linux.sh` builds and
+runs the Linux suite there, so a proof can be split between a Windows and a Linux machine.
+
 The spec suite runs on a Linux machine with one command from Windows
 ([spite_spec's README](https://github.com/Spite-Language/spite_spec#the-suite-on-linux)): every test whose Linux
 build is not refused is built, copied over ssh and run there. A crash names its frames as on Windows (walked through
