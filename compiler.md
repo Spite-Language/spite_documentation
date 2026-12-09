@@ -222,9 +222,10 @@ The program and the standard library are compiled from the library's `linux` fol
 What a Linux build runs today is the plain language: arithmetic, classes, lists, dictionaries, text, the console, the
 command line and the environment (the `Environment` settings), `Program.exit`, `sleep`, the
 `Clock`, and a `crash` with its words on the error stream and its exit code (the low 8 bits of the code, as Linux
-keeps). It runs on one thread: the work the compiler spreads over the processors runs on the thread that hands it
-over, and a thread of its own (the alarm of a wait with a time limit) is refused. What is not built yet is refused
-while compiling, naming what is missing, never left to fail while running:
+keeps). It runs on threads as a Windows build does: the work the compiler spreads over the processors runs on a pool
+of Linux threads (`clone`, each with its own stack and thread block), and the pool's locks, condition variables and
+joins wait on futexes. What is not built yet is refused while compiling, naming what is missing, never left to fail
+while running:
 
 - files, folders and file watching, sockets (TCP, UDP, WebSocket, HTTP), child processes, time zones and secure
   random numbers are refused by the library's `linux` folder
@@ -241,9 +242,13 @@ while compiling, naming what is missing, never left to fail while running:
 The spec suite runs on a Linux machine with one command from Windows
 ([spite_spec's README](https://github.com/Spite-Language/spite_spec#the-suite-on-linux)): every test whose Linux
 build is not refused is built, copied over ssh and run there. A crash names its frames as on Windows (walked through
-the frame pointers), and the command line reaches the program with Windows' quoting, so the settings read the same.
-A crash that is a native fault (a null read, a stack overflow) is not reported by a Linux build yet: the kernel stops
-the program with its signal (spite_compiler#212). A foreign library a program opens without calling it
+the frame pointers, through resumable functions too), and the command line reaches the program with Windows' quoting,
+so the settings read the same. A native fault (a null read, a stack overflow, a division by zero, an illegal
+instruction) is reported as on Windows ([failure.md](failure.md#what-a-native-fault-reports)): the program listens
+for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` on an alternate stack each thread has, and writes the same
+`spite.fault` line and function lines.
+
+A foreign library a program opens without calling it
 (`DynamicLibrary("kernel32.dll")`) is not refused yet: it fails to open when the program runs.
 
 ## Build options

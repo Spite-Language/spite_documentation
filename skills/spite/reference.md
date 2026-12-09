@@ -68,8 +68,8 @@ or for a program that cannot stay running, and run the tests before calling the 
 production build (no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`): `--optimized` only sets
 `Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
-writes a static ELF64 Linux executable (System V, one thread, `--build` or `--check` only); what it does not build yet
-(files, sockets, processes, time zones, foreign libraries, threads of their own) is refused while compiling
+writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--check`
+only); what it does not build yet (files, sockets, processes, time zones, foreign libraries) is refused while compiling
 ([compiler.md](https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds)). Every answer is one JSON line. The
 REPL is in [repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
 
