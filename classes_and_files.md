@@ -935,7 +935,8 @@ fixed: 'Build()' is a singleton, and was made here; bound it once beside the att
 Singletons may bind each other in a circle, `var grid = Grid()` in the singleton `Flow` and `var flow = Flow()` in the
 singleton `Grid`, as long as none of them reads the other while it is being made. Whichever is asked for first is
 made first; when its defaults reach the other, that one is made and binds the first as it is so far, and the first
-then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one. What
+then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one, and through
+an attribute given a literal its class is made from (`var home: Path = "home"` makes a `Path`). What
 counts as reading is any use of the attribute that closes the circle in a default or a constructor, directly or
 through a function of the class they call; a circle where one of them reads is refused at the attribute that begins
 it, since that read would see an object only half made: `singleton 'World' binds 'Column<Entity>', which binds
