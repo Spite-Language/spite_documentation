@@ -762,7 +762,7 @@ A conversion and a preset answer with `return` and never assign `this`. Only the
 A file whose first line is `singleton` has one instance: calling its constructor anywhere answers that same
 instance, made the first time it is asked for (one instance *per argument values* when the constructor takes
 arguments, [below](#one-instance-per-argument-values)). `Console`, `Program`,
-`Environment`, `Build`, `Clock` and `DynamicLibrary` are singletons; `File`, `Directory` and `Process` are not, since
+`Environment`, `Build`, `Clock` and the system libraries (`Windows.Kernel32`, `Linux.Kernel`, ...) are singletons; `File`, `Directory` and `Process` are not, since
 several may exist at once.
 
 ```gdscript title=singleton_basics/scoreboard.spite
@@ -800,8 +800,8 @@ A later file may reopen a class and add the `singleton` line, and the class is t
 A singleton lives until the program ends, and its `drop()` runs then, newest singleton first, so a `drop()` may
 use any singleton its class keeps in an attribute. A singleton counts as made when its constructor finishes, so the
 ones its attributes make are made before it and outlive it. At exit the calls a frame loop started finish first,
-the output is flushed, the singletons are destroyed, and last of all every `DynamicLibrary` is unloaded, so a
-`drop()` may call a library. A `drop()` that fetches a singleton made after its own, which is already gone, halts
+the output is flushed, and the singletons are destroyed; a `DynamicLibrary` closes when the object holding it goes,
+after that object's `drop()`, so a `drop()` may call a library it keeps. A `drop()` that fetches a singleton made after its own, which is already gone, halts
 with `spite: a drop() at exit used the singleton Archive after it was destroyed`, and says to keep that singleton
 in an attribute of the one whose `drop()` uses it. A native fault's report is the one exception: it uses the
 ordinary `Console`, and a fault after `Console`'s turn makes it again to print its `spite.fault` line

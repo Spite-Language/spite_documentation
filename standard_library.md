@@ -10,9 +10,9 @@ not parse as a number answers `null`.
 `common` holds what every operating system shares; `windows`, `linux` and `mac`
 reopen the classes each system does differently, and a program loads the one it is compiled for
 ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). A Linux build runs
-the console, the command line, the environment, `exit`, `sleep` and the clock, and refuses the rest while compiling
-([compiler.md](compiler.md#linux-builds)); where a section below names what Linux or macOS use (`inotify`, `getrandom`),
-that is the design for those systems.
+all of it on the kernel's system calls, with no C library, except hot reload and the REPL, which it refuses while
+compiling ([compiler.md](compiler.md#linux-builds)); where a section below names what macOS uses (`kqueue`,
+`getentropy`), that is the design for that system.
 
 **Use the library's class instead of making your own.** A class of your own named like one of the library's, a
 `Geometry.Vector3` or a `Color` in a folder, is allowed, but it is a second class that hides the library's inside your
@@ -61,6 +61,7 @@ code when a reload or a REPL line first reaches it.
 | `Base64`, `Deflate`, `Zlib`, `Gzip` | bytes as base64 and base64url text; bytes compressed as raw DEFLATE, zlib and gzip | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
+| `Windows.Kernel32`, `Linux.Kernel`, ... | the system libraries the standard library calls, one singleton each | [foreign_libraries.md](foreign_libraries.md#the-windows-and-linux-namespaces) |
 | `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the compiler's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
 | `Class`, `Function`, ... | reflection | [reflection.md](reflection.md) |
 
@@ -990,7 +991,7 @@ slept
 
 Each system reads its own clock, in its own folder of the library (`QueryPerformanceCounter`,
 `GetSystemTimeAsFileTime` on Windows, `clock_gettime` with `CLOCK_MONOTONIC` and
-`CLOCK_REALTIME`), through `DynamicLibrary`. The operating system writes a reading into a slot in the calling function's frame
+`CLOCK_REALTIME`), through `Windows.Kernel32` and `Linux.Kernel`. The operating system writes a reading into a slot in the calling function's frame
 ([memory.md](memory.md#memory-belongs-to-the-compiler)),
 and Windows' counter frequency, fixed at boot, is read once when `Clock()` is first made. A reading is a `Duration`,
 two `Long`s, exact to the nanosecond on every system; the resolution is the hardware's (100 ns for Windows' usual
