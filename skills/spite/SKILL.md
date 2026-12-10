@@ -258,6 +258,14 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.owner` exists only in a
   walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
   while running answers a `Console.Debuggable`.
+- A function declaration carries a list of wrappers that run around every call of it. A package adds one while
+  compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a declaration known while
+  compiling (a walk's parameter, `Door.functions["open"]`), usually inside a walk such as `Class.instances.each(wrap)`.
+  A wrapper is `func logged(wrapped: FunctionDeclaration, target: T, call: Call<T>): wrapped.returns`, compiled once
+  per wrapped function: `call.arguments["amount"]` reads or replaces an argument, `call.call()` runs the next wrapper
+  or the body, and not calling it skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
+  serves functions that answer nothing. `.wrappers` lists them, the first to run first. A function nobody wraps costs
+  nothing more. [metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
   declared) it is a compile error, never a silent `0`, `""`, first enum value or default object.

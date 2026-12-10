@@ -1289,6 +1289,140 @@ Inside a walk of attributes, `attribute.class.is_fixed_size` asks the same of ea
 sparse set per component and fill a row of borrowed items from it
 ([memory.md](memory.md#a-row-of-items-for-one-call)).
 
+## Function wrappers
+
+A function declaration carries a list of **wrappers**: functions that run around every call of it. A package adds
+to the list while compiling, with the same walks this page teaches, so it can hear a call without the class it
+wraps knowing about it. A networking package, for example, adds an intention wrapper to every public function of
+a class that has `controlled_by()`. The list is decided entirely while compiling, a wrapper is an ordinary
+function, and a function nobody wraps is compiled exactly as it would be without this section.
+
+```gdscript title=function_wrappers_doc/door.spite
+var opened = 0
+
+func controlled_by(): Integer {
+    return 7
+}
+
+func open(amount: Integer): Integer {
+    opened = opened + amount
+    return opened
+}
+```
+```gdscript title=function_wrappers_doc/logbook.spite
+singleton
+
+type Controlled {
+    controlled_by: Function<Integer>
+}
+
+var console = Console()
+var calls = 0
+
+func Logbook() {
+    Class.instances.each(wrap_controller)
+}
+
+func wrap_controller(controller: Class) {
+    fallback controller.has_function("controlled_by")
+    controller.functions.each(wrap_public)
+}
+
+func wrap_public(function: FunctionDeclaration) {
+    fallback function.name != "controlled_by" and function.name != "equals"
+    function.wrappers.append(logged)
+}
+
+func logged(wrapped: FunctionDeclaration, target: Controlled, call: Call<Controlled>): wrapped.returns {
+    var controller = target.controlled_by()
+    console.print("before", wrapped.name, "for", controller)
+    calls = calls + 1
+    if wrapped.returns == Nothing {
+        call.call()
+        return
+    }
+    var answer = call.call()
+    console.print("after", wrapped.name, "answered", answer)
+    return answer
+}
+```
+```gdscript title=function_wrappers_doc/function_wrappers_doc.spite entry
+var console = Console()
+
+func FunctionWrappersDoc() {
+    var logbook = Logbook()
+    var door = Door()
+    var opened = door.open(2)
+    console.print(opened, "after", logbook.calls, "call")
+    var opening = Door.functions["open"]
+    if opening {
+        var names = opening.wrappers.map_names()
+        var joined = names.join(", ")
+        console.print("open is wrapped by", joined)
+    }
+}
+```
+```output
+before open for 7
+after open answered 2
+2 after 1 call
+open is wrapped by logged
+```
+
+### Adding a wrapper
+
+`function.wrappers.append(wrapper)` adds one, and the compiler does it while compiling, where the function holding
+it is reached; it writes nothing into the program, so the walks above cost nothing when it runs. Three things hold
+for every append:
+
+- It is written in a function of a `singleton` class (a package's own class), since a wrapper runs on the one
+  object of its class.
+- `function` is a declaration known while compiling: a walk's parameter, as above, or `Door.functions["open"]`.
+- `wrapper` is a function of that singleton, named bare.
+
+An append in code nothing reaches adds nothing, and appending a wrapper a function already has adds nothing either.
+Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflection-is-read-only)).
+
+### The wrapper's signature
+
+```gdscript
+func logged(wrapped: FunctionDeclaration, target: Controlled, call: Call<Controlled>): wrapped.returns
+```
+
+A wrapper is compiled once for each function it wraps, as a walker is for each member it walks:
+
+- `wrapped` is that function's declaration, known while compiling, so `wrapped.name` is text in the copy and
+  `if wrapped.returns == Nothing` keeps one branch.
+- `target` is the object the call runs on. Its type is any class or `type` the wrapped function's class fits, and
+  `call` is a `Call` of the same type.
+- `call` is the call itself ([reflection.md](reflection.md#a-call-built-before-it-runs)).
+  `call.arguments["amount"]` reads an argument, and assigning it replaces the argument the call runs with.
+  `call.call()` runs the next wrapper, or the function's own body after the last one, and answers what it answers.
+- The wrapper answers what the wrapped function answers. It may answer without calling `call.call()`, which skips
+  the call, or answer something other than what `call.call()` gave, which changes the call's answer.
+
+### What a wrapped call does
+
+Every call of a wrapped function runs through its wrappers, wherever it comes from: a direct call, a function value,
+a `Call`, or a walk. The first wrapper of the list runs first and the body runs after the last; the list is in the
+order the compiler reached the appends. `wrapped.wrappers` lists the wrappers' declarations, and like
+`.calls` it is kept in the executable only when the program reads it while running
+([reflection.md](reflection.md#spitefunctiondeclaration)).
+
+A wrapper nothing wraps is never compiled, and a function with no wrappers is compiled exactly as before. A
+constructor is not one of a class's `.functions`, so it is never wrapped.
+
+The mistakes are compile errors at the append:
+
+- an append outside a singleton: `a wrapper runs on the one object of its class, so 'wrappers.append' is written in
+  a singleton class: 'Probe' is not one`;
+- a wrapper without the signature above: `'traced' is not a wrapper: a wrapper is written 'func traced(wrapped:
+  FunctionDeclaration, target: Target, call: Call<Target>): wrapped.returns'`;
+- a target the wrapped class does not fit: `'traced' wraps a function of 'Door', which does not fit its target
+  'target: Rock'`;
+- a wrapper appended to itself: `'traced' would wrap itself, so every call of it would run it again: leave it out
+  of the functions it wraps`.
+
 ## Markup is metaprogramming too
 
 A language can give markup, a tree of tags with children, a grammar of its own, and then give that grammar settings
@@ -1322,6 +1456,8 @@ at compile time:
   source writes, are in a program only when something reads them
   ([reflection.md](reflection.md#the-calls-written-in-the-source)), and a generic class such as
   [`JsonWriter` and the rest of json.md](json.md) exists only for the types a program uses it with.
+- A **wrapper** is compiled only for the functions the program reaches that it wraps, and the appends that add
+  it write nothing ([Function wrappers](#function-wrappers)); a function's `.wrappers` list exists only where it is read.
 - A **generic class** exists only for the values a program gives it, and each of its functions is compiled for one
   set of values only when surviving code calls it; a [constraint](#constraining-what-a-generic-accepts) is checked
   by the compiler and emits nothing.
