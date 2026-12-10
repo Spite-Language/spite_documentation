@@ -687,6 +687,8 @@ checks go on to the rest:
   a second mistake on it waits for the next compile.
 - A function that does not type-check stops that function, and every other reached function is still built. Functions
   reached only through it are not, so errors there wait for the next compile.
+- A statement shape the compiler refuses but has no fix it can write for (a walk that only collects, in a markup
+  file) is told and the check goes on, so every such place comes in the same compile, not one more pass each.
 - A stage whose input is broken does not run: errors in reading leave out the types, and a type error leaves out the
   proofs that need the whole build (unread names, values that may be null, the rest of the build's facts), which come
   once it builds. An error from an earlier stage never echoes as a false one in a later stage.

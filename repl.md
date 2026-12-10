@@ -551,7 +551,8 @@ worked out while compiling, so the check folds away with the branch it guards.
 - **The first build says how far it is.** While it builds, a hot-reload or REPL run prints a line on the error stream
   as it enters each phase, with the seconds so far: `spite --hot-reload: reading the program (0 s)`, `resolving
   names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
-  executable`. A reload and `--check` print none.
+  executable`. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
+  first 5 seconds print, so a small build stays quiet.
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when

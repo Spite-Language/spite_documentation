@@ -9,7 +9,9 @@ style (`formatted path` is printed), so what you read back may differ from what 
 very start of a file is removed with a `fixed:` line; one anywhere else is an error). A file must be UTF-8: a byte that is not, such as a Latin-1 `é` a script saved, is an error at its line naming the byte, its offset in the file and its column, so write files from scripts as UTF-8. Where a mistake has
 exactly one fix the compiler makes it and prints `fixed: ...`. A file you save while a compile (or a hot reload) runs
 is never overwritten by its fix: the compiler leaves it (`note: it changed while it was being compiled, so it is left
-as it is ...`) and the next compile or reload reads your text. The list is under
+as it is ...`) and the next compile or reload reads your text. A file you move or delete while a compile runs is left
+out of that compile, as if it was never there. A statement shape the compiler refuses but cannot fix (a walk in
+markup) is told with the rest of the errors in one compile. The list is under
 [the compiler fixes](#the-compiler-fixes-what-has-one-fix).
 The [documentation](https://github.com/Spite-Language/spite_documentation/blob/master/README.md) has a page for
 each part of the language; this page is the working set.
@@ -65,7 +67,7 @@ the program goes on:` and the report, and the program goes on from the check poi
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
 back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
 again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
-(`spite --hot-reload: building (41 s)`), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
+(`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves; a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then. A `--debug-memory` run still balances
