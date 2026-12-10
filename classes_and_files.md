@@ -192,10 +192,10 @@ A file contains only declarations, in this order:
 5. the constructor;
 6. the other `func`s: public ones, then private ones.
 
-A file of yours out of that order is put back in order by the compiler, which says so with a `fixed:` line; one
-it never rewrites (the library, a package) is refused naming what came before it ([style.md](style.md#a-file-is-ordered)),
-except for where an attribute holding a singleton sits: whether its class is a singleton can depend on what the
-reading program has loaded, so such a file keeps it in its public or private group if it likes.
+A file of yours out of that order is put back in order by the compiler, which says so with a `fixed:` line, and so is
+a file of your repository the program loads from past its folder; one outside your repository (the library, a
+package, another repository) is never refused over its order, since only its own compile can put it back
+([packages.md](packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile)).
 There are **no file-level statements**: no loop, `if` or call outside a function. Move the statement into a
 function, or into the constructor:
 
@@ -935,7 +935,8 @@ fixed: 'Build()' is a singleton, and was made here; bound it once beside the att
 Singletons may bind each other in a circle, `var grid = Grid()` in the singleton `Flow` and `var flow = Flow()` in the
 singleton `Grid`, as long as none of them reads the other while it is being made. Whichever is asked for first is
 made first; when its defaults reach the other, that one is made and binds the first as it is so far, and the first
-then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one. What
+then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one, and through
+an attribute given a literal its class is made from (`var home: Path = "home"` makes a `Path`). What
 counts as reading is any use of the attribute that closes the circle in a default or a constructor, directly or
 through a function of the class they call; a circle where one of them reads is refused at the attribute that begins
 it, since that read would see an object only half made: `singleton 'World' binds 'Column<Entity>', which binds
