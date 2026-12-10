@@ -352,7 +352,8 @@ These are: a member of what a call answers when the answer is an object (`pick()
 value kept in an attribute or local, and a local given a value where it cannot be run again
 ([above](#a-local-given-again)). A local or parameter is followed by what it holds instead
 ([above](#a-local-is-followed-by-what-it-holds)). An object whose class the compiler cannot read (a `type`, a union, or a class of the
-standard library other than a list or dictionary) is reported the same way, and its writes are not heard.
+standard library other than a list or dictionary) is reported the same way, and its writes are not heard. A class of
+a folder the program loads (`load "shop"`) is read like the program's own, and its writes are heard.
 
 ### An error in a live piece names its line
 
