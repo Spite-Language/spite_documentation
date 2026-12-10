@@ -467,7 +467,7 @@ stays in the package with no error, since another program loading it may need it
   `last` (both a `T?`, `null` on an empty list, like `[]`: `var first = names.first()` then `crash first`), `count`, `contains` (compares with `==`, so on a list of a class it asks the class's `equals`, the given one
   comparing attributes; to search by one member use `any(f)` or `find_by_<member>`; a list of texts or whole numbers only
   appended to, searched, compared with `==` and read gets a hash index from the compiler (a small one costs what a plain search costs), so `if not seen.contains(name) {
-  seen.append(name) }` is how to write a set, never a `Dictionary` kept beside it), `index_of` (an `Integer?`, compared
+  seen.append(name) }` is how to write a set, never a `Dictionary` kept beside it; a list only appended to, taken from with `remove_first`, counted and peeked at is a queue whose `remove_first` moves nothing, so write a queue as a plain list, never with an index of your own), `index_of` (an `Integer?`, compared
   like `contains`), `is_empty`, `clear`, `reverse`,
   `join` (text, numbers, `Boolean` and enum values all join), never `add` or `pop`. `list[index]` is a `T?` (out of range gives nothing), and `crash names[index]` narrows it like a path,
   and so does `crash glyphs[code - 32]`, or any index with no call in it, with no copy into a local first;
