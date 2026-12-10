@@ -1077,8 +1077,17 @@ fit in 120 columns, otherwise one attribute per line with the closing `>` or `/>
 own line one level deeper; text with its holes on one line, and a tag holding only text on the tag's line when it
 fits (`<Label>{count} items</Label>`); a tag with no children self-closing, with one space before `/>` on its line
 (`<Ui.Image />`) and none before an opening tag's `>` (`<Ui.Text>`), whichever way it was written; `name="text"` and
-`name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and not by
-those found after building, which it tells as errors instead.
+`name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it. Of the fixes
+found after building it takes only the ones below, and tells the others as errors instead.
+
+### A loop a member template replaces is rewritten in a file that holds tags
+
+A `while` that only walks a list for what a member template does in one line
+([collections](collections.md#member-templates-loops-you-do-not-write)) is rewritten in a file that holds tags too,
+and so is a file whose attributes a live piece watches ([above](#another-objects-attribute)). The compiler writes the
+rewrite into the file as it is written, tags and all, not into the code it builds the tags into. When the list that
+loop filled is then only returned, that local goes as well, so `var shown = ready.map_with_index(shortcut_of)` followed
+by `return shown` becomes `return ready.map_with_index(shortcut_of)`, as it does in any other file.
 
 ## What the compiler refuses
 

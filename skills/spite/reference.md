@@ -198,8 +198,8 @@ func is_alive(): Boolean {
   variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
   a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
-  folder at or above the program holding `.git`), and a file outside it (another repository, a package, the library)
-  is never refused over its order;
+  folder at or above the program holding `.git`), which also takes the rewrite of a loop a member template replaces
+  (no other fix), and a file outside it (another repository, a package, the library) is never refused over its order;
   the library's `Buffer`, `ForeignCallback` and `Spite.*` classes keep their attributes as written because the
   compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is
   declared, so write '=' and the value`), except an attribute the constructor gives a value on every path (below).
@@ -1348,7 +1348,7 @@ stays in the package with no error, since another program loading it may need it
   `children` is an ordinary one (`children={parts}`). A missing parameter or an attribute naming none is an error at
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
-  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a file holding tags gets no fix found after building (told as an error).
+  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a file holding tags gets no fix found after building (told as an error), except a loop a member template replaces and the local it then only returns, written into the file as it is written, tags and all.
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
