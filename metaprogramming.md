@@ -1379,6 +1379,8 @@ for every append:
   object of its class.
 - `function` is a declaration known while compiling: a walk's parameter, as above, or `Door.functions["open"]`.
 - `wrapper` is a function of that singleton, named bare.
+- It is written at the top of its function, never inside an `if`, `while` or `switch`: a walk picks the functions
+  it wraps with a `fallback` before it, as `wrap_controller` does.
 
 An append in code nothing reaches adds nothing, and appending a wrapper a function already has adds nothing either.
 Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflection-is-read-only)).
@@ -1414,6 +1416,8 @@ constructor is not one of a class's `.functions`, so it is never wrapped.
 
 The mistakes are compile errors at the append:
 
+- an append inside a branch: `'wrappers.append' is done while compiling, so it is written at the top of its function,
+  never inside an 'if', 'while' or 'switch' the run would decide: pick the functions with 'fallback' before it`;
 - an append outside a singleton: `a wrapper runs on the one object of its class, so 'wrappers.append' is written in
   a singleton class: 'Probe' is not one`;
 - a wrapper without the signature above: `'traced' is not a wrapper: a wrapper is written 'func traced(wrapped:
