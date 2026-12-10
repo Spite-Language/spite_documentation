@@ -746,7 +746,9 @@ yourself is not kept. `var walked: Meters? = Meters("1200")` is rewritten to `va
 `var walked = Meters("1200")`, where nothing wants a `Meters`, asks for a place that does, `var converted: Meters? =
 "1200"`. The same holds for numbers and enums: `Float(count)` and `Mood(text)` are written `count` and `text` where a
 `Float` or a `Mood?` is wanted. An enum or a union declared in a class gets its conversions in that class, named by the type
-alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written.
+alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written. A
+generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
+calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
 
 **A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
 value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),
@@ -762,7 +764,7 @@ A conversion and a preset answer with `return` and never assign `this`. Only the
 A file whose first line is `singleton` has one instance: calling its constructor anywhere answers that same
 instance, made the first time it is asked for (one instance *per argument values* when the constructor takes
 arguments, [below](#one-instance-per-argument-values)). `Console`, `Program`,
-`Environment`, `Build`, `Clock` and `DynamicLibrary` are singletons; `File`, `Directory` and `Process` are not, since
+`Environment`, `Build`, `Clock` and the system libraries (`Windows.Kernel32`, `Linux.Kernel`, ...) are singletons; `File`, `Directory` and `Process` are not, since
 several may exist at once.
 
 ```gdscript title=singleton_basics/scoreboard.spite
@@ -800,8 +802,8 @@ A later file may reopen a class and add the `singleton` line, and the class is t
 A singleton lives until the program ends, and its `drop()` runs then, newest singleton first, so a `drop()` may
 use any singleton its class keeps in an attribute. A singleton counts as made when its constructor finishes, so the
 ones its attributes make are made before it and outlive it. At exit the calls a frame loop started finish first,
-the output is flushed, the singletons are destroyed, and last of all every `DynamicLibrary` is unloaded, so a
-`drop()` may call a library. A `drop()` that fetches a singleton made after its own, which is already gone, halts
+the output is flushed, and the singletons are destroyed; a `DynamicLibrary` closes when the object holding it goes,
+after that object's `drop()`, so a `drop()` may call a library it keeps. A `drop()` that fetches a singleton made after its own, which is already gone, halts
 with `spite: a drop() at exit used the singleton Archive after it was destroyed`, and says to keep that singleton
 in an attribute of the one whose `drop()` uses it. A native fault's report is the one exception: it uses the
 ordinary `Console`, and a fault after `Console`'s turn makes it again to print its `spite.fault` line

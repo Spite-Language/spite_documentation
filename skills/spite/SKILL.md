@@ -20,7 +20,9 @@ it lists costs a compile round trip to rediscover. The full documentation is
 This is the only way to work on a Spite program. Agents that skip it waste minutes per change and machine memory.
 
 1. **Start the program once, and keep it running:** `spite --hot-reload --repl-port=<port>` in its folder. One live
-   program per project: every agent or person working on it shares it, never one compile each.
+   program per project: every agent or person working on it shares it, never one compile each. The program starts
+   at once; the compile server proves it right after, and its proof report follows on the program's console
+   (`spite: the proofs after the start refuse ...`, nothing when all hold).
 2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
    the running program. That is the validation: no separate `--check`, no fresh build.
 3. **Send a line and read its answer:** `spite --connect=<port> --command="..."`. A line first swaps in every save,
@@ -48,18 +50,21 @@ It keeps running, even after its entry constructor returns, until a line ends it
 each change:
 
 1. **Edit and save the file.** The watcher compiles the program again and swaps in every function whose code
-   changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts;
+   changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts
+   once its server has proved it (the program starts first, and the server's proof report follows on its console);
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
    running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
    port, starting no compiler per save), and so does a typed line
-   that keeps no `var`; the server compiles any other save or line in full first (the program never starts a
+   that keeps no `var` (a typed line with a mistake is refused at once, with the full compile's words); the server compiles any other save or line in full first (the program never starts a
    compiler: before the server listens a save waits and a line waits for it). The server proves the new code right
    after the swap: a refusal is printed on the program's console (`spite: the checks after the swap refuse the code
    now running`) and stays until a save fixes it. A save whose new code crashes right after the swap is reported and
    taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
    before`): fix it and save again, no restart. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
+   Its compile server rests when the program ends and the next run of the same build takes it, so the first typed
+   line after a restart answers in seconds; an unused server ends by itself after five quiet minutes.
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
@@ -103,7 +108,7 @@ Leave the loop only when you need to:
   prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
   adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
   for reading; add `--desugar` to also see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as
-  `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
+  `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
   rewrites nothing (it is printed by the formatter's own printer).
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
@@ -132,36 +137,38 @@ rather than rewriting it in Spite; rewrite only what is small or what the progra
 can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn` in a `cdylib`, Zig through
 `export fn`, Go through `//export` in a `c-shared` build.
 
-- Describe it with a `type` and open it once beside the attributes: `type Pack { pack_block: Function<Long, Buffer,
-  Integer> }`, `var library = DynamicLibrary<Pack>("libpack.so")`, then `library.pack_block(packer, input)`. Each
-  member is `name: Function<arguments..., answer>`, its snake_case Spite name, which the compiler finds in the
-  library's exports by the naming rule (`cursor_position` finds `GetCursorPos`; a `String` picks the `A` of an
-  `A`/`W` pair); no match, two matches, or a library it cannot read while compiling is a compile error. The types
-  are trusted, never checked against C. A C enum is a Spite enum with every value numbered (`'r8g8b8a8_unorm' =
-  37`); an answer it does not list halts at the call. There are no headers and no C constants: write the number.
-- In the type: a `Function<...>` parameter hands C a function pointer for that call (`enum_windows:
-  Function<Function<Long, Long, Boolean>, Long, Boolean>`); a number-only `type` crosses by value (`Point`) and with
-  `?` by address (`Point?`, C's writes come back, `null` is `NULL`), and a `type` answer is a new value; a member
-  answering `Function<...>` answers a function C hands out (`proc_address: Function<Long, String, Function<String,
-  Integer>>`), called like any function value, a null address halting at the call. The library is a value of its
-  type: `use(kernel)` with `func use(library: Kernel32)`, and `kernel.lstrlen` unread is a function value.
-- A function the type cannot describe yet (one with a room) is declared by hand: `var library =
-  DynamicLibrary("libpack.so", {"pack_block": DynamicLibrary.FunctionDeclaration("pack_block",
-  [DynamicLibrary.Argument("packer", Long), DynamicLibrary.Argument("input", Buffer)], Integer)})`. The key is the
-  Spite name, the first argument the C symbol, then C's arguments (name and Spite type) and its answer (`Long` for
-  64-bit or a pointer, `Double`, `String` for a `const char*`, `Nothing` for `void` or an unread answer).
-- Call it like a `Call`: `var call = DynamicLibrary.Call(library.functions["pack_block"])`, then
-  `call.arguments["packer"] = packer` for every argument, then `var code = call.call()`. `library.pack_block(...)`
-  by its C name is a compile error whose words write the entry.
-- Name the key by one rule: the symbol in snake_case, without a Windows `W`/`A` suffix, the library's prefix
-  (`vk`) or a leading `get`, abbreviations written out (`GetCurrentDirectoryW` is `current_directory`).
-- Memory C writes into is a room: a `type` with one `DynamicLibrary.WideText`, `DynamicLibrary.Text` or
-  `DynamicLibrary.Bytes` field, declared in the arguments as `DynamicLibrary.Room("room", PathRoom, sizing)`, the
-  sizing a `DynamicLibrary.Sizing` (`'answer_is_the_size_needed'`, `'doubled_until_it_fits'`,
-  `'asked_with_no_room_first'`, `'answer_is_what_arrived'`, `'fixed_size'` for a `type` of numbers). The argument
-  carrying its size is `DynamicLibrary.RoomSize("size", Integer)` in place of its `Argument` (none for `'fixed_size'`). Fill neither the room nor its size (except the `RoomSize` for
-  `'answer_is_what_arrived'`): `call()` answers the room filled (`room.text.to_string()`, `room.bytes.to_buffer()`)
-  or `null` when C failed. Never `Buffer(size)` or `take_written`: a `Buffer` is `Buffer()`.
+- Make a `DynamicLibrary()` (a plain class), open the file in the wrapper's constructor with `var opened =
+  library.load_file("libpack.so")` (answers whether it opened; `crash opened` or handle `false`), and write each function
+  the program calls into `library.declarations` there: `library.declarations["pack_block"] =
+  DynamicLibrary.FunctionDeclaration("pack_block", [DynamicLibrary.Argument("packer", DynamicLibrary.CPointer),
+  DynamicLibrary.Argument("input", Buffer)], DynamicLibrary.CInt)`. The key is the Spite name, the first argument the
+  C name (or a `DynamicLibrary.Export`), then C's arguments in C's order and its answer (`Nothing` for `void` or an
+  unread answer). One name written with two different declarations is a compile error.
+- Name C's types with the C classes, each made from a Spite value by a cast and cast back: `CString` (`String`),
+  `CWideString` (Windows UTF-16 `String`), `CBool` (`Boolean`, 4 bytes), `CInt` (`Integer`), `CLong` (32 bits on
+  Windows, 64 on Linux), `CSize` and `CPointer` (`Long`). A plain number, `String`, `Buffer`, list of numbers or
+  number-only `type` (by address; `DynamicLibrary.CValue<Point>` passes it by value, and an answer declared
+  `CValue<Point>` is a new `Point`) still crosses as it does. A C enum is a Spite enum with every value numbered
+  (`'r8g8b8a8_unorm' = 37`); an answer it does not list halts at the call. No headers, no C constants: write the number.
+- Call it like a `Call`: `var call = DynamicLibrary.Call(library.declarations["pack_block"])`, then
+  `call.arguments["packer"] = packer` for every argument (cast to its declared class), then `return call.call()`. An
+  entry is not callable itself. An entry written only on some paths (inside an `if`, or outside the constructor) is
+  read into a variable and guarded first: `var declared = library.declarations["x"]`, `fallback declared`,
+  `DynamicLibrary.Call(declared)`. `library.pack_block(...)` by its C name is a compile error whose words write the
+  declaration. A function is looked up at its first call; a missing one halts there, naming the function and file.
+- `library.exports` is a `List<DynamicLibrary.Export>` (`name`, `address`): `exports.find_by_name("lstrlenA")`
+  asks whether a function is there. A declaration can name an `Export`, found there or made from an address C hands
+  out (`DynamicLibrary.Export("add", address)`), and the call goes through that address.
+- Memory C writes into is a room: `DynamicLibrary.CBuffer(size)` (bytes; set `room.count` to what C wrote, then cast
+  into `Buffer`, or into `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (Windows UTF-16,
+  cast into `String`). Write the retry in Spite: call, and while C answers that the room was short, make a bigger one
+  and call again. Never `Buffer(size)` or `take_written` in a program.
+- Memory C hands out (a mapped Vulkan buffer) is a `DynamicLibrary.CMemory(size)` passed where C writes the address,
+  or a `CPointer` answer cast into a `CMemory` with its `size` set; `var bytes: Buffer? = memory` is a `Buffer` over
+  C's memory, written in place with no copy, never freed by Spite, a write past its size halting.
+- The standard library's own system calls are public singletons per library in each system's folder:
+  `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Linux.Kernel`
+  (`var kernel = Windows.Kernel32()`, `kernel.move_file(from, to, 0)`). Naming `Windows.` builds only for Windows.
 - Wrap it in a class of its own, and let nothing else touch the `DynamicLibrary`. Only Spite shapes come out: full
   word snake_case names, a Spite enum for each status (map each C number with an `if` per number, then a bare
   `crash`, so a number it does not list halts at the boundary), `T?` instead of a null handle or a not-found code,
@@ -258,6 +265,15 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.owner` exists only in a
   walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
   while running answers a `Console.Debuggable`.
+- A function declaration carries a list of wrappers that run around every call of it. A package adds one while
+  compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while
+  compiling (a walk's parameter over `Class.functions`, `Door.functions["open"]`; a function value has no wrappers), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with `fallback`, never an `if`).
+  A wrapper is `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, compiled once per wrapped function:
+  `wrapped` is the wrapped function bound to the call's object (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`),
+  `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
+  or the body, and not calling on skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
+  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
+  nothing more. [metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
   declared) it is a compile error, never a silent `0`, `""`, first enum value or default object.
@@ -343,7 +359,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   brace's tag and `closest(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
   and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live
   `if`/`while` among them matches its tags by `key` or position in each set, like any live block, and a `var`
-  written among them before it is a local it reads. Where tags are placed, an `if`/`else` may sit directly inside a
+  written among them before it is a local it reads. While a brace or live block runs, a tag it makes, even in a
+  function it calls (`{rows()}`), takes back the object that tag made on its last run (by `key`, else position), so
+  rows keep their state. Where tags are placed, an `if`/`else` may sit directly inside a
   branch of another `if`/`else` when its branches place tags (`if themed { if disabled { <Grey /> } else { <Lit /> } }
   else { <Plain /> }`); anywhere else, and for an inner choice that only picks a value, that nesting is an error:
   name the inner choice in a function. A live piece
