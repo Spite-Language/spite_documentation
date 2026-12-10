@@ -1035,7 +1035,7 @@ stays in the package with no error, since another program loading it may need it
   code: in a walk over attributes, `var setter = Watched.functions["set_{attribute.name}"]`, `if setter` keeps its
   branch and `Call(setter, kept)` is the direct `kept.set_label(...)`. Every attribute has a `set_` (the
   compiler's own where the class writes none), so such an `if` always holds and its `else` is never compiled; a
-  compiler-written one has no run-time declaration, so its `var` is only tested and called through.
+  compiler-written one has a declaration like a written one, so its `var` is read like any other (`setter.name`).
 - A private attribute is named by text only inside its own class, from any of its functions (`attributes["_shown"]`, `other.attributes["_shown"]`); outside, `tag.attributes["_shown"]` is refused as private to `Tag`.
 - `Whisper.attributes["to"]` names an attribute as a value: a class's `.attributes` is a `Dictionary<String,
   AttributeDeclaration>`, an object's answer `Attribute<Value>` (`.value`, `.declaration`) by a name written in the code, a declaration

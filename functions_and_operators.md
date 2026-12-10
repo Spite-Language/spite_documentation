@@ -835,9 +835,13 @@ any the class writes that way, are compiled as the plain write and read: they co
 and leave no function behind. A default (`var age = 3`) is the storage's starting value, set before the constructor
 runs, and runs no setter.
 
-The function questions see the ones the compiler writes as they see written ones: `has_function("set_age")` and
-`argument_count("set_age")` answer for them (`_set_` and `_get_` of a private attribute too). A class's `functions`
-lists only the functions it writes.
+The ones the compiler writes are functions like written ones, as if the class were reopened with them (D4185).
+Reflection sees them: `has_function("set_age")` and `argument_count("set_age")` answer for them (`_set_` and `_get_`
+of a private attribute too), and a class's `functions` lists `get_age` and `set_age` after the functions it writes
+(a private attribute's stay unlisted, as a written private function does). A call by name is a call like any other:
+`length.set_seconds(5)` and a bare `get_turns()` are fixed to the write and the read they stand for, as a written
+accessor's are ([above](#settergetter-interception)), and inside a setter or getter the class writes, where the
+other accessor is reached by its call, `get_turns()` runs the one the compiler writes.
 
 ```gdscript title=interception_inside/thermostat.spite
 var changes = 0
