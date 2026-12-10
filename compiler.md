@@ -355,7 +355,8 @@ reads it again; if it no longer holds the text the compile read (another editor 
 left as it is now,
 `<path>: note: it changed while it was being compiled, so it is left as it is and the program is read again` is
 printed, and the program is read again from disk. This holds in every mode that writes fixes (a build, `--check`,
-`--hot-reload` and its compile server), and a file the compile never read is never written either. The compile server
+`--hot-reload` and its compile server), and a file the compile never read is never written either, unless it does
+not exist yet: the file of a class a folder names, which a fix gives a declaration, is made. The compile server
 never starts itself again for such a file: it says `... left as it is and the next reload compiles it`, and the save
 reloads as any other. A file whose formatting does not change is never written, so its modification time never moves.
 
