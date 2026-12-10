@@ -243,7 +243,7 @@ func UnknownFlagError() {
   the flag, even when it names the system being compiled for. `operating_system` and `program` are supplied by the
   compiler, and declaring either in `spite/build.spite` is a compile error too (`'Build.operating_system' cannot be
   declared by a program: it is the system doing the compiling, which the compiler supplies`). The fields that say what one compile writes (`check`,
-  `build`, `executable_path`, `final_classes`, `optimization_report`, `high_ir`, `low_ir`) keep their declared value
+  `build`, `executable_path`, `final_classes`, `desugar`, `optimization_report`, `high_ir`, `low_ir`) keep their declared value
   inside the program: a flag sets what the compile does, not what `build.low_ir` reads, which is `false` unless
   `spite/build.spite` says otherwise. `check` and `build` both on, from the flags or from `spite/build.spite`, is an error.
 - A loaded package may reopen `Build` in a `spite/build.spite` of its own and declare fields, which the program and the
