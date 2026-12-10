@@ -54,7 +54,7 @@ the room its objects have), and one that changes a constructor's tags assembles 
 tag taking back its object; a reload that changes an enum's values other than by adding new ones last (a value's
 number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute is translated alone by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save is compiled in full by the server, which then builds again (the program never starts a compiler;
 before the server listens a save waits, `spite: the compile server is not listening yet, so the save reloads once it
-listens`, and a line waits for it). The server ends with the program, however it ends, and keeps working after the
+listens`, and a line waits for it). When the program ends, however it ends, the server rests for the next run of the same build, which takes it (another build stops it; no run for five minutes ends it), and it keeps working after the
 shell that started the run is closed. A line that crashes stops only that line: its answer is `the line crashed, and
 the program goes on:` and the report, and the program goes on from the check point where the line ran. A save whose
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken

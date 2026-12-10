@@ -533,7 +533,7 @@ worked out while compiling, so the check folds away with the branch it guards.
   server builds again after a full answer), a save waits and the program says so once, `spite: the compile server
   is not listening yet, so the save reloads once it listens`, and a typed line waits for it at its check point. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
   `game.compile_server` (its port), `game.compile_server.cmd` (what starts it), `game.compile_server_watch.ps1`
-  (what stops it when the program ends, however it ends) and `game.compile_server_stop_<id>`.
+  (what tells it the program ended, however it ends) and `game.compile_server_stop_<id>`.
 - **The checks run after the swap.** The server swaps code in without waiting for the proofs: right after its
   answer it proves the program with the new code, and a refusal (a check the proofs need, a local nothing reads, a
   conversion that may not fit) is printed on the program's console at its next check point, `spite: the checks
@@ -544,6 +544,11 @@ worked out while compiling, so the check folds away with the branch it guards.
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
   Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
   is no kept build, the compiler changed, the flags differ, or the first file that changed).
+- **A run started again keeps its compile server.** When the program ends, its compile server rests instead of
+  ending, as long as it still holds the build (no save changed a file since it started): the next run of the same
+  build takes it, so its first typed line or save is answered at once instead of waiting for a new server to build
+  the whole program. A run of another build stops it and starts a new one, and a server no run takes ends by itself
+  after five quiet minutes, so it never holds memory for long. The server's log says `resting`, `taken` or `ended`.
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when
