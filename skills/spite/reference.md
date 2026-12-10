@@ -197,6 +197,9 @@ func is_alive(): Boolean {
   declarations and nothing else` for a statement at file level). One blank line stands between two groups of
   variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
+  a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
+  folder at or above the program holding `.git`), and a file outside it (another repository, a package, the library)
+  is never refused over its order;
   the library's `Buffer`, `ForeignCallback` and `Spite.*` classes keep their attributes as written because the
   compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is
   declared, so write '=' and the value`), except an attribute the constructor gives a value on every path (below).
@@ -375,7 +378,9 @@ stays in the package with no error, since another program loading it may need it
   (text with no hole, a number with its sign) is worked out while compiling in every build: `var paint: Color = "#ff8000"`
   needs no narrowing, one that answers `null` is a compile error (`the literal "x" does not convert: 'Color(from: String)'
   answers null for it`), a `T?` holding one is proven present so a check of it is refused, and a conversion that needs a
-  run (asks the system, prints, a singleton) stays a `T?`; a local holding a literal is not one. A conversion is never
+  run (asks the system, prints, a singleton) or past the step budget for the program's own literals stays a `T?` (the
+  library's literals and the ones the compiler writes there, such as `source_files` paths, are always worked out on
+  their own); a local holding a literal is not one. A conversion is never
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
   wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
   'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`: `: X` is an error, `the conversion 'X' answers 'X', but a conversion always answers its class's '?'`; one with no `null` path needs no narrowing) and a
@@ -602,9 +607,22 @@ stays in the package with no error, since another program loading it may need it
   `keys.filter(counts.contains)`, `words.filter(greeting.contains)`, and each may be held too (`var check =
   greeting.contains` keeps its own copy of the text). `counts.get_at` answers `T?`, so it cannot order a
   `sort_by`: pass a function of yours that narrows it. A function that needs more than the element
-  (`print_statement(statement, depth)`) keeps its `while`. There is no `map(f)`: a value collected from each
-  element is a read-only attribute of its class (`get_double()`), collected in the plural with `map_doubles()`, and a value
-  that needs more than the element is collected by a `while`. `map_` on a `Boolean` member (`map_is_alive()`)
+  (`print_statement(statement, depth)`) keeps its `while`. `names.map(shout)` collects what a function of yours
+  answers for each element, in order (`List<R>`, `R` what it answers; one answering nothing is an error), and
+  `map_with_index(f)` / `each_with_index(f)` hand it the index too, from 0 (`f(name, index)`). A member of the
+  element is still collected with `map_<members>()`, and a value computed from the element alone can be a read-only
+  attribute (`get_double()`) collected with `map_doubles()`. A value that needs more than the element and its index
+  is collected by a `while`. Ranges: `Range(from, to, step)` is the whole numbers from `from`, `step` apart, `to`
+  included when the walk lands on it (`Range(0, 10, 5)` is 0, 5, 10; `Range(3, 1, -1)` is 3, 2, 1); one that
+  cannot reach `to` is empty (`Range(0, -1, 1)`); a step of 0 written out is an error, computed it halts. `from..to`
+  is `Range(from, to, 1)`, both ends included (`1..3` is 1, 2, 3; `0..count - 1` the indices of `count` elements,
+  `..` looser than arithmetic, tighter than comparisons); a written `Range(a, b, 1)` is rewritten to `a..b`
+  (`fixed:`). A range has `each`, `map`, `filter`, `count`, `sum`, `any`, `all`, `find`, `contains`, `first`,
+  `last`, `is_empty`, `reversed()`, `to_list()`, `each_with_index`, `map_with_index`; write `(1..count).each(show)` (a `(` calls only on the line of what it follows, so a line starting with `(` is a statement of its own, as one starting with `[` is).
+  The fixer rewrites a counter `while` whose body is one call of your function with the element (`each`), with the
+  element and the counter (`each_with_index`), or `var x = f(element)` then `made.append(x)` into a list made empty
+  just before (`var made = list.map(f)`, `map_with_index`), and a counter over numbers the same way into
+  `(from..to).each(f)` / `.map(f)`; nothing wider. `map_` on a `Boolean` member (`map_is_alive()`)
   is an error naming `filter_`, `count_`, `any_` and `all_`. `Monster.is_alive` is no function value (a class is
   its `Class` object, which has no `is_alive`): pass an instance's, `monster.is_alive`.
   Two function values compare with `==` as the same function bound to equal owners (the owner's `==`, a number or a
@@ -1175,7 +1193,8 @@ stays in the package with no error, since another program loading it may need it
   the attributes the same way. A binding nothing reads is an error, even in a loaded package, except in a function added to a value class (`String`, a number, `List`, `Dictionary`, `Buffer`), which
   binds it as a local `var`, made the first time that line runs. At exit singletons are destroyed newest first (`drop()`, then what they hold is let go); their memory goes back only after the last collection at exit, so a cycle that collection frees may still hold one. Write no lock for one: work the compiler runs at once never
   shares a singleton one of them writes. Singletons whose attributes bind each other, even through an ordinary object
-  (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`), are allowed while no default or
+  (`World` binds `Column<Entity>`, which makes an `Entity`, which binds `World`; a literal default makes its class,
+`var home: Path = "home"`), are allowed while no default or
   constructor on the circle reads the attribute that closes it (directly or through a function of its class); one that
   reads is an error naming the circle (`singletons initialise each other in a circle`): read it later, or bind one of
   them in the class that uses both. Ordinary
@@ -1334,7 +1353,7 @@ stays in the package with no error, since another program loading it may need it
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
   function named `render` is an ordinary one, a tag it returns an ordinary value. Children repeat with a plain
-  `while` among the children, a live block matched by `key` or position; there is no `map(function)`. In a
+  `while` among the children, a live block matched by `key` or position. In a
   `--hot-reload` or `--repl` build every attribute, brace and block a constructor's tags hold is live, and a reload
   runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
   removed or wrapped assembles the running components again, each tag taking back the object it made, and a reload
@@ -1634,12 +1653,12 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `var held: $held_type = null` | `the attribute 'held' is declared '$held_type', not '$held_type?', so it never holds null: ...` | `var held: $held_type` with no default when the constructor gives it its value; `$held_type?` for none yet |
 | `var target: Pet` the constructor fills on one side of an `if` only | `the attribute 'target' has no default, so the constructor gives it its value, but the 'if' at line 5 gives it one on one side only: ...` | give it a value on every path, or write a default |
 | `var target: Pet` read in the constructor before it is given | `the attribute 'target' has no default, so the constructor gives it its value, but line 5 reads it before it has one: ...` | give it its value first, or write a default |
-| `for item in list` | `Spite has no 'for': Spite has only the 'while' loop` | `each_<member>()`, `map_`/`filter_<member>()`, or `list.each(function)` with a function of yours; `while index < list.count()` when the body needs more |
+| `for item in list` | `Spite has no 'for': Spite has only the 'while' loop` | `each_<member>()`, `map_`/`filter_<member>()`, `list.each(function)`, `list.map(function)` or `each_with_index`/`map_with_index` with a function of yours, `(0..count - 1).each(function)` for numbers; `while index < list.count()` when the body needs more |
 | `break`, `continue` | `Spite has no 'break': a loop stops in its own condition` | the loop's own condition: `while index < count and not found` |
 | `list.add(x)`, `list.pop()` | `List has no method 'add', which does not say where` | `append`/`prepend`, `remove_last()`/`remove_first()` |
 | `Heap<Node>`, `&Node` | `there is no 'Heap<T>'`; `&Node` is fixed for you to `Node` | `Node`: every class is a reference already |
 | `if value do name { }` | `Spite has no 'do'` | `if value { }`: the name itself is narrowed inside |
-| `items.map(item => item * 2)` | `expected a value and found '='` | no lambdas and no `map(function)`: give the element's class a read-only attribute, `get_double()`, and write `items.map_doubles()` (the member in the plural) |
+| `items.map(item => item * 2)` | `expected a value and found '='` | no lambdas: pass a function of yours, `items.map(doubled)` with `func doubled(item: Integer): Integer`, or give the element's class a read-only attribute, `get_double()`, and write `items.map_doubles()` |
 | `value == null`, `value != null`, `value === null` | `'null' is not a value to compare against or pass around` | `if value { } else { }`, `fallback value`, `crash value`, or `switch` |
 | `price == "cost"` (a `Price` with no cast from text) | `a String cannot be used where a Price is needed: a value is cast to the class a place wants through that class's conversion, and Price declares no 'Price(from: String)'` | compare what you mean (`price.label == "cost"`), or declare `func Price(from: String): Price?` |
 | `Parallel(...)`, `task.wait()`, `await task` | `'Parallel' is not part of Spite: the compiler decides what runs at once, so call the function itself` | call the function itself |

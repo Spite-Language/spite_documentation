@@ -650,6 +650,16 @@ In a program's own file the copy goes when nothing the program reaches through `
 package's file it stays, with no error, since a program that sets `on_heard = pipe.close` reaches a function that
 does. The same holds in the `spite/` folder beside the program, which several programs in one folder share.
 
+### A file of the program's repository is grouped by its compile
+
+The order of a file ([style.md](style.md#a-file-is-ordered)) is a fix only the compiler makes, so a file is never
+refused for it where no compile would put it back. A file past the program's root that sits in the program's own
+repository (the nearest folder at or above the program holding `.git`) is the programmer's own: it is grouped like
+the program's files, with the same `fixed:` lines, wherever the program sits in the repository (a check program in
+`prototype/checks/` grouping the `src/` it loads). Only the order is written there; every other fix in that file
+stays the error it was. A file outside that repository (a sibling repository, a pinned copy under `.spite/git/`, the
+standard library) is never refused over its order: its own compile groups it.
+
 ## Why a dependency is a line in `load`
 
 Setting up a project is where many languages become a thousand ways to do one thing: build files, lock files,

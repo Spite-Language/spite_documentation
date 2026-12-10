@@ -310,8 +310,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count() == 1001`
   inside a `test_...` function stands as written, and so does a number that is a tag attribute's whole value
-  (`attack_speed={1.2}`, `width={146}`: the prop names it; `width={146 * scale}` still needs a name, and a private
-  attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`).
+  (`attack_speed={1.2}`, `width={146}`, `key={146}`: the prop names it, in a `--hot-reload` build too; `width={146 * scale}`
+  still needs a name, and a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`).
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
 - A local or attribute nothing reads is an error (or removed for you when making it does nothing); a function nobody
   calls and a `type` member nothing reads are not, since other code or packages may use them. Never add a read only
@@ -333,8 +333,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   on its own line at a constructor's top level attaches the list's entries to `this`, in order, as inside a tag. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment and no
-  `map(function)`. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
+  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
   such node the type `Spite.Tree.Placed`; a library names its own, `Node<Slop.Component>(this)`) places its tags
   through `node` instead (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`,
   `find(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
@@ -483,7 +482,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
   mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
-  folder) fixes; what the compiler removes only because of this program's reach (a copy or check across a call that
+  folder) fixes, except the order of a file: one of the program's own repository (nearest `.git` at or above the
+  program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across a call that
   may run a function value or callback, a value proven present only in this program) stays in the package with no error. A check or `if` it would remove because of a narrowing
   stays when a later call or loop pass takes that narrowing back: the compile fails on that instead.
 - To tell readers that something changed, hold an `Observer<Value>`: one per watched field, private and named after
