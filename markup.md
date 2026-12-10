@@ -1135,8 +1135,10 @@ fit in 120 columns, otherwise one attribute per line with the closing `>` or `/>
 own line one level deeper; text with its holes on one line, and a tag holding only text on the tag's line when it
 fits (`<Label>{count} items</Label>`); a tag with no children self-closing, with one space before `/>` on its line
 (`<Ui.Image />`) and none before an opening tag's `>` (`<Ui.Text>`), whichever way it was written; `name="text"` and
-`name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and not by
-those found after building, which it tells as errors instead.
+`name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and by those
+found after building in every function that reads the same as written: the file is read again from its text, that
+function takes the fix and the tags elsewhere stay tags. A function that holds tags is built from them, so a fix
+found after building inside it is told as an error instead.
 
 ## What the compiler refuses
 

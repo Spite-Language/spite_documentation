@@ -41,7 +41,10 @@ spite --player-count=2                  a field the program's spite/build.spite 
 
 **Iterate on the running program, not by rebuilding**. Start it once with
 `spite --hot-reload --repl-port=4000` and keep it running (it stays up after its constructor returns, until
-a line calls `Program().exit(0)`). Save a file, then send a line of Spite: `spite --connect=4000 --command="..."`
+a line calls `Program().exit(0)`). The port belongs to that run: a run the program starts of its own executable (each
+test `Test` runs apart) goes on without the port and says `spite: another run of this program serves ...`; a port
+another program holds stops the start with `error: the REPL could not listen on 127.0.0.1:4000, which another
+program holds: build with another --repl-port`. Save a file, then send a line of Spite: `spite --connect=4000 --command="..."`
 first swaps in every save the watcher has seen, then runs the line in the program and answers one JSON line, the
 value and its class or the compiler's error; objects keep their state. A line sent while the constructor still runs
 waits at each check point until every attribute of the program it reads (through the program's functions it calls)
@@ -1382,7 +1385,7 @@ stays in the package with no error, since another program loading it may need it
   `children` is an ordinary one (`children={parts}`). A missing parameter or an attribute naming none is an error at
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
-  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a file holding tags gets no fix found after building (told as an error).
+  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, except inside a function that holds tags (told as an error there).
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
