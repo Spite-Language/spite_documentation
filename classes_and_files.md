@@ -746,7 +746,9 @@ yourself is not kept. `var walked: Meters? = Meters("1200")` is rewritten to `va
 `var walked = Meters("1200")`, where nothing wants a `Meters`, asks for a place that does, `var converted: Meters? =
 "1200"`. The same holds for numbers and enums: `Float(count)` and `Mood(text)` are written `count` and `text` where a
 `Float` or a `Mood?` is wanted. An enum or a union declared in a class gets its conversions in that class, named by the type
-alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written.
+alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written. A
+generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
+calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
 
 **A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
 value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),
