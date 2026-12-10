@@ -192,10 +192,10 @@ A file contains only declarations, in this order:
 5. the constructor;
 6. the other `func`s: public ones, then private ones.
 
-A file of yours out of that order is put back in order by the compiler, which says so with a `fixed:` line; one
-it never rewrites (the library, a package) is refused naming what came before it ([style.md](style.md#a-file-is-ordered)),
-except for where an attribute holding a singleton sits: whether its class is a singleton can depend on what the
-reading program has loaded, so such a file keeps it in its public or private group if it likes.
+A file of yours out of that order is put back in order by the compiler, which says so with a `fixed:` line, and so is
+a file of your repository the program loads from past its folder; one outside your repository (the library, a
+package, another repository) is never refused over its order, since only its own compile can put it back
+([packages.md](packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile)).
 There are **no file-level statements**: no loop, `if` or call outside a function. Move the statement into a
 function, or into the constructor:
 
@@ -746,7 +746,9 @@ yourself is not kept. `var walked: Meters? = Meters("1200")` is rewritten to `va
 `var walked = Meters("1200")`, where nothing wants a `Meters`, asks for a place that does, `var converted: Meters? =
 "1200"`. The same holds for numbers and enums: `Float(count)` and `Mood(text)` are written `count` and `text` where a
 `Float` or a `Mood?` is wanted. An enum or a union declared in a class gets its conversions in that class, named by the type
-alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written.
+alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written. A
+generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
+calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
 
 **A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
 value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),

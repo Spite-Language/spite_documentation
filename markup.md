@@ -2,8 +2,9 @@
 
 A tree of objects, the kind a user interface is built from, can be written as tags. The compiler turns the tags into
 the statements you would write by hand, before it resolves a single name, so nothing after that knows tags existed:
-no runtime object, no new type, no rule that holds only for tags. A function written with tags and the same function
-written by hand build to the same program. A component is built from its constructor
+no new type and no rule that holds only for tags. A function written with tags builds what the same function written
+by hand builds, with one addition: while a brace or a live block runs, each tag takes back the object it made on the
+last run ([below](#a-tag-made-while-a-piece-runs-is-taken-back)). A component is built from its constructor
 ([below](#a-constructor-assembles-its-tags)); a function named `render` means nothing of its own, and a tag it
 returns is a value like any other.
 
@@ -39,6 +40,10 @@ func wardrobe(): Theme.Window {
     return window_2
 }
 ```
+
+when no brace or live block is running. While one runs, `Theme.Window()`, `View()` and `Text()` are each first looked
+for among the objects the same tag made on that piece's last run
+([below](#a-tag-made-while-a-piece-runs-is-taken-back)).
 
 Markup by ordinary calls still works: a library may keep constructors with arguments and chained modifiers
 (`Framework.View(heading, cells).row().gap(4)`), and a program may mix both.
@@ -331,6 +336,10 @@ level that place is in the component's own `children`; among a tag's children it
 to that tag, which each run hands to it again, whole, through its `children` setter
 ([above](#the-children-a-tag-is-passed)).
 
+Repeated children stay a `while` that writes tags: the fixer that turns a walk into `each`, `map` or a range
+([control_flow.md](control_flow.md#while-is-the-only-loop)) leaves any loop with tags alone. A range a component reads includes both its ends: `0..count - 1` is `count`
+numbers, and with a `count` of 0 it is `0..-1`, which is empty ([a range of numbers](collections.md#a-range-of-numbers)).
+
 ### A tag in a live block is matched
 
 A tag in a live block is not made again on every run. Each tag written in the block keeps the objects its last run
@@ -363,9 +372,62 @@ component subscribed to its own `children` hears the same changes in the same or
 ### A brace among the children
 
 A brace among a tag's children, `{rows()}` or `{chosen}`, is live the same way when it reads something that can be
-written: it runs again as a whole, and its tags replace the ones it attached last time, in their place. A call returning tags, `{rows()}`, is live for what its function reads
+written: it runs again as a whole, and what it answers replaces what it attached last time, in its place, the tags it
+made taken back from its last run ([below](#a-tag-made-while-a-piece-runs-is-taken-back)). A call returning tags,
+`{rows()}`, is live for what its function reads
 directly; the tags it returns keep their own live braces, so a write one of them reads runs that tag's piece, not
 the call. A `List` it answers is attached entry by entry.
+
+### A tag made while a piece runs is taken back
+
+While a brace or a live block runs, every tag it makes takes back an object it made on its last run, wherever the tag
+is written: in the block itself, in a function the brace calls, or in a function that one calls, at any depth. So
+`{rows()}` does not make its rows again each time it runs; each row keeps its state, and the work it did when it was
+made, its constructor and everything below it, is not done again:
+
+```gdscript
+var names = ["a", "b"]
+var children = List<Panel>()
+
+func Board() {
+    <Panel>
+        {rows()}
+    </Panel>
+}
+
+func rows(): List<Row> {
+    return names.map(row_of)
+}
+
+func row_of(name: String): Row {
+    return <Row key={name} title={name} />
+}
+```
+
+`board.names = ["c", "a", "b"]` runs the brace again: the rows `a` and `b` are the objects they were, with what was
+clicked on them, now after a new `c`. A tag takes back an object of its own class that the same tag made on the same
+piece's last run:
+
+- a tag with a `key` takes the one whose `key` equals its own, compared as in a live block
+  ([above](#a-tag-in-a-live-block-is-matched));
+- a tag without one takes them by position and depth: the first object the tag made on the last run under the same
+  parent for the first one it makes now, and so on. The parent is the object whose tag is being filled around it (a
+  tag made while another tag's children are built), or none at the top of the run, so a row taken back by its `key`
+  takes back its own children, wherever the row moved.
+
+A new object is made only when none matches, and an object no tag takes back is dropped with the rest of the last
+run. A taken-back object gets every attribute its tag writes again, its children included, as on any run; nothing
+else of it is made again. In a tree ([below](#a-tree-the-language-keeps)) the children its tag placed under it on the
+last run are taken out first, and those of this run are placed after the ones its constructor placed. The same
+function called where no piece is running makes new objects, as written: only a piece that runs again has a last run
+to take from. Two tags are never one object, even of one class, as in a live
+block. Each component keeps what each of its pieces made, so two components, or two braces calling the same function,
+never take each other's objects.
+
+The compiler writes it as plain code: a tag in a function first asks `Spite.Taking`, the one object that knows which
+piece is running, then looks through the objects its tag made on that piece's last run, kept in a private
+`_taken_<tag>` of the object whose function holds the tag (a `Spite.Taken<Row>`, made the first time a piece runs it).
+A brace or live block tells `Spite.Taking` when it starts and when it ends.
 
 ### A reload runs the pieces again
 
@@ -550,7 +612,8 @@ type 'Component': it has no function 'describe'`.
 ## A number given to a prop
 
 A number written as a prop's whole value, `<Sword attack_speed={1.2} />`, needs no named attribute: the prop's name
-says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). Inside an expression,
+says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). A `key={146}` is a prop
+too, and a `--hot-reload` build judges every prop as the plain build does. Inside an expression,
 `width={146 * scale}`, the number still needs its name.
 
 ## Text between tags
