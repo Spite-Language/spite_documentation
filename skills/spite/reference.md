@@ -1227,7 +1227,7 @@ stays in the package with no error, since another program loading it may need it
 - Every call runs through the wrappers: direct, through a function value, a `Call` or a walk. The first in
   `.wrappers` runs first, in the order the compiler reached the appends. Constructors are never wrapped. A wrapper
   nothing wraps is never compiled, and an unwrapped function costs nothing more.
-- Refused at the append: outside a singleton, a wrapper without that signature, a target the wrapped class does not
+- Refused at the append: inside an `if`, `while` or `switch` (pick with a `fallback` before it), outside a singleton, a wrapper without that signature, a target the wrapped class does not
   fit, a wrapper appended to itself.
 
 ## Markup: JSX

@@ -260,7 +260,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   while running answers a `Console.Debuggable`.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a declaration known while
-  compiling (a walk's parameter, `Door.functions["open"]`), usually inside a walk such as `Class.instances.each(wrap)`.
+  compiling (a walk's parameter, `Door.functions["open"]`), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with `fallback`, never an `if`).
   A wrapper is `func logged(wrapped: FunctionDeclaration, target: T, call: Call<T>): wrapped.returns`, compiled once
   per wrapped function: `call.arguments["amount"]` reads or replaces an argument, `call.call()` runs the next wrapper
   or the body, and not calling it skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
