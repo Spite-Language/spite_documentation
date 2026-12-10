@@ -1385,7 +1385,7 @@ stays in the package with no error, since another program loading it may need it
   `children` is an ordinary one (`children={parts}`). A missing parameter or an attribute naming none is an error at
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
-  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a file holding tags gets no fix found after building (told as an error).
+  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, except inside a function that holds tags (told as an error there).
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
