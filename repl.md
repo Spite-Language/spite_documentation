@@ -238,8 +238,13 @@ a `var` declared over the socket is there for the next line, and for the console
 (`--repl --repl-port=4000`). When the constructor returns the process stays up, serving lines, until a line ends it
 (`Program().exit(0)`) or, with `--repl` as well, the console's input ends. The port is a `Build` field, so changing
 it means building again, and a port another program holds stops the program before its constructor runs, with
-`error: the REPL could not listen on 127.0.0.1:<port>`. `--repl-port` carries the swap machinery as `--repl` does,
-and the file watcher only with `--hot-reload`.
+`error: the REPL could not listen on 127.0.0.1:<port>, which another program holds: build with another --repl-port`.
+The run that listens writes its port beside the executable (`.spite/build/<name>.repl_port`). A program that starts
+its own executable again, as `Test` does for each test, makes runs that find the port held by a run of the same
+program: such a run goes on without the port and says so on its error output (`spite: another run of this program
+serves 127.0.0.1:4000, so lines sent there reach that run, not this one`), so lines keep reaching the run you started.
+The program's own `Tcp` and `Udp` sockets and the REPL's never disturb each other. `--repl-port` carries the swap
+machinery as `--repl` does, and the file watcher only with `--hot-reload`.
 
 Talk to it with the compiler's own client:
 
