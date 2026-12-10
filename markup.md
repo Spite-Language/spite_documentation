@@ -208,7 +208,7 @@ Only what can be followed is live: an attribute of the class, the locals the bra
 reaches holds, the changes of a list or dictionary it reads, and what a function of the class it calls reads. An
 attribute with no written type gets the same setter as one with a type, and its setter takes the type the attribute
 has, read from its default ([classes_and_files.md](classes_and_files.md#an-attribute-takes-the-type-of-its-default)):
-`var order = ["red", "green"]` is a `List<String>`, `var size = Vector3<Float>(1.0, 1.0, 1.0)` a `Vector3<Float>`
+`var order = ["red", "green"]` is a `List<String>`, `var size = Vector3(1.0, 1.0, 1.0)` a `Vector3<Float>`
 and `var full = Thing.Full()` what `Full` answers, so writing it runs the pieces that read it. An `if`, `while` or `switch` that writes tags is a live block of its own
 ([below](#a-live-block-among-the-children)).
 
@@ -330,6 +330,10 @@ order, between the children before and after the block, so the tags written afte
 level that place is in the component's own `children`; among a tag's children it is in the list the component passed
 to that tag, which each run hands to it again, whole, through its `children` setter
 ([above](#the-children-a-tag-is-passed)).
+
+Repeated children stay a `while` that writes tags: the fixer that turns a walk into `each`, `map` or a range
+([control_flow.md](control_flow.md#while-is-the-only-loop)) leaves any loop with tags alone. A range a component reads includes both its ends: `0..count - 1` is `count`
+numbers, and with a `count` of 0 it is `0..-1`, which is empty ([a range of numbers](collections.md#a-range-of-numbers)).
 
 ### A tag in a live block is matched
 
@@ -547,14 +551,23 @@ declared type or a value it can read, and a call of a function of the same class
 silent when the element type is a class or a `type`, since a list does not fit it: `'List<...>' does not fit
 type 'Component': it has no function 'describe'`.
 
+## A number given to a prop
+
+A number written as a prop's whole value, `<Sword attack_speed={1.2} />`, needs no named attribute: the prop's name
+says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). A `key={146}` is a prop
+too, and a `--hot-reload` build judges every prop as the plain build does. Inside an expression,
+`width={146 * scale}`, the number still needs its name.
+
 ## Text between tags
 
 A body of text and no tag, `<Text>Face</Text>`, is one `String` child: the text is one text literal with its
 `{holes}` in it, and the tag's children are that one text, `text_4.children = ["Face"]`. Its spaces and line breaks
 are each one space and it is trimmed at both ends, so `<Label>{count} items</Label>` assigns `["{count} items"]`, and
 each hole follows the rules of any hole: it shows through its `to_string`, and a value with none is refused at its
-line. A body of `{expressions}` alone, with no text beside them, keeps the rule above: each is one child. The
-tag's `children` must take a `String`; one that does not is refused at the tag:
+line. A body of `{expressions}` alone, with no text beside them, is one `String` child too when every hole is
+text, a number or a `Boolean` (`<Ui.Text>{name}</Ui.Text>`, `<Ui.Text>{first}{last}</Ui.Text>`), live and under hot
+reload alike; a hole holding a piece of the tree, or a value the compiler cannot tell is text there, keeps the rule
+above: each is one child. The tag's `children` must take a `String`; one that does not is refused at the tag:
 
 ```diagnostic
 '<View>' holds only text, which is one String child, and its 'children' holds 'Component', which a String does not fit: give 'View' children that take a String, or put the text in an attribute, as in 'content="..."'
@@ -648,8 +661,9 @@ var node = Node(this)
 var zoom = 2
 ```
 ```gdscript title=tree_by_node/gun.spite
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 
 func aim() {
     var camera = node.closest(Camera)
@@ -713,9 +727,10 @@ var node = Node(this)
 var zoom = 2
 ```
 ```gdscript title=passed_where_placed/bloom.spite
+var console = Console()
+
 var node = Node(this)
 var intensity = 0
-var console = Console()
 
 func show() {
     var camera = node.closest(Camera)
@@ -774,8 +789,9 @@ back when a brace of that object calls it. So each `Orbit` below gets the `index
 or however often its brace makes its children:
 
 ```gdscript title=kept_for_the_children/kept_for_the_children.spite entry
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 
 func KeptForTheChildren() {
     var index = 0
@@ -828,8 +844,9 @@ state and gets every attribute the tag writes again. Each set keeps its own obje
 from one tag, never take each other's. An object no tag takes back leaves the tree.
 
 ```gdscript title=matched_among_passed/matched_among_passed.spite entry
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 var shown = true
 var size = 2
 
@@ -912,8 +929,9 @@ Each run gives it again from what is written, its `var` and the assignments to i
 block, so a counter starts again from `0` each time the block runs.
 
 ```gdscript title=local_among_passed/local_among_passed.spite entry
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 var size = 2
 
 func LocalAmongPassed() {
@@ -972,8 +990,9 @@ func LiveLookup() {
 }
 ```
 ```gdscript title=live_lookup/shelf.spite
-var node = Node(this)
 var console = Console()
+
+var node = Node(this)
 
 func Shelf() {
     <Lamp />
@@ -1007,6 +1026,11 @@ class has the class asked for above it, at every step up to the top, `node.close
 its own `node`, or on the `node` of another object of that class) is a `Kind` proven present: it is read as a `Kind`,
 with no check, and a `crash`, `fallback` or `if` on it is the usual "already proven" error. Above, `Gun` is only ever
 placed inside a `Camera`, so `camera.zoom` needs no check.
+
+The steps follow the tags as written, not every tag of a class. From the tag that places the class, the next step
+is the tag that places the object holding that tag when both sit in the same function, and only then the tags that
+place the class holding the tag: `<Transform><Body /></Transform>` in `Arena` goes up through that `Transform` to
+the tags placing `Arena`, so a `Transform` that `Lamp` places outside any `World` says nothing about `Body`.
 
 A tag that places the class where the class asked for can never be above it is a compile error at that tag: the
 object holding the tag is placed by no tag, or made by code, so it is a root with nothing above it:

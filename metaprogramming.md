@@ -262,6 +262,50 @@ side 3
 corners 4
 ```
 
+### A walk over a value held as a type
+
+A value held as a `type` walks the attributes of the class it holds the same way: `value.attributes.each(visit)`,
+with `value` typed by a `type`, a parameter or a value narrowed by `value.class.satisfies_type(Styling)`, is
+compiled once per class that reaches the type, each copy over that class's attributes, and the copy for the class
+the value holds runs. A class that reaches the type later in the program gets its copy too.
+
+```gdscript title=walk_over_a_type_value/button.spite
+var name = "button"
+var gap = 4
+var padding = 2
+```
+```gdscript title=walk_over_a_type_value/label.spite
+var name = "label"
+var gap = 7
+```
+```gdscript title=walk_over_a_type_value/walk_over_a_type_value.spite entry
+type Styling {
+    gap: Integer
+}
+
+var console = Console()
+
+func WalkOverATypeValue() {
+    var button = Button()
+    show_styled(button)
+    var label = Label()
+    show_styled(label)
+}
+
+func show_styled(value: Styling) {
+    value.attributes.each(show_number)
+}
+
+func show_number(attribute: Attribute<Integer>) {
+    console.print(attribute.name, attribute.value)
+}
+```
+```output
+gap 4
+padding 2
+gap 7
+```
+
 ### Asking a question while compiling
 
 Every question a reflection object answers is a get-only attribute, so asking one is reading it, and on a constant
@@ -588,6 +632,7 @@ func reset() {
 generic $system_type
 
 var console = Console()
+
 var system = $system_type()
 
 func run_all(amount: Integer) {
@@ -659,6 +704,7 @@ func update_each(amount: Integer, label: String, scale: Float) {
 generic $system_type
 
 var console = Console()
+
 var system = $system_type()
 
 func run(start: Integer) {
@@ -806,7 +852,7 @@ an argument template gets one copy per function it fills.
 
 `$name` means "replaced at code generation", and it is for generics only. A class declares each one on a
 `generic` line of its own at the top of the file, and a caller gives the values positionally, in the order of
-those lines: `Pair<String, Integer>(...)`. A `$name` with no `generic` line is an error; used as a value, as in
+those lines: `Pair<String, Long>(...)`. A `$name` with no `generic` line is an error; used as a value, as in
 `if $verbose { }`, the error points at [`Environment`](programs.md#run-time-settings-environment), which is where
 a program's settings live.
 
@@ -830,7 +876,7 @@ func describe(): String {
 var console = Console()
 
 func GenericsBasics() {
-    var scoreboard = Pair<String, Integer>("Aria", 42)
+    var scoreboard = Pair<String, Long>("Aria", 42)
     var description = scoreboard.describe()
     console.print(description)
     var inferred = Pair("Hero", 7)
@@ -847,7 +893,11 @@ One line declares one value, and the lines sit at the top of the file, so skimmi
 accepts. Every hole is filled at every call: there are no defaults, and the wrong number of values is an error
 that lists the class's values in order (the second program below). A generic class needs no constructor
 (`common/spite/list.spite` is `generic $element_type` and its functions), and when the constructor's arguments say
-every value, the `<...>` may be left out: `Pair("Hero", 7)` is a `Pair<String, Integer>`. `Pair` declares `var left: $left_type` with no default, since its constructor gives it its value
+every value, the `<...>` may be left out: `Pair("Hero", 7)` is a `Pair<String, Integer>`, in a local and in an attribute's default alike (`var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`).
+When those arguments are all literals the `<...>` says nothing they do not, so the compiler removes it with a
+`fixed:` line (`Pair<String, Integer>("Hero", 7)` becomes `Pair("Hero", 7)`,
+[values_and_types.md](values_and_types.md#a-literal-says-its-own-type)); it stays where it says more, as
+`Pair<String, Long>("Aria", 42)` makes the `42` a `Long`, and where an argument is not a literal. `Pair` declares `var left: $left_type` with no default, since its constructor gives it its value
 ([classes_and_files.md](classes_and_files.md#an-attribute-the-constructor-fills-has-no-default)), whatever type is
 given for `$left_type`; `var left: $left_type = $left_type()` is a default only when every type given is made with
 no arguments.
@@ -898,8 +948,8 @@ func hit(): $damage_type {
 var console = Console()
 
 func CodegenValuesDoc() {
-    var staff = Weapon<Integer>(10, true)
-    var club = Weapon<Float>(2.5, false)
+    var staff = Weapon(10, true)
+    var club = Weapon(2.5, false)
     var staff_hit = staff.hit()
     var club_hit = club.hit()
     console.print(staff_hit, club_hit)

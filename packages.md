@@ -428,12 +428,11 @@ generates.
 Every class of the standard library is nested in the class `Spite`: `String` is `Spite.String` as `Class` is
 `Spite.Class`, since the library keeps every class in a `spite/` folder (`common/spite/string.spite`). `Spite` is the
 namespace every name reaches last, so nobody writes the `Spite.` part: `Class`, `String` and `Color` mean the
-library's wherever nothing nearer has that name. A class of the program wins over the library's (decision A of
-spite_compiler#706): inside `game/`, with the program's `game/color.spite`, `Color` is `Game.Color`, and the library's
+library's wherever nothing nearer has that name. A class of the program wins over the library's: inside `game/`, with the program's `game/color.spite`, `Color` is `Game.Color`, and the library's
 is written `Spite.Color`.
 
 ```gdscript title=nearest_class_wins/color.spite
-var red: Integer = 200
+var red = 200
 ```
 ```gdscript title=nearest_class_wins/nearest_class_wins.spite entry
 var console = Console()
@@ -653,6 +652,16 @@ func pump() {
 In a program's own file the copy goes when nothing the program reaches through `hear()` assigns `_stream`; in a
 package's file it stays, with no error, since a program that sets `on_heard = pipe.close` reaches a function that
 does. The same holds in the `spite/` folder beside the program, which several programs in one folder share.
+
+### A file of the program's repository is grouped by its compile
+
+The order of a file ([style.md](style.md#a-file-is-ordered)) is a fix only the compiler makes, so a file is never
+refused for it where no compile would put it back. A file past the program's root that sits in the program's own
+repository (the nearest folder at or above the program holding `.git`) is the programmer's own: it is grouped like
+the program's files, with the same `fixed:` lines, wherever the program sits in the repository (a check program in
+`prototype/checks/` grouping the `src/` it loads). Only the order is written there; every other fix in that file
+stays the error it was. A file outside that repository (a sibling repository, a pinned copy under `.spite/git/`, the
+standard library) is never refused over its order: its own compile groups it.
 
 ## Why a dependency is a line in `load`
 

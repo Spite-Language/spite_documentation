@@ -43,7 +43,9 @@ that only formats: `--check` formats and checks without building ([compiler.md](
 - The fewest parentheses that keep the meaning: `1 + 2 * 3`, not `1 + (2 * 3)`.
 - A list, object or call that fits in 120 columns goes on one line with `, `; a longer one is broken one entry
   per line, with no commas for a list or object literal and with trailing commas for a call.
-- One blank line between declarations at file level; consecutive `var`s may stay grouped.
+- One blank line between declarations at file level, except inside a group of attributes: the attributes holding
+  singletons, the public ones and the private ones each stand together, with one blank line between two groups
+  ([below](#a-file-is-ordered)).
 - A self-closing tag has one space before `/>` and an opening tag none before `>`: `<Ui.Image />`, `<Ui.Text>`
   ([markup.md](markup.md#how-it-is-written)).
 - A switch case with one short statement stays on its line; `crash false` becomes a bare `crash`, the one form
@@ -81,9 +83,16 @@ short form is made the only form the compiler accepts. In the same spirit:
 ## A file is ordered
 
 A file holds, in this order: the `singleton` line, `generic` lines, enums, unions, types, variables, the
-constructor, then functions ([classes_and_files.md](classes_and_files.md#what-a-file-holds)). A file of yours
-that is out of order is put back in order by the compiler, which moves each declaration (with the comment lines
-right above it) and says so, then compiles the fixed file:
+constructor, then functions ([classes_and_files.md](classes_and_files.md#what-a-file-holds)). The variables come in
+three groups: those holding a singleton (a class whose file starts with `singleton`, whatever the variable's own
+name), then public ones, then private ones (`_name`); inside each, one with a default comes before one without, and
+otherwise the order written is kept. One blank line stands between two groups that both have variables, and none
+inside a group. The functions after the constructor, conversions and presets are the public ones, then the private
+ones, each in the order written. A file of yours that is out of order is put back in order by the compiler, which
+moves each declaration (with the comment lines right above it) and says so, then compiles the fixed file. A file of
+your repository that the program loads from past its folder is grouped the same way; a file outside your repository
+(another repository, a package, the library) is never refused over its order
+([packages.md](packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile)):
 
 ```gdscript title=declaration_order_error/declaration_order_error.spite entry
 var console = Console()
@@ -98,7 +107,57 @@ var label = "late"
 late
 ```
 ```diagnostic
-fixed: a variable came after the constructor here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, variables with a default, variables without one, the constructor, conversions, presets, then functions
+fixed: a variable came after the constructor here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, conversions, presets, public functions, then private functions
+```
+
+A file written in any order of groups is grouped the same way, and since the compiler gives defaults in the order
+their reads need ([classes_and_files.md](classes_and_files.md#defaults-are-given-in-the-order-their-reads-need)), a
+public default may read a private attribute below it:
+
+```gdscript title=grouped_file/grouped_file.spite entry
+var _count = 2
+var total: Integer = _count * 10
+var console = Console()
+
+func GroupedFile() {
+    _show()
+    report()
+}
+
+func _show() {
+    console.print(_count)
+}
+
+func report() {
+    console.print(total)
+}
+```
+```output
+2
+20
+```
+
+is rewritten as:
+
+```gdscript
+var console = Console()
+
+var total: Integer = _count * 10
+
+var _count = 2
+
+func GroupedFile() {
+    _show()
+    report()
+}
+
+func report() {
+    console.print(total)
+}
+
+func _show() {
+    console.print(_count)
+}
 ```
 
 ## The compiler fixes what has one fix
@@ -214,9 +273,9 @@ What the compiler fixes for you, and what it leaves as an error:
   ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)). A read of a library member
   that was renamed is rewritten to its new name: `call.line` on a `Spite.CallDeclaration` becomes `call.source_line`
   ([reflection.md](reflection.md#the-calls-written-in-the-source)).
-- **Placement.** A declaration out of order is moved with the comment lines above it, a comment in the wrong place
-  moves to the top of the file, a `var` that a default above it reads moves above that default
-  ([classes_and_files.md](classes_and_files.md#a-default-reads-only-what-is-above-it)), and a `union` or `type` two
+- **Placement.** A declaration out of order is moved with the comment lines above it (attributes grouped as
+  singletons, public, private, and public functions before private ones, [below](#a-file-is-ordered)), a comment in
+  the wrong place moves to the top of the file, and a `union` or `type` two
   classes of one root declare alike moves to the class of the lowest folder holding both, with every use rewritten.
 - **Paths.** A path that names a folder and then its own file, `Framework.Framework.Component`, becomes
   `Framework.Component`, since a folder is its own class ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)),
@@ -263,6 +322,7 @@ spelling (an abbreviation of several meanings, a single letter) stays an error, 
 
 ```gdscript title=lint_error/lint_error.spite entry
 var console = Console()
+
 var msg = ""
 
 func LintError() {
@@ -280,11 +340,12 @@ are `temp`, `res`, `dir`, `init`, `ext`, `desc`, `pos`, `cur`, `curr`, `auth`, `
 `val`, `doc`, `spec`, `calc`, `arr`, `cb`, `int`, `opt`, `lst` and `fmt`. A keyword one letter off at the start of a line is
 corrected the same way: `retrun` to `return`.
 
-The old spellings of the number types are errors that name the new one: `Int` is `Integer`, `Bool` is `Boolean`,
-`UnsignedInt` is `UnsignedInteger`.
+The old spellings of the class names are rewritten the same way: `Int` becomes `Integer`, `Bool` `Boolean` and
+`UnsignedInt` `UnsignedInteger` ([above](#the-compiler-fixes-what-has-one-fix)).
 
 ```gdscript title=single_letter/single_letter.spite entry error
 var console = Console()
+
 var n = 0
 
 func SingleLetter() {
@@ -364,6 +425,7 @@ var world = World()
 ```
 ```gdscript title=unused_marker/unused_marker.spite entry error
 var console = Console()
+
 var mover = Mover()
 
 func UnusedMarker() {
@@ -397,7 +459,8 @@ unrelated `Tag.label`.
 
 Unused means unread anywhere in the source, not unreachable. A function nobody calls is not an error, private or
 public: its callers may be code this compile cannot see, and the production build drops it anyway
-([compiler.md](compiler.md#development-builds-and-tree-shaking)). It still reads what it names, so what it
+([compiler.md](compiler.md#development-builds-and-tree-shaking)). A member of a `type` nothing reads is never an
+error for the same reason: a `type` may be there for code in other packages. It still reads what it names, so what it
 reads counts as used. Every build compiles and checks it, so its `other.name` reads the class of `other`, as a
 called one does. Only a body the compiler does not build (in a generic class, or one that
 takes a function, a shape or a member a walk hands it) counts its `x.name` for every class with a `name`, and so does one in a function a codegen
@@ -453,7 +516,7 @@ func Game() {
 ```
 
 The compiler looks for the folder the linked page sits in, under a folder named after the repository
-(`spite_documentation` here, `spite_standard_library/docs` for `.../spite_standard_library/blob/master/docs/memory.md`),
+(`spite_documentation` here, `spite_compiler/compiler/proofs` for `.../spite_compiler/blob/master/compiler/proofs/contract.md`),
 beside the file's folder or beside any folder above it, the nearest first, and checks the page there, file and
 heading, as it checks a relative link. Where no such folder is found the link is not checked, so a file read anywhere
 compiles, a library copied without its markdown too. Any other absolute link is an error.
@@ -497,7 +560,8 @@ func days_of(cycles: Integer, remaining: Integer): Integer {
 ```
 
 `146097` in the middle of the arithmetic is an error that asks for this form:
-`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`.
+`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`. A tag attribute's whole value is already named by the prop, so `width={146}` stands
+([values_and_types.md](values_and_types.md#named-numbers)).
 It covers a whole number of three or more digits that is neither a power of
 ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Double.Pi()` and `Float.Pi()`).
 A decimal written digit for digit as a preset of the class it is built as has one fix, so the compiler writes the
@@ -633,7 +697,25 @@ call (`"{shout(count_words(text))} words"`) is an error. A method called on a ca
 error for the call it is passed to.
 
 **A constructor call is not an argument either.** An object is made on a line of its own and passed by
-name, however short the line:
+name, however short the line. This has one fix, so the compiler makes it for you, naming the object for its class:
+
+```gdscript
+func ConstructorArgument() {
+    var labels = List<Label>()
+    labels.append(Label("new"))
+    var count = labels.count()
+    var first = labels.first()
+    crash first
+    console.print(first.text, count)
+}
+```
+
+The compiler prints `fixed: 'Label("new")' was constructed inside an argument of 'labels.append', and a constructor
+call is never an argument; made it first on a line of its own, 'var label = Label("new")', and passed 'label'`, and
+the call becomes two lines, `var label = Label("new")` and `labels.append(label)`. It stays an error, naming the line to
+write, where the fix would need a choice: when the name is already taken in the function or the class, when an
+argument may be a conversion by name of a class that declares one, and in an `if`, `while` or `switch` condition. A
+singleton made inline is bound once beside the attributes instead ([above](#the-compiler-fixes-what-has-one-fix)):
 
 ```gdscript title=constructor_argument_error/label.spite
 var text: String
@@ -646,10 +728,12 @@ func Label(starting_text: String) {
 var console = Console()
 
 func ConstructorArgumentError() {
+    var label = "old"
     var labels = List<Label>()
     labels.append(Label("new"))
-    var count = labels.count()
-    console.print(count)
+    var first = labels.first()
+    crash first
+    console.print(label, first.text)
 }
 ```
 ```diagnostic
@@ -714,25 +798,26 @@ computed value, `(first + second).x`, is not a call, and is allowed.
 
 ## The short form is the only form
 
-When the language has a short way to say something, the long way is an error that names it. Each has its own
-page:
+When the language has a short way to say something, the long way is not kept: where the short form is the one fix,
+the compiler writes it with a `fixed:` line ([above](#the-compiler-fixes-what-has-one-fix)), and where it needs a
+choice the long way is an error that names it. Each has its own page:
 
-| Written | Is an error naming | Page |
+| Written | Becomes | Page |
 |---|---|---|
 | `if not ready { return }`, `if names.is_empty() { return null }` | `fallback ready`, `fallback not names.is_empty()` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
 | a last `if value { ... }` with no `else` | `fallback value` | [failure.md](failure.md#the-last-if-of-a-function) |
 | `var watcher = tracker` then `fallback watcher` | `fallback tracker` | [failure.md](failure.md#narrowing-a-path) |
-| `fallback tracker` on a value that cannot be null | removing it | [failure.md](failure.md#narrowing-a-path) |
+| `fallback tracker` on a value that cannot be null | nothing: it is removed | [failure.md](failure.md#narrowing-a-path) |
 | a switch that is one class case and `_:`, each a `return` | `if value.class == Class` or `return value.class == Class` | [control_flow.md](control_flow.md#valueclass--class) |
 | a switch whose cases all share one body but one | `if value.class == Class { ... } else { ... }` | [control_flow.md](control_flow.md#switch-over-a-union) |
-| three `if`s comparing one value with its enum values, each only returning | the `switch` it spells | [control_flow.md](control_flow.md#switch-over-values) |
+| three `if`s comparing one value with its enum values, each only returning | the `switch` it spells, when they cover every value; otherwise an error naming it | [control_flow.md](control_flow.md#switch-over-values) |
 | a `while` over `items` whose body only adds up `items[index].price` | `var total = items.sum_price()` | [collections.md](collections.md#member-templates-loops-you-do-not-write) |
-| an `if`/`else` directly inside a branch of another `if`/`else` | a function named for what the inner one decides, or one `switch` | [control_flow.md](control_flow.md#if) |
+| an `if`/`else` directly inside a branch of another `if`/`else` | an error naming a function named for what the inner one decides, or one `switch` | [control_flow.md](control_flow.md#if) |
 | `"hello " + name` | `"hello {name}"` | [values_and_types.md](values_and_types.md#string) |
-| `count * total` with an `Integer` `count` and a `Long` `total` | `total * count` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
-| `(65536 - 120) * 65536` | `4287102976` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
-| `func Holder() { }` | deleting it: a class without a constructor is made from its defaults | [classes_and_files.md](classes_and_files.md#constructors) |
-| `Report(text)` as a statement of its own | a function, `report(text)`, on the class that needs it | [classes_and_files.md](classes_and_files.md#constructors) |
+| `count * total` with an `Integer` `count` and a `Long` `total` | an error naming `total * count` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
+| `(65536 - 120) * 65536` | an error naming `4287102976` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
+| `func Holder() { }` | nothing: a class without a constructor is made from its defaults | [classes_and_files.md](classes_and_files.md#constructors) |
+| `Report(text)` as a statement of its own | an error naming a function, `report(text)`, on the class that needs it | [classes_and_files.md](classes_and_files.md#constructors) |
 | `this.name` | `name` | [classes_and_files.md](classes_and_files.md#this) |
 | `Console().print(value)`, `Build().program`, `greet(Console())` | `var console = Console()` beside the attributes, then `console.print(value)` | [classes_and_files.md](classes_and_files.md#singletons) |
 | `enum Job = { 'knight', 'mage' }` | one entry per line, no `=`, no commas | [values_and_types.md](values_and_types.md#enums) |

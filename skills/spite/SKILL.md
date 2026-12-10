@@ -15,6 +15,25 @@ The whole language, every rule the compiler enforces and the habits from other l
 it lists costs a compile round trip to rediscover. The full documentation is
 [docs/](https://github.com/Spite-Language/spite_documentation/blob/master/README.md).
 
+## The flow: one running program, every change through it
+
+This is the only way to work on a Spite program. Agents that skip it waste minutes per change and machine memory.
+
+1. **Start the program once, and keep it running:** `spite --hot-reload --repl-port=<port>` in its folder. One live
+   program per project: every agent or person working on it shares it, never one compile each.
+2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
+   the running program. That is the validation: no separate `--check`, no fresh build.
+3. **Send a line and read its answer:** `spite --connect=<port> --command="..."`. A line first swaps in every save,
+   so its answer tells you whether your save compiled (the compiler's error, with the fix to write) and what the
+   code now does. Drive the program's own checks and tours this way.
+4. **Read your file back** before editing it again: the reload may have rewritten it with a `fixed:` line.
+5. **Before calling the work done:** one fresh full run and the tests.
+
+Never reach for `spite --check` or a full build to validate a change while a program can run. They compile
+everything the program loads, every time. If the loop fails (a reload refuses what `--check` accepts, hangs, crashes,
+or is slower than `--check` would be), that is a compiler bug: report it to the Spite compiler with the program,
+the command, the time and the memory, then use the slower way only until it is fixed.
+
 ## How to iterate: keep the program running
 
 Do not compile the whole program after every change. Start it once with live reload and a REPL, and let every save
@@ -71,8 +90,8 @@ There are no commands and no breakpoints: to see a value, send a line; to stop s
 
 Leave the loop only when you need to:
 
-- `spite --check` formats and compiles without building or running, for a program that cannot stay running,
-  or to see the errors (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
+- `spite --check` formats and compiles every file of the program and of everything it loads, without building or
+  running: for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)),
   before you call the work done.
@@ -80,10 +99,11 @@ Leave the loop only when you need to:
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on a production build: no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
-- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`; add `--desugar` to see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`)
+- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`
   prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
   adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
-  for reading. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
+  for reading; add `--desugar` to also see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as
+  `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
   rewrites nothing (it is printed by the formatter's own printer).
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
@@ -155,7 +175,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 
 - A file is a class named after the file; a program is a folder whose entry file is named after the folder. A file
   holds declarations only, in a fixed order, and at most 1200 statements (its file content budget: split a concern
-  into a file of its own, never cut at the number); every `var` has a default.
+  into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
+  one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
+  its functions after the constructor are public, then private. Defaults are given in the order their reads need,
+  so a public default may read a private attribute declared below it.
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
@@ -190,7 +213,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Full words only: `message`, never `msg`; `Integer`, never `Int`. `snake_case` values and functions, `PascalCase`
   types. No single letters except the axis names `x`, `y`, `z`, `w`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
-  `names.each(say_hello)`); a `while` that only does what a template does is an error naming the template.
+  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
   `while running` and set `running = false` where it ends. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too.
@@ -200,7 +223,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
-  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`.
+  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. `has_function` and
+  `argument_count` see the ones the compiler writes (`has_function("set_age")` is true); `.functions` lists the written
+  ones and the `equals` the compiler gives, not the accessors it writes.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
@@ -284,8 +309,13 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count() == 1001`
-  inside a `test_...` function stands as written.
+  inside a `test_...` function stands as written, and so does a number that is a tag attribute's whole value
+  (`attack_speed={1.2}`, `width={146}`, `key={146}`: the prop names it, in a `--hot-reload` build too; `width={146 * scale}`
+  still needs a name, and a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`).
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
+- A local or attribute nothing reads is an error (or removed for you when making it does nothing); a function nobody
+  calls and a `type` member nothing reads are not, since other code or packages may use them. Never add a read only
+  to silence the check.
 - A `crash` whose condition the compiler decides is false, in a function the program always reaches, refuses the build.
 - No lambdas, no destructuring, no overloading, no `async`/`await`. Pass a named function; one name is one
   function; the compiler decides what runs at once. A function is passed by its name alone (`_set_body`, never
@@ -303,8 +333,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   on its own line at a constructor's top level attaches the list's entries to `this`, in order, as inside a tag. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment and no
-  `map(function)`. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
+  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
   such node the type `Spite.Tree.Placed`; a library names its own, `Node<Slop.Component>(this)`) places its tags
   through `node` instead (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`,
   `find(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
@@ -356,8 +385,15 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (written like `load`, a folder or one file) and `var assets = Volume("assets")` beside the attributes, named by the
   last folder as spelled on disk; `assets.file("levels/first.txt")` is a read-only `File` whose path is
   `assets://levels/first.txt`. A `preload` no `Volume` reads, or a `Volume` nothing preloads, is an error.
+- Write the literal, not its type: `var grow = 0.0`, `var count = 0`, `var scale = 1.0` (a `Float`/`Integer` written
+  beside a literal that already says it is removed with a `fixed:` line, `var scale: Float = 1` becoming
+  `var scale = 1.0`; `Long`, `Double`, `T?`, a `type` or a union stay), and leave out the `<...>` literal arguments
+  decide: `Vector3(1.2, 1.3, 1.8)`, not `Vector3<Float>(...)` (rewritten the same way); `List<Integer>()` and a
+  construction with a non-literal argument keep theirs. Neither is fixed in a generic class, a walk's copy or a file
+  with markup.
 - An attribute's type may be left out when the compiler reads it from the default's signatures, as a local's: a literal,
-  a list or dictionary literal, a constructor, a class's function (`var full = Thing.Full()` is what `Full` answers),
+  a list or dictionary literal (a literal is the library's type whatever the class is named), a constructor (a generic
+  one's `<...>` read from its arguments, `var still = Vector3(0.0, 0.0, 0.0)`), a class's function (`var full = Thing.Full()` is what `Full` answers),
   another attribute, a member read (`class.source_files`), a `[ ]` read or a chain of calls whose functions declare their
   answers (`var texture = _source.with_layer("a").texture()`). A default that reads its own type through other
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or
@@ -446,7 +482,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
   mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
-  folder) fixes; what the compiler removes only because of this program's reach (a copy or check across a call that
+  folder) fixes, except the order of a file: one of the program's own repository (nearest `.git` at or above the
+  program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across a call that
   may run a function value or callback, a value proven present only in this program) stays in the package with no error. A check or `if` it would remove because of a narrowing
   stays when a later call or loop pass takes that narrowing back: the compile fails on that instead.
 - To tell readers that something changed, hold an `Observer<Value>`: one per watched field, private and named after

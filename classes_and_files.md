@@ -187,11 +187,15 @@ A file contains only declarations, in this order:
    and one that two classes of a folder declare moves to the folder's class
    ([below](#a-union-or-type-two-classes-declare)). Other classes give an enum's values by their short form
    (`'mage'`) and write `Player.Job` only where a variable must hold one;
-4. `var` declarations: the attributes, each with a default value;
+4. `var` declarations, the attributes, in three groups: those holding a singleton (`var console = Console()`), then
+   public ones, then private ones (`_name`), with one blank line between two groups and none inside one;
 5. the constructor;
-6. the other `func`s.
+6. the other `func`s: public ones, then private ones.
 
-Anything out of that order is an error naming what came before it ([style.md](style.md#a-file-is-ordered)).
+A file of yours out of that order is put back in order by the compiler, which says so with a `fixed:` line, and so is
+a file of your repository the program loads from past its folder; one outside your repository (the library, a
+package, another repository) is never refused over its order, since only its own compile can put it back
+([packages.md](packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile)).
 There are **no file-level statements**: no loop, `if` or call outside a function. Move the statement into a
 function, or into the constructor:
 
@@ -266,7 +270,9 @@ Thing.Full()` is what `Full` declares it answers), another attribute above it (`
 calls on any of those whose functions declare their answer types. With `func size(given: Integer): Thing`,
 `var base = Thing().size(2).size(3)` is a `Thing`, and `var texture = _source.with_layer("a").texture()` is what
 `texture()` answers. A type is read wherever the attribute is
-read, a tag's prop included.
+read, a tag's prop included. A literal's type is the library's whatever the class is named: `var amount = 0.5` in a
+class `Uniform.Float` is a `Spite.Float`, not the class itself. A constructor of a generic class left without its
+`<...>` takes them from its arguments, as in a local: `var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`.
 
 A default whose type depends on its own attribute's type has no type to read, and the error names the circle:
 
@@ -383,8 +389,8 @@ func PersonBasics() {
 age 30
 ```
 
-A class with no constructor is made from its defaults with `Member()`, and writing an empty one is an error,
-because it says nothing. A generic class needs no constructor either:
+A class with no constructor is made from its defaults with `Member()`, and an empty one is removed, because it
+says nothing. A generic class needs no constructor either:
 
 ```gdscript title=team_roster/member.spite
 var name = "unnamed"
@@ -471,6 +477,7 @@ defaults run, so it may name a function that reads an attribute the constructor 
 
 ```gdscript title=default_names_a_function/holder.spite
 var console = Console()
+
 var act: Function<Nothing> = rest
 var name: String
 
@@ -506,16 +513,18 @@ and the class is built by this constructor, where the constructor never gives it
 `JsonReader` and `BinaryReader` make the object with its constructor without parameters before they fill it, and
 refuse a class whose constructor takes arguments, so they never leave such an attribute without a value either.
 
-An attribute without a default written above one with a default is moved below it (a `fixed:` line), since a
-file is ordered: the singleton line, generic lines, enums, unions, types, variables with a default, variables
-without one, the constructor, conversions, presets, then functions. In a generic class this is how an attribute of
-`$held_type` is declared, `var held: $held_type`, whatever type is given.
+Inside its group (singletons, public, private), an attribute without a default written above one with a default
+is moved below it (a `fixed:` line), since a file is ordered: the singleton line, generic lines, enums, unions,
+types, variables holding singletons, public variables, private variables (each with a default before those without
+one), the constructor, conversions, presets, public functions, then private functions. In a generic class this is
+how an attribute of `$held_type` is declared, `var held: $held_type`, whatever type is given.
 
 #### A class of a fixed layout keeps its order
 
 The standard library's `Buffer`, `ForeignCallback` and `Spite` reflection classes are laid out in memory in the
 order their attributes are written, and the compiler builds and reads them by that layout. Their attributes stay
-where they are written: one without a default may sit above one with a default, and nothing moves it.
+where they are written: one without a default may sit above one with a default, a private one above a public one,
+and nothing moves them or the blank lines between them. Their functions are ordered like any class's.
 
 ### A default the constructor replaces is removed
 
@@ -541,18 +550,19 @@ before any statement that reads it, names `this` or calls a function of its own 
 do more, such as `Pet()`, stays and runs as written; write the attribute without a default yourself when the
 constructor fills it.
 
-### A default reads only what is above it
+### Defaults are given in the order their reads need
 
-The defaults run in the order they are written, so a default may only read or write an attribute that was already
-given a value: one declared above it, used directly or through a function of its object it calls. A read of one
-declared below it would see no value yet, and a write to it would be undone when its own default runs after. A
-default that reads or writes one declared below it is moved for you when the compiler can: it moves the `var` lines
-into an order where each default uses only those above it, says so with a `fixed:` line, and compiles the fixed
-file, so a development build and any other read the same values:
+The compiler gives the attributes their defaults in the order their reads need, not the order they are written: a
+default that reads or writes another attribute, directly or through a function of its object it calls, runs after
+that attribute's own default. So the file stays grouped for reading (singletons, public, private) and a public
+default may read a private attribute declared below it; nothing is moved and nothing is refused for the order.
+Defaults that need nothing from each other run in the order they are written:
 
 ```gdscript title=default_order/default_order.spite entry
 var console = Console()
+
 var tripled: Integer = _hundred * 3
+
 var _hundred = 100
 
 func DefaultOrder() {
@@ -562,16 +572,15 @@ func DefaultOrder() {
 ```output
 300
 ```
-```diagnostic
-fixed: '_hundred' was declared below 'tripled', whose default reads it; moved it above, since a default may only read or write attributes already given a value
-```
 
-A write counts the same way. Here `start()` sets `_ready`, so `_ready` is moved above `started`, and its default
-`false` runs before the write instead of after it:
+A write counts the same way. Here `start()` sets `_ready`, so `_ready` is given its default `false` first and the
+write in `started`'s default comes after it, instead of being undone by it:
 
 ```gdscript title=default_write_order/default_write_order.spite entry
 var console = Console()
+
 var started: Boolean = start()
+
 var _ready = false
 
 func DefaultWriteOrder() {
@@ -586,15 +595,18 @@ func start(): Boolean {
 ```output
 true true
 ```
-```diagnostic
-fixed: '_ready' was declared below 'started', whose default writes it; moved it above, since a default may only read or write attributes already given a value
-```
 
-When no order can work, or the compiler cannot move the lines, it is an error. Defaults that read or write each
-other in a circle, or a default reading or writing its own attribute, could never run:
+The same holds across the files of a reopened class and for a default in a file the compiler never rewrites: the
+order is the compiler's, decided on every compile, so a normal, a `--development` and a kept-slot build read the
+same values. The singletons the defaults make are made in that order too, and destroyed newest first
+([below](#singletons)).
+
+When no order can work it is an error. Defaults that read or write each other in a circle, or a default reading or
+writing its own attribute, could never run:
 
 ```gdscript title=default_circle/default_circle.spite entry error
 var console = Console()
+
 var _first: Integer = _second + 1
 var _second: Integer = _first + 1
 
@@ -603,19 +615,13 @@ func DefaultCircle() {
 }
 ```
 ```diagnostic
-the default of '_first' reads '_second', whose default reads '_first': a default may only read or write attributes already given a value, directly or through the functions it calls, so none of them can come first: give one of them a default that reads or writes none of the others
+the default of '_first' reads '_second', whose default reads '_first': the defaults are given in the order their reads need, and these need each other in a circle, so none of them can come first: give one of them a default that reads or writes none of the others
 ```
 
 The words say `writes` where the default only writes the attribute: `the default of 'started' writes '_ready',
 whose default reads 'started': ...` for a circle through a write, and `the default of '_count' writes '_count'
-itself: ...` for a default whose function sets its own attribute, a write its default would undo.
-
-A line is only moved inside its own file, and only a file of the program's own is rewritten: a loaded package's
-file, a pinned repository's and the standard library's never are ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
-A default reading an attribute that a later file adds to its class, in a reopening, is the error `the default of
-'total' reads 'extra', declared below it in another file of the class: ...` (`writes 'extra'` when its function
-only sets it); one in a file the compiler never
-rewrites is `... declared below it in a file the compiler never rewrites: ..., so declare 'extra' above 'total'`.
+itself, and '_count' has no value until its default is done: give it a default that does not write it` for a
+default whose function sets its own attribute, a write its default would undo.
 
 There is one function per name. A file declaring a name twice is an error, `'DuplicateFunction' declares 'twice'
 twice: a later file may reopen a class and replace a declaration, but one file declares each name once`, and there
@@ -626,7 +632,7 @@ is no overloading: an argument is cast to the parameter's type instead
 
 A constructed object is kept and used. A constructor call written as a statement of its own, `Report(text)`,
 makes an object and throws it away. The construction was the whole point, so it is an error saying to write a
-function instead. `Box<Integer>(3)` on a line of its own is the same error. An object stored in a variable that
+function instead. `Box(3)` on a line of its own is the same error. An object stored in a variable that
 nothing reads is already the unused-name error, and a singleton is exempt, since it is bound as an attribute:
 
 ```gdscript title=dropped_report/report.spite
@@ -735,8 +741,8 @@ for it`). Text held in a local, or with a hole in it, is read at run time. A con
 answer (it prints, reads the system, changes a singleton) always runs at run time, literal or not, and stays a `T?`. A
 conversion with no `null` path needs no narrowing. A class has at most one conversion from each type. It is never
 called by name: where a `String` is given and a `Meters?` is wanted, the compiler calls it, and writing the call
-yourself is an error. `var walked: Meters? = Meters("1200")` is refused with "'Meters("1200")' is what writing
-'"1200"' here already does: the compiler casts a value to the class its place wants, so write '"1200"'", and
+yourself is not kept. `var walked: Meters? = Meters("1200")` is rewritten to `var walked: Meters? = "1200"` with
+`fixed: 'Meters("1200")' is what writing '"1200"' here already does, since its place casts it; wrote '"1200"'`, and
 `var walked = Meters("1200")`, where nothing wants a `Meters`, asks for a place that does, `var converted: Meters? =
 "1200"`. The same holds for numbers and enums: `Float(count)` and `Mood(text)` are written `count` and `text` where a
 `Float` or a `Mood?` is wanted. An enum or a union declared in a class gets its conversions in that class, named by the type
@@ -786,8 +792,8 @@ func SingletonBasics() {
 
 Call sites never change: `var console = Console()` reads the same whether or not the class is a singleton, and
 the class file is where that is said. `.is_singleton` is answered by `Class` for every class, from the
-line. Writing a `func is_singleton()` in a class of your own is an error that tells you to write `singleton` as
-the file's first line, and declaring it in a reopening of `Class` (`spite/class.spite`) is an error too,
+line. A `func is_singleton()` that returns `true` in a class of your own is removed and `singleton` written as
+the file's first line, with a `fixed:` line, and declaring it in a reopening of `Class` (`spite/class.spite`) is an error too,
 since a reopening cannot replace a reflection function ([packages.md](packages.md#the-spite-class-is-reserved)).
 A later file may reopen a class and add the `singleton` line, and the class is then a singleton everywhere.
 
@@ -929,7 +935,8 @@ fixed: 'Build()' is a singleton, and was made here; bound it once beside the att
 Singletons may bind each other in a circle, `var grid = Grid()` in the singleton `Flow` and `var flow = Flow()` in the
 singleton `Grid`, as long as none of them reads the other while it is being made. Whichever is asked for first is
 made first; when its defaults reach the other, that one is made and binds the first as it is so far, and the first
-then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one. What
+then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one, and through
+an attribute given a literal its class is made from (`var home: Path = "home"` makes a `Path`). What
 counts as reading is any use of the attribute that closes the circle in a default or a constructor, directly or
 through a function of the class they call; a circle where one of them reads is refused at the attribute that begins
 it, since that read would see an object only half made: `singleton 'World' binds 'Column<Entity>', which binds
@@ -1001,7 +1008,8 @@ independent level 9
 ## `this`
 
 A class reads and calls its own members by name: `level`, `score(2)`. There is no `self.` to write, and writing
-`this.level` is an error that says `level`. What `this` is for, in every class, is handing the instance itself
+`this.level` is rewritten to `level` with a `fixed:` line (unless a local or parameter of the function is named
+`level`). What `this` is for, in every class, is handing the instance itself
 to something else or returning it:
 
 ```gdscript title=this_basics/registry.spite
@@ -1084,7 +1092,8 @@ reads it from outside`. A private function with no getter gets the same error wi
 of its name without the `_` from outside, `secret.compute()` for a private `_compute` of the program's own class:
 `'compute' is private to 'Secret', as '_compute': ...`. A library class's private functions are no part of the
 language, so a call of such a name says the class has no such function, except
-[`String`'s `append_code`](standard_library.md#string), public until D4090. A
+[`String`'s `append_code`](standard_library.md#string), which names its private `_append_code` and says to build a
+new text. A
 private attribute's setter and getter are private too, `_set_open(value)` and `_get_open()`, and a bare `_open`
 inside the class goes through them ([functions_and_operators.md](functions_and_operators.md#settergetter-interception)). On a parameter, and only there, the prefix says
 instead that the body ignores it on purpose; a private attribute nothing reads is an error like any other, and
@@ -1116,7 +1125,7 @@ line, since it is the class that runs.
 A reopening sees every function of the class, wherever it is declared, so a local, a parameter or an attribute it
 names like one (`var absolute = this * 2` in a reopening of `Integer`) is the same error as in the class's own file.
 An attribute replaced this way keeps its type: a reopening changes its default, never its type, however each file
-gives it (`var level: Integer = 1`, then `var level = "one"`, is `'level' is an Integer where the class first
+gives it (`var level = 1`, then `var level = "one"`, is `'level' is an Integer where the class first
 declares it, and this reopening makes it a String: a reopening replaces an attribute's default, never its type, so
 give the new attribute a name of its own`). A function replaced this way keeps what it answers, for the same
 reason: the class's other functions call it expecting the first answer (`func level(): Integer`, then
