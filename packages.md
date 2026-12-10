@@ -281,7 +281,10 @@ inside `bundle/`, so that is an error ([classes_and_files.md](classes_and_files.
 
 A repository that keeps its classes in a folder named like itself, `slop/slop/` loaded with `load "../slop"`
 ([below](#a-repositorys-folder-named-like-it)), is reopened by mirroring that folder: `Slop.Texture` is
-`slop/slop/texture.spite`, so a loaded `patches/` reopens it with `patches/slop/slop/texture.spite`. A file one folder
+`slop/slop/texture.spite`, so a loaded `patches/` reopens it with `patches/slop/slop/texture.spite`. Loaded by its own
+name, `load "patches/slop"` is a second folder of the root `Slop` and reopens it with that same file: in every folder of
+the root, the folder named like it holds the classes, and the repository's own `slop/slop/slop.spite` is still the class
+`Slop`. A file one folder
 off, `patches/slop/texture.spite`, would be a second class named `Slop.Texture` beside the repository's, so it is an
 error naming the file to write instead: `this file makes a second class 'Slop.Texture' beside the one in
 ../slop/slop/texture.spite, since 'Slop' keeps its classes in its folder 'slop': to reopen Slop.Texture, write it at
