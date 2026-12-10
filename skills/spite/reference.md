@@ -1231,7 +1231,7 @@ stays in the package with no error, since another program loading it may need it
   program; one in code nothing reaches adds nothing, and the same wrapper twice is added once.
 - `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, with `T` any class or `type` the wrapped class
   fits. It is compiled once per wrapped function: `wrapped` is the wrapped function bound to the call's object
-  (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
+  (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
   the body with those arguments), `call.arguments["amount"]` reads or replaces an argument, `call.call()` runs the next
   wrapper or the body and answers what it answers. Not calling on skips the call; answering something else changes the answer. For functions
   that answer nothing, a branch `if wrapped.returns == Nothing` runs `call.call()` and returns.

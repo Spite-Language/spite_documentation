@@ -269,7 +269,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while
   compiling (a walk's parameter over `Class.functions`, `Door.functions["open"]`; a function value has no wrappers), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with `fallback`, never an `if`).
   A wrapper is `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, compiled once per wrapped function:
-  `wrapped` is the wrapped function bound to the call's object (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`),
+  `wrapped` is the wrapped function bound to the call's object (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`),
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
   serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
