@@ -1052,7 +1052,7 @@ stays in the package with no error, since another program loading it may need it
   (one copy per class that reaches the type).
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
-  `.arguments.count()`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.source_file`
+  `.arguments.count()`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.wrappers` (the wrappers a package added while compiling, the first to run first; [Function wrappers](#function-wrappers)), `.source_file`
   (the `File` a function or an attribute is written in: a program file by its whole path with `/` and no `.` or `..`, a library file as `spite_standard_library://common/spite/double.spite` however the library was given) and `.source_line` (a function's, the line of its `func`; for a reopened function the reopening's file and line, the version the program runs); a class's `.call_declarations` (a `List<Spite.CallDeclaration>`, every construction of it the program's own source writes in a function it builds, one per place, ordered by file path then line, never the standard library's: `.name` (the constructor's, or the class's simple name `Box` when it writes none), `.source_file`, `.source_line` (`call.line` is rewritten to it with a `fixed:` line), `.function_declaration` (the `FunctionDeclaration` it calls, for a construction the constructor the program runs, a reopening's included) and `.arguments`, each a `Spite.CallDeclaration.Argument` with `.name`, `.index`, `.class`, `.is_computed` and `.value`, the literal as text, which halts when computed; `Framework.Psd.call_declarations.each(cook)` lists every PSD path a program names; a `CallDeclaration` is a call as written, never run, apart from `Spite.Call`; carried only when read); `Loader.is_stateful`,
   `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
@@ -1221,6 +1221,25 @@ stays in the package with no error, since another program loading it may need it
   ever literals hashes their addresses, `text.split(separator).contains(word)` makes no list, and an
   interpolation only compared (`key == "r{index}"`, `line.contains("r{index} ")`) makes no text, so write the plain
   join or split and never reshape code to make fewer texts.
+
+### Function wrappers
+
+- A package adds a wrapper while compiling, in a function of its `singleton` class:
+  `function.wrappers.append(logged)`, with `function` a function declaration known while compiling (a walk's parameter
+  over `Class.functions` or `Door.functions["open"]`; a function value has no wrappers) and `logged` a function of that singleton named bare. The append writes nothing into the
+  program; one in code nothing reaches adds nothing, and the same wrapper twice is added once.
+- `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, with `T` any class or `type` the wrapped class
+  fits. It is compiled once per wrapped function: `wrapped` is the wrapped function bound to the call's object
+  (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
+  the body with those arguments), `call.arguments["amount"]` reads or replaces an argument, `call.call()` runs the next
+  wrapper or the body and answers what it answers. Not calling on skips the call; answering something else changes the answer. For functions
+  that answer nothing, a branch `if wrapped.returns == Nothing` runs `call.call()` and returns.
+- Every call runs through the wrappers: direct, through a function value, a `Call` or a walk. The first in
+  `.wrappers` (a `List<Function>` of the wrapper functions) runs first, in the order the compiler reached the appends.
+  Constructors are never wrapped. No decorators or annotations, ever (D4436): only code adds wrappers. A wrapper
+  nothing wraps is never compiled, and an unwrapped function costs nothing more.
+- Refused at the append: inside an `if`, `while` or `switch` (pick with a `fallback` before it), outside a singleton, on a function value, a wrapper without that signature, a target the wrapped class does not
+  fit, a wrapper appended to itself.
 
 ## Markup: JSX
 
