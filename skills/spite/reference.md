@@ -1525,8 +1525,10 @@ added or reordered; a `Class` crosses as its `.fingerprint` (8 bytes) and is rea
 attributes crosses as the attributes the `type` asks for, in its order, and reads back as the `type`'s own object
 (`.class` is the `type`); a `type` asking for a function is refused, and JSON refuses any `type`. An attribute
 holding another object crosses as a copy of it: naming an object the other end has is the program's (a number it
-gives the object). A class whose constructor takes arguments (`Vector3<Float>`) is written but refused by the
-reader ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#values-that-cross-between-programs)).
+gives the object). A class whose constructor takes arguments is read when the constructor only stores each parameter (numbers, text,
+enum values) in a public attribute of its own, one line each in parameter order, with no setter of the class's own
+(`Vector3<Float>` in a list, `Color`): it is made through that constructor with the values read, bytes unchanged; any
+other such class is refused by the reader ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#values-that-cross-between-programs)).
 A socket's or a file's bytes are a `Buffer` already, read the same way. The pair is a typed serializer, the binary twin of the JSON one: whole values in, whole values out; single numbers at positions are the `Buffer`'s own reads. To catch two ends built from
 different classes, write `writer.schema()` (a `Long` the compiler works out from the classes, free to ask) once at
 the start of a file or connection and compare it with `reader.schema()` before reading. Attributes named `_...`

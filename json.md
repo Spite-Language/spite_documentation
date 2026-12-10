@@ -95,8 +95,9 @@ type the reader reads itself, not only a `String`: a class with `func Level(from
 number, and one with `func Weight(from: Float): Weight?` from a decimal one. A class with several conversions is read
 through the first one it declares, so a JSON text where that one expects a number is `null` even when a later
 conversion takes text. A class with
-neither is a compile error at the line that makes the reader, naming both forms. `BinaryReader` makes a class only
-the first way: bytes hold its attributes, never what a conversion takes. A `Buffer` is the one class it reads without
+neither is a compile error at the line that makes the reader, naming both forms. `BinaryReader` never converts:
+bytes hold its attributes, never what a conversion takes, so it makes a class without arguments, or one whose
+constructor only stores its parameters ([below](#a-class-made-with-arguments-is-read-through-its-constructor)). A `Buffer` is the one class it reads without
 making it empty first: its bytes are written by value (below).
 
 ```gdscript title=json_converted/version.spite
@@ -468,12 +469,51 @@ bytes: 10
 Loadout sword 8
 ```
 
+### A class made with arguments is read through its constructor
+
+`Vector3<Float>`, `Color` and many small classes of a program are made with arguments: `Vector3(1.0, 2.0, 3.0)`.
+`BinaryReader` reads such a class, alone or in a list, when its constructor does nothing but store each parameter in a
+public attribute of its own, one line each, in the order of the parameters (`x = starting_x`), with numbers, text or
+enum values as the parameters and no setter of the class's own on those attributes. The compiler proves that from the
+constructor, and the object is then made through its constructor with the values the bytes hold, so it is exactly the
+object `Vector3(1.0, 2.0, 3.0)` makes. The bytes do not change: they are its attributes in order, as for any class. A
+constructor that does more (works something out, checks, calls) cannot be filled from bytes, and the reader is refused
+at the line that makes it: `... 'Order.items' is Item, whose constructor takes arguments, so the reader cannot make one
+to fill: give Item a constructor without parameters, or one that only stores each parameter in a public attribute`.
+
+```gdscript title=vectors_in_a_list/vectors_in_a_list.spite entry
+var console = Console()
+
+func VectorsInAList() {
+    var path = List<Vector3<Float>>()
+    var start = Vector3(1.0, 2.0, 3.0)
+    path.append(start)
+    var end = Vector3(4.0, 5.0, 6.0)
+    path.append(end)
+    var writer = BinaryWriter<List<Vector3<Float>>>()
+    var bytes = writer.write(path)
+    var size = bytes.count()
+    console.print("bytes:", size)
+    var reader = BinaryReader<List<Vector3<Float>>>()
+    var read = reader.read(bytes)
+    crash read
+    var last = read.last()
+    crash last
+    console.print(last.x, last.y, last.z)
+}
+```
+```output
+bytes: 25
+4 5 6
+```
+
 ### An object another object holds crosses as a copy
 
 An attribute holding another object is written as that object's own attributes, and read back as a new object: the
 bytes carry what it holds, never which object it was. Two attributes that held one object read back as two objects.
-Naming an object the other end already has (a piece of a game world by its number in that world, say) is the
-program's: it gives the object a number of its own and writes the number.
+Which object a number names belongs to the world that holds the objects, so naming an object the other end already
+has (a piece of a game world by its number in that world, say) is the program's or its framework's: it gives the
+object a number of its own and writes the number.
 
 ## What each type becomes
 

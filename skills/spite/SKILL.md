@@ -424,8 +424,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   with no code of yours: an enum as its number (number an enum's values with `=` so saves survive reordering), `T?`,
   lists and dictionaries of them, a `Class` as its `.fingerprint` (read back from `Class.instances`, the program's own
   classes), and a value held through a `type` of attributes as those attributes (read back as the `type`'s object). Not
-  a union, a function value, a `type` asking for a function, or a class whose constructor takes arguments for the
-  reader (`Vector3<Float>` writes, but does not read). An attribute holding another object crosses as a copy; to name
+  a union, a function value, or a `type` asking for a function; the reader makes a class with constructor arguments
+  only when its constructor just stores each parameter in a public attribute (`Vector3<Float>`, `Color`). An attribute holding another object crosses as a copy; to name
   an object the other end has, give it a number and write that. What to send, when and to whom is the program's.
 - A `[` on a new line starts a list literal, never an index into the line above: `[Root].each(registry.register)`
   is a statement of its own.
