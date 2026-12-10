@@ -6,7 +6,7 @@ library, markup as calls or as tags the compiler desugars, and the binary format
 is on [foreign_libraries.md](foreign_libraries.md) and [programs.md](programs.md).
 
 **None of this page is built yet.** It records what is decided, so nobody re-decides it; today the compiler writes
-only a Windows x64 executable, `Build` has no `target` field (`--target` is an unknown flag), and there is no
+a Windows x64 or a static Linux x64 executable ([compiler.md](compiler.md#linux-builds)), `Build` has no `target` field (`--target` is an unknown flag), and there is no
 `targets()`, `Html` or wasm output. Do not write code from this page.
 
 Every piece of it is chosen while compiling, so a bundle carries only what its target uses: the losing platform's
@@ -29,11 +29,12 @@ loading and reopening, plus a `Build` field folded while compiling.
   `if build.target == "web" { load "platform_web" } else { load "platform_native" }`, and the compiler folds the
   condition and loads only the taken branch, so the loser is never compiled at all. This is the game-mod mechanism
   from [Packages, folders, and mods](packages.md) aimed at
-  platforms, and it is how operating systems are chosen: `load "library/{build.target_operating_system}"`
-  and a `load` under an `if` on a `Build` field are both folded while compiling
-  ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)).
-- **The web bridge is `DynamicLibrary` reopened.** `platform_web/dynamic_library.spite` replaces `_open`/`_call`
-  with a JavaScript module's exports; a foreign object that cannot cross into wasm is a handle into a JS-side
+  platforms, and it is how the standard library's system folders already work: the compiler reads the folder of
+  the target operating system, which reopens `common`
+  ([programs.md](programs.md#the-standard-library-needs-no-load)), and a `load` under an `if` on a `Build` field is
+  folded while compiling the same way.
+- **The web bridge is `DynamicLibrary` reopened.** `platform_web/dynamic_library.spite` replaces how a library
+  is opened and how its functions are called with a JavaScript module's exports; a foreign object that cannot cross into wasm is a handle into a JS-side
   table, freed by the same `drop()`. A class written against a library compiles for both targets unchanged.
 - The wasm backend emits the **JavaScript glue module** beside the wasm, generated from the same declarations.
   Hand-written glue is what makes wasm painful everywhere else.
@@ -109,7 +110,7 @@ into a table on the JavaScript side, freed by `drop()`). Names convert to camel 
 `document.create_element("div")` is `createElement`, `node.text_content = "Hello"` is `textContent`,
 `root.append_child(node)` is `appendChild`. A call is a method and a read or write is a property, the same split
 foreign libraries use for functions and constants. `Html` is the low level layer the markup builder compiles down
-to, as `Mouse` sits on `DynamicLibrary`.
+to, as `Console` and `File` sit on `DynamicLibrary`.
 
 ## Markup
 

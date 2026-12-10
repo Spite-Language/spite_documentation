@@ -73,6 +73,7 @@ hours, minutes, seconds and a fraction; both round toward zero and keep the sign
 
 ```gdscript title=time_instants/time_instants.spite entry
 var console = Console()
+
 var _launch_seconds_since_1970 = 1710054000
 var _lap_milliseconds = 90500
 var _half_second_milliseconds = 500
@@ -173,6 +174,7 @@ years, months and days between two dates the same way, so adding it back lands o
 
 ```gdscript title=time_calendar/time_calendar.spite entry
 var console = Console()
+
 var _leap_year = 2024
 var _common_year = 2023
 var _birth_year = 1990
@@ -247,6 +249,7 @@ first 01:30. It is still written at every call.
 ```gdscript title=time_zones_named/time_zones_named.spite entry
 var console = Console()
 var zones = TimeZones()
+
 var _launch_seconds_since_1970 = 1710054000
 var _clock_change_year = 2024
 
@@ -291,6 +294,7 @@ date and time, add a `Period`, and turn it back into an instant.
 ```gdscript title=time_tomorrow/time_tomorrow.spite entry
 var console = Console()
 var zones = TimeZones()
+
 var _saturday_seconds_since_1970 = 1709996400
 
 func TimeTomorrow() {
@@ -322,6 +326,7 @@ program halts), and a zone with rules comes from the database.
 ```gdscript title=time_offsets/time_offsets.spite entry
 var console = Console()
 var zones = TimeZones()
+
 var _launch_seconds_since_1970 = 1710054000
 var _india_offset_minutes = 330
 
@@ -346,8 +351,8 @@ The rules are the operating system's, so a change in a country's daylight-saving
 with the system's own updates, and a program carries no copy of the database:
 
 - **Windows** reads them through `icu.dll`, the ICU library Windows 10 (version 1903 and later) and Windows 11
-  ship and update, which holds the IANA database under its IANA identifiers (`windows/spite/time_zone.spite`, over
-  `DynamicLibrary`). Windows' own registry zones are not used: they have Windows names, and less history. ICU
+  ship and update, which holds the IANA database under its IANA identifiers (`windows/spite/time_zone.spite`, through
+  `Windows.Icu`). Windows' own registry zones are not used: they have Windows names, and less history. ICU
   refusing a zone is an answer, `null` from `find` or `system()`; an offset for an instant outside the years ICU
   reckons, about 5.8 million either side of 1970, crashes, since only a program's own arithmetic makes one.
 - **Linux and macOS** read the compiled database in `/usr/share/zoneinfo`, one TZif file per zone (RFC 8536),

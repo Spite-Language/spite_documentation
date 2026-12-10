@@ -501,6 +501,7 @@ type Component {
 }
 
 var console = Console()
+
 var components = List<Component>()
 
 func PassingAClass() {
@@ -672,7 +673,7 @@ the code, the way a class name is written for a `Class`:
 
 | Written | Answers `true` for |
 |---|---|
-| a `type` the code can name, `Named` | a class with each of its members, typed as the type says ([values_and_types.md](values_and_types.md#inline-types-and-duck-typing)) |
+| a `type` the code can name, `Named` | a class with each of its members, typed as the type says, an attribute member met by a getter too ([values_and_types.md](values_and_types.md#inline-types-and-duck-typing)) |
 | a union the code can name, `Pet` | each of its member classes |
 | a class, `Monster` or `List<Integer>` | that class, its generic arguments included |
 | `Number` | a class answering a number's operators: every number class, `Byte` to `Double`, and a program's own |
@@ -702,6 +703,7 @@ var speed = 2.5
 ```
 ```gdscript title=walk_numbers/walk_numbers.spite entry
 var console = Console()
+
 var monster = Monster()
 
 func WalkNumbers() {
@@ -1014,6 +1016,7 @@ object, so nothing in it can be called by itself.
 | `.writes` | a `List<AttributeDeclaration>`: every attribute its code writes, the same way | `update_each.writes.count()` |
 | `.calls` | a `List<FunctionDeclaration>`: the program's functions its own code calls directly ([below](#who-calls-whom)) | `update_each.calls.map_names()` |
 | `.called_by` | a `List<FunctionDeclaration>`: the program's functions whose own code calls it directly | `remember.called_by.count()` |
+| `.wrappers` | a `List<Function>`: the wrapper functions a package added to it while compiling, each bound to its singleton, the first to run first, empty when none; only a declaration has wrappers, a function value has none ([metaprogramming.md](metaprogramming.md#function-wrappers)); kept in the executable only when read while running | `open.wrappers.map_names()` |
 | `.source_file` | the `File` it is written in: the reopening's file for a function a reopening declares | `alive.source_file.path` |
 | `.source_line` | the line of its `func`, 1 for the first, in that file: the version the program runs, so a reopened function names the reopening's line; a function the compiler writes itself, as a class's constructor when none is written, answers 1 | `alive.source_line` |
 | `.hole`, `.index` | in a template over functions: the text that stands in the function's name for the template's word, and its place | `phase.hole` is `update` |
@@ -2050,7 +2053,7 @@ generic $uniforms_type
 var key = "custom"
 ```
 ```gdscript title=generic_copies_are_classes/glow.spite
-var strength: Float = 1.0
+var strength = 1.0
 ```
 ```gdscript title=generic_copies_are_classes/generic_copies_are_classes.spite entry
 var console = Console()
@@ -2089,6 +2092,7 @@ name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error
 var console = Console()
+
 var attributes = List<String>()
 
 func ReflectionNames() {
@@ -2113,7 +2117,8 @@ private fields (`_name`, `_outer_class`, `_attributes`, ...) and answers `get_na
 so `.name` reads through the ordinary getter and writing it is an error. A name starting with `_` is used only
 inside its own class, so the private fields cannot be written from outside either. The one thing reflection
 writes is an instance's own value, through a bound attribute's `.value`, whether the attribute is known while
-compiling or only at run time ([above](#known-only-at-run-time)).
+compiling or only at run time ([above](#known-only-at-run-time)). The one thing the compiler writes is a function's
+`.wrappers`, while compiling, when a package appends a wrapper ([metaprogramming.md](metaprogramming.md#adding-a-wrapper)).
 
 ```gdscript title=reflection_read_only/reflection_read_only.spite entry error
 var console = Console()

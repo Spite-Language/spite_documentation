@@ -276,7 +276,10 @@ inside `bundle/`, so that is an error ([classes_and_files.md](classes_and_files.
 
 A repository that keeps its classes in a folder named like itself, `slop/slop/` loaded with `load "../slop"`
 ([below](#a-repositorys-folder-named-like-it)), is reopened by mirroring that folder: `Slop.Texture` is
-`slop/slop/texture.spite`, so a loaded `patches/` reopens it with `patches/slop/slop/texture.spite`. A file one folder
+`slop/slop/texture.spite`, so a loaded `patches/` reopens it with `patches/slop/slop/texture.spite`. Loaded by its own
+name, `load "patches/slop"` is a second folder of the root `Slop` and reopens it with that same file: in every folder of
+the root, the folder named like it holds the classes, and the repository's own `slop/slop/slop.spite` is still the class
+`Slop`. A file one folder
 off, `patches/slop/texture.spite`, would be a second class named `Slop.Texture` beside the repository's, so it is an
 error naming the file to write instead: `this file makes a second class 'Slop.Texture' beside the one in
 ../slop/slop/texture.spite, since 'Slop' keeps its classes in its folder 'slop': to reopen Slop.Texture, write it at
@@ -425,12 +428,11 @@ generates.
 Every class of the standard library is nested in the class `Spite`: `String` is `Spite.String` as `Class` is
 `Spite.Class`, since the library keeps every class in a `spite/` folder (`common/spite/string.spite`). `Spite` is the
 namespace every name reaches last, so nobody writes the `Spite.` part: `Class`, `String` and `Color` mean the
-library's wherever nothing nearer has that name. A class of the program wins over the library's (decision A of
-spite_compiler#706): inside `game/`, with the program's `game/color.spite`, `Color` is `Game.Color`, and the library's
+library's wherever nothing nearer has that name. A class of the program wins over the library's: inside `game/`, with the program's `game/color.spite`, `Color` is `Game.Color`, and the library's
 is written `Spite.Color`.
 
 ```gdscript title=nearest_class_wins/color.spite
-var red: Integer = 200
+var red = 200
 ```
 ```gdscript title=nearest_class_wins/nearest_class_wins.spite entry
 var console = Console()
@@ -650,6 +652,16 @@ func pump() {
 In a program's own file the copy goes when nothing the program reaches through `hear()` assigns `_stream`; in a
 package's file it stays, with no error, since a program that sets `on_heard = pipe.close` reaches a function that
 does. The same holds in the `spite/` folder beside the program, which several programs in one folder share.
+
+### A file of the program's repository is grouped by its compile
+
+The order of a file ([style.md](style.md#a-file-is-ordered)) is a fix only the compiler makes, so a file is never
+refused for it where no compile would put it back. A file past the program's root that sits in the program's own
+repository (the nearest folder at or above the program holding `.git`) is the programmer's own: it is grouped like
+the program's files, with the same `fixed:` lines, wherever the program sits in the repository (a check program in
+`prototype/checks/` grouping the `src/` it loads). Only the order is written there; every other fix in that file
+stays the error it was. A file outside that repository (a sibling repository, a pinned copy under `.spite/git/`, the
+standard library) is never refused over its order: its own compile groups it.
 
 ## Why a dependency is a line in `load`
 

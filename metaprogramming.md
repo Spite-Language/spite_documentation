@@ -262,6 +262,50 @@ side 3
 corners 4
 ```
 
+### A walk over a value held as a type
+
+A value held as a `type` walks the attributes of the class it holds the same way: `value.attributes.each(visit)`,
+with `value` typed by a `type`, a parameter or a value narrowed by `value.class.satisfies_type(Styling)`, is
+compiled once per class that reaches the type, each copy over that class's attributes, and the copy for the class
+the value holds runs. A class that reaches the type later in the program gets its copy too.
+
+```gdscript title=walk_over_a_type_value/button.spite
+var name = "button"
+var gap = 4
+var padding = 2
+```
+```gdscript title=walk_over_a_type_value/label.spite
+var name = "label"
+var gap = 7
+```
+```gdscript title=walk_over_a_type_value/walk_over_a_type_value.spite entry
+type Styling {
+    gap: Integer
+}
+
+var console = Console()
+
+func WalkOverATypeValue() {
+    var button = Button()
+    show_styled(button)
+    var label = Label()
+    show_styled(label)
+}
+
+func show_styled(value: Styling) {
+    value.attributes.each(show_number)
+}
+
+func show_number(attribute: Attribute<Integer>) {
+    console.print(attribute.name, attribute.value)
+}
+```
+```output
+gap 4
+padding 2
+gap 7
+```
+
 ### Asking a question while compiling
 
 Every question a reflection object answers is a get-only attribute, so asking one is reading it, and on a constant
@@ -588,6 +632,7 @@ func reset() {
 generic $system_type
 
 var console = Console()
+
 var system = $system_type()
 
 func run_all(amount: Integer) {
@@ -659,6 +704,7 @@ func update_each(amount: Integer, label: String, scale: Float) {
 generic $system_type
 
 var console = Console()
+
 var system = $system_type()
 
 func run(start: Integer) {
@@ -806,7 +852,7 @@ an argument template gets one copy per function it fills.
 
 `$name` means "replaced at code generation", and it is for generics only. A class declares each one on a
 `generic` line of its own at the top of the file, and a caller gives the values positionally, in the order of
-those lines: `Pair<String, Integer>(...)`. A `$name` with no `generic` line is an error; used as a value, as in
+those lines: `Pair<String, Long>(...)`. A `$name` with no `generic` line is an error; used as a value, as in
 `if $verbose { }`, the error points at [`Environment`](programs.md#run-time-settings-environment), which is where
 a program's settings live.
 
@@ -830,7 +876,7 @@ func describe(): String {
 var console = Console()
 
 func GenericsBasics() {
-    var scoreboard = Pair<String, Integer>("Aria", 42)
+    var scoreboard = Pair<String, Long>("Aria", 42)
     var description = scoreboard.describe()
     console.print(description)
     var inferred = Pair("Hero", 7)
@@ -847,7 +893,11 @@ One line declares one value, and the lines sit at the top of the file, so skimmi
 accepts. Every hole is filled at every call: there are no defaults, and the wrong number of values is an error
 that lists the class's values in order (the second program below). A generic class needs no constructor
 (`common/spite/list.spite` is `generic $element_type` and its functions), and when the constructor's arguments say
-every value, the `<...>` may be left out: `Pair("Hero", 7)` is a `Pair<String, Integer>`. `Pair` declares `var left: $left_type` with no default, since its constructor gives it its value
+every value, the `<...>` may be left out: `Pair("Hero", 7)` is a `Pair<String, Integer>`, in a local and in an attribute's default alike (`var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`).
+When those arguments are all literals the `<...>` says nothing they do not, so the compiler removes it with a
+`fixed:` line (`Pair<String, Integer>("Hero", 7)` becomes `Pair("Hero", 7)`,
+[values_and_types.md](values_and_types.md#a-literal-says-its-own-type)); it stays where it says more, as
+`Pair<String, Long>("Aria", 42)` makes the `42` a `Long`, and where an argument is not a literal. `Pair` declares `var left: $left_type` with no default, since its constructor gives it its value
 ([classes_and_files.md](classes_and_files.md#an-attribute-the-constructor-fills-has-no-default)), whatever type is
 given for `$left_type`; `var left: $left_type = $left_type()` is a default only when every type given is made with
 no arguments.
@@ -898,8 +948,8 @@ func hit(): $damage_type {
 var console = Console()
 
 func CodegenValuesDoc() {
-    var staff = Weapon<Integer>(10, true)
-    var club = Weapon<Float>(2.5, false)
+    var staff = Weapon(10, true)
+    var club = Weapon(2.5, false)
     var staff_hit = staff.hit()
     var club_hit = club.hit()
     console.print(staff_hit, club_hit)
@@ -1239,6 +1289,157 @@ Inside a walk of attributes, `attribute.class.is_fixed_size` asks the same of ea
 sparse set per component and fill a row of borrowed items from it
 ([memory.md](memory.md#a-row-of-items-for-one-call)).
 
+## Function wrappers
+
+A function declaration carries a list of **wrappers**: functions that run around every call of it. A package adds
+to the list while compiling, with the same walks this page teaches, so it can hear a call without the class it
+wraps knowing about it. A networking package, for example, adds an intention wrapper to every public function of
+a class that has `controlled_by()`. The list is decided entirely while compiling, a wrapper is an ordinary
+function, and a function nobody wraps is compiled exactly as it would be without this section. Only a declaration
+has wrappers: a function value has none, and nothing is ever written on a declaration to wrap it. Spite has no
+decorators or annotations; a package adds its wrappers in its own code.
+
+```gdscript title=function_wrappers_doc/door.spite
+var opened = 0
+
+func controlled_by(): Integer {
+    return 7
+}
+
+func open(amount: Integer): Integer {
+    opened = opened + amount
+    return opened
+}
+```
+```gdscript title=function_wrappers_doc/logbook.spite
+singleton
+
+type Controlled {
+    controlled_by: Function<Integer>
+}
+
+var console = Console()
+var calls = 0
+
+func Logbook() {
+    Class.instances.each(wrap_controller)
+}
+
+func wrap_controller(controller: Class) {
+    fallback controller.has_function("controlled_by")
+    controller.functions.each(wrap_public)
+}
+
+func wrap_public(function: FunctionDeclaration) {
+    fallback function.name != "controlled_by" and function.name != "equals"
+    function.wrappers.append(logged)
+}
+
+func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns {
+    var target = wrapped.owner
+    var controller = target.controlled_by()
+    console.print("before", wrapped.name, "for", controller)
+    calls = calls + 1
+    if wrapped.returns == Nothing {
+        call.call()
+        return
+    }
+    var answer = call.call()
+    console.print("after", wrapped.name, "answered", answer)
+    return answer
+}
+```
+```gdscript title=function_wrappers_doc/function_wrappers_doc.spite entry
+var console = Console()
+
+func FunctionWrappersDoc() {
+    var logbook = Logbook()
+    var door = Door()
+    var opened = door.open(2)
+    console.print(opened, "after", logbook.calls, "call")
+    var opening = Door.functions["open"]
+    if opening {
+        var names = opening.wrappers.map_names()
+        var joined = names.join(", ")
+        console.print("open is wrapped by", joined)
+    }
+}
+```
+```output
+before open for 7
+after open answered 2
+2 after 1 call
+open is wrapped by logged
+```
+
+### Adding a wrapper
+
+`function.wrappers.append(wrapper)` adds one, and the compiler does it while compiling, where the function holding
+it is reached; it writes nothing into the program, so the walks above cost nothing when it runs. Three things hold
+for every append:
+
+- It is written in a function of a `singleton` class (a package's own class), since a wrapper runs on the one
+  object of its class.
+- `function` is a function declaration known while compiling: a walk's parameter over a class's `.functions`, as
+  above, or `Door.functions["open"]`. A function value (`door.open`, or an instance's `.functions`) has no
+  wrappers, so it has no list to append to.
+- `wrapper` is a function of that singleton, named bare.
+- It is written at the top of its function, never inside an `if`, `while` or `switch`: a walk picks the functions
+  it wraps with a `fallback` before it, as `wrap_controller` does.
+
+An append in code nothing reaches adds nothing, and appending a wrapper a function already has adds nothing either.
+Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflection-is-read-only)).
+
+### The wrapper's signature
+
+```gdscript
+func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns
+```
+
+A wrapper is compiled once for each function it wraps, as a walker is for each member it walks:
+
+- `wrapped` is the wrapped function itself, a [function value](functions_and_operators.md#functions-are-values)
+  bound to the object the call runs on. `wrapped.owner` is that object, `wrapped.name` is text in the copy,
+  `if wrapped.returns == Nothing` keeps one branch, and `wrapped.declaration` is its declaration, for any other
+  question. Calling it, `wrapped(amount * 2)`, runs the next wrapper, or the function's own body after the last one,
+  with the arguments given; passed on as a value, it is the wrapped function like any other.
+- `call` is the call itself ([reflection.md](reflection.md#a-call-built-before-it-runs)), a `Call` of the type
+  the wrapper serves: any class or `type` the wrapped function's class fits. `call.arguments["amount"]` reads an
+  argument, and assigning it replaces the argument the call runs with. `call.call()` runs the next wrapper, or the
+  body, with the call's arguments, and answers what it answers.
+- The wrapper answers what the wrapped function answers. It may answer without calling on, which skips the call,
+  or answer something other than what the next one gave, which changes the call's answer.
+
+### What a wrapped call does
+
+Every call of a wrapped function runs through its wrappers, wherever it comes from: a direct call, a function value,
+a `Call`, or a walk. The first wrapper of the list runs first and the body runs after the last; the list is in the
+order the compiler reached the appends. A declaration's `.wrappers` is a `List<Function>`: each wrapper function,
+so `.name` and `.declaration` answer about it; reading the list never makes the wrapper's singleton, so the singleton
+that adds a wrapper may walk the declarations it wraps while it is being made; like
+`.calls` it is kept in the executable only when the program reads it while running
+([reflection.md](reflection.md#spitefunctiondeclaration)).
+
+A wrapper nothing wraps is never compiled, and a function with no wrappers is compiled exactly as before. A
+constructor is not one of a class's `.functions`, so it is never wrapped.
+
+The mistakes are compile errors at the append:
+
+- an append inside a branch: `'wrappers.append' is done while compiling, so it is written at the top of its function,
+  never inside an 'if', 'while' or 'switch' the run would decide: pick the functions with 'fallback' before it`;
+- an append outside a singleton: `a wrapper runs on the one object of its class, so 'wrappers.append' is written in
+  a singleton class: 'Probe' is not one`;
+- an append on something that is not a function declaration known while compiling, a function value
+  included: `'knocking.wrappers.append' adds a wrapper while compiling, so 'knocking' must be a function declaration
+  known while compiling, a walk's parameter over 'Class.functions' or 'Class.functions["name"]': a function value
+  has no wrappers`;
+- a wrapper without the signature above: `'traced' is not a wrapper: a wrapper is written 'func traced(wrapped:
+  Function, call: Call<Target>): wrapped.returns'`;
+- a target the wrapped class does not fit: `'traced' wraps a function of 'Door', which does not fit its call's
+  target 'call: Call<Rock>'`;
+- a wrapper appended to itself: `'traced' would wrap itself, so every call of it would run it again: leave it out
+  of the functions it wraps`.
+
 ## Markup is metaprogramming too
 
 A language can give markup, a tree of tags with children, a grammar of its own, and then give that grammar settings
@@ -1272,6 +1473,8 @@ at compile time:
   source writes, are in a program only when something reads them
   ([reflection.md](reflection.md#the-calls-written-in-the-source)), and a generic class such as
   [`JsonWriter` and the rest of json.md](json.md) exists only for the types a program uses it with.
+- A **wrapper** is compiled only for the functions the program reaches that it wraps, and the appends that add
+  it write nothing ([Function wrappers](#function-wrappers)); a function's `.wrappers` list exists only where it is read.
 - A **generic class** exists only for the values a program gives it, and each of its functions is compiled for one
   set of values only when surviving code calls it; a [constraint](#constraining-what-a-generic-accepts) is checked
   by the compiler and emits nothing.

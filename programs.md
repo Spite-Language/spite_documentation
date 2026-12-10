@@ -157,7 +157,7 @@ A setting named like a field the program's `spite/build.spite` declares is the e
 `Environment` names share one set.
 
 ```gdscript title=spite/environment.spite
-var workers: Integer = 1
+var workers: Long = 1
 ```
 ```gdscript title=setting_type_error/setting_type_error.spite entry error
 var console = Console()
@@ -243,7 +243,7 @@ func UnknownFlagError() {
   the flag, even when it names the system being compiled for. `operating_system` and `program` are supplied by the
   compiler, and declaring either in `spite/build.spite` is a compile error too (`'Build.operating_system' cannot be
   declared by a program: it is the system doing the compiling, which the compiler supplies`). The fields that say what one compile writes (`check`,
-  `build`, `executable_path`, `final_classes`, `optimization_report`, `high_ir`, `low_ir`) keep their declared value
+  `build`, `executable_path`, `final_classes`, `desugar`, `optimization_report`, `high_ir`, `low_ir`) keep their declared value
   inside the program: a flag sets what the compile does, not what `build.low_ir` reads, which is `false` unless
   `spite/build.spite` says otherwise. `check` and `build` both on, from the flags or from `spite/build.spite`, is an error.
 - A loaded package may reopen `Build` in a `spite/build.spite` of its own and declare fields, which the program and the
@@ -314,7 +314,8 @@ program has without a line asking for it, then the program's own folder and the 
 ### The standard library needs no load
 
 Every program has the standard library for the system it is compiled for, with no `load` line. The library
-holds `common`, what every system shares, and one folder for each operating system (`windows`, `linux`, `mac`) whose
+holds `common`, what every system shares, and one folder for each operating system (`windows`, `linux`, and `mac`,
+which holds only `Program` so far and is not yet a target) whose
 files reopen the classes that system does differently
 ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). The compiler reads the
 folder of the system the program is compiled for, `windows` or the one `--target-operating-system` names, and that

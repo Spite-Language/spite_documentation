@@ -119,9 +119,9 @@ which the library's `*` already answers, is an error that names the library form
 a piece of code that only looks like one of them is never refused. A program written the library's way is one the
 compiler can make fast with confidence.
 
-The `Memory` classes are documented in [Memory](memory.md). They exist for the standard library and for code
-that measures the compiler against a hand-written form. A plain program does not need them, and should not reach for them to go faster: if the plain
-form is slower than the hand form, that is the compiler's bug to fix, not the program's.
+No class stands for memory: [memory belongs to the compiler](memory.md#memory-belongs-to-the-compiler), and a
+program never reaches past the plain form to go faster. If the plain form is slower than a hand-written one, that is
+the compiler's bug to fix, not the program's.
 
 ---
 

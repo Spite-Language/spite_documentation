@@ -392,7 +392,7 @@ writing the same text their `to_json()` answers, so that it knows where a number
 
 - `String` answers itself quoted, escaped as [above](#write-and-read-a-class); every number class answers its
   `to_string()`, and `Float` and `Double` stop the program on infinity or not-a-number, which JSON cannot hold
-  ([below](#infinity-and-not-a-number)); `Boolean` answers `true` or `false`, and `Null` answers `null`.
+  ([above](#infinity-and-not-a-number)); `Boolean` answers `true` or `false`, and `Null` answers `null`.
 - An enum value answers its name, quoted; `List<T>` answers its elements' JSON in `[ ]` and `Dictionary<Key, Value>`
   its entries' in `{ }`, a missing element or value written `null`.
 - A class answers its own `to_json()` when it declares one, and JsonWriter uses it wherever the class is met: written
@@ -725,10 +725,13 @@ with one; what it allocates is the buffer, a small writer for each nested value,
 All four are ordinary Spite, and reading them is the best way to learn the two metaprogramming forms they rest on
 ([metaprogramming.md](metaprogramming.md)):
 
-- `JsonWriter<T>` asks the value: `write` narrows an empty `T?` to `null` and hands the rest to `shown.to_json()`,
-  and each type's own `to_json()` does the rest ([above](#every-type-answers-to_json)). `List<T>` asks
-  `$element_type == Null` at compile time, so only the branch that fits its element is compiled: a `T?` element
-  is narrowed first, anything else asked its `to_json()` at once.
+- `JsonWriter<T>` asks the value: `write` writes a `Boolean` itself, narrows an empty `T?` to `null`, and hands the
+  rest to `_written`, which asks `$value_type` at compile time, so only the branch that fits is compiled. A `Float` or
+  `Double` is written by `written_decimal`, which halts on infinity or not-a-number
+  ([above](#infinity-and-not-a-number)); a `List` by `written_list` and a `Dictionary` by `written_dictionary`,
+  each element or entry by a `JsonWriter` of its own whose `path` names where it sits (`Order.items[2]`), so a value
+  that cannot be written is named by its place; anything else by its own `to_json()`
+  ([above](#every-type-answers-to_json)), or by `written_object` when `keys` renames some of its attributes.
 - A class that declares no `to_json()` is written by a walk over the value's attributes, the `to_json()` the
   compiler writes for it calling `JsonWriter`'s `written_object(this)`: `write_attributes(shown)` calls `write_attribute` once
   for each attribute of the value's class ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). The walk
@@ -742,6 +745,8 @@ func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
     fallback not name.starts_with("_")
     fallback not attribute.class.is_singleton
     var attribute_json = JsonWriter<attribute.class>()
+    var class_name = $value_type.name
+    attribute_json.path = "{class_name}.{name}"
     var attribute_text = attribute_json.write(shown.attributes[attribute].value)
     var given = keys[attribute]
     var key = "\"{name}\""

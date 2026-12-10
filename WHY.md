@@ -150,7 +150,8 @@ There is far more worth finding than one person's agents can cover. If you have 
   so start from what the benchmarks and the compiler's [issues](https://github.com/Spite-Language/spite_compiler/issues) already show.
 - **Write a program and report where Spite got in your way.** A confusing error, a rule that was hard to follow or a
   plain program that came out slow is a finding: it means Spite is not simple enough yet.
-- **Port the backend.** The compiler writes machine code itself and today does it for Windows on x64. Another
+- **Port the backend.** The compiler writes machine code itself and today does it for Windows and Linux on x64
+  (a Linux build runs on one thread, without files or sockets yet). Another
   operating system or processor is a backend of the same shape, and the specification programs say what it must pass.
 
 The direction is GitHub issues that each carry a ready prompt you can hand to your own agent.
@@ -297,7 +298,7 @@ the compiler decides which one of the cycle holds no count, and decides what run
 
 ## Its own compiler, and fast builds
 
-The compiler is written in Spite and builds itself. It writes machine code directly (Windows on x64 today), so a
+The compiler is written in Spite and builds itself. It writes machine code directly (Windows and Linux on x64 today), so a
 program needs no C compiler, linker or toolchain beside it, and a build is one program doing one job from source to
 executable. Compilation speed and live reload matter more than anything else in the toolchain: `--check` lists
 the errors without building, and `--hot-reload` swaps changed functions into a running program.
@@ -381,13 +382,14 @@ itself. Compile times are not quoted here until they are measured on the compile
 2026-09-19), and syntax still changes when a decision calls for it. The compiler is real and compiles itself, but
 treat Spite as an experiment. [DECISIONS.md](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md)
 
-**Which platforms?** Windows on x64 today, the first system the compiler's backend writes machine code for. Other
-systems and the web are planned. [docs/targets.md](targets.md)
+**Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
+A Linux build is a static executable that runs on one thread, and files, sockets, processes and foreign libraries
+are not built for it yet ([compiler.md](compiler.md#linux-builds)). Other systems and the web are planned. [docs/targets.md](targets.md)
 
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite
 that writes the executable itself. [docs/getting_started.md](getting_started.md)
 
-**Can it call C, and can C call it?** Yes and yes: `DynamicLibrary` opens a library and each exported function it uses is declared once as a plain Spite function, with
+**Can it call C, and can C call it?** Yes and yes: `DynamicLibrary` opens a library and each exported function it uses is declared once in its `functions`, with
 no binding file, and `ForeignCallback` hands C a Spite function to call back. The same goes for C++, Rust, Zig and
 Go libraries, through the C ABI they export. [docs/foreign_libraries.md](foreign_libraries.md)
 
@@ -424,8 +426,9 @@ the ordinary compile fetches it. No registry, manifest or lockfile. [docs/packag
 folders, processes, sockets, HTTP, JSON and binary, time and time zones, game maths, hashing and compression.
 [docs/standard_library.md](standard_library.md)
 
-**Games, servers, command-line tools?** All three: the standard library has game maths and inline storage for
-games, sockets and an HTTP server, and the compiler itself is a command-line tool written in Spite.
+**Games, servers, command-line tools?** All three: the standard library has game maths, sockets and an
+HTTP server, the compiler lays lists out inline where that is faster, and the compiler itself is a command-line
+tool written in Spite.
 
 **Who maintains it, and under what license?** Mortaro designs it and decides every rule; most of the code is
 written by AI agents under his direction. There is no license file yet.
