@@ -310,9 +310,13 @@ same machinery without the watcher, so a file changes there only when a line `lo
 you ask: the slots cost every call a jump.
 
 **A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a plain build accepts:
-it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. A new
+it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. The program
+starts first: the proofs that only judge it run right after, in the compile server, and what they refuse is printed on
+the program's console (`spite: the proofs after the start refuse the program now running (a save that fixes it clears
+this):` and the listing), as the checks after a swap are. A program started alone is proven once its server starts. A new
 version of a class that calls a function nothing called before compiles it with the reload and adds it. It runs no
-optimisation pass over the machine code at all, inlines no call, and every call goes through a slot a reload can
+optimisation pass over the machine code at all, keeps every value in a frame slot of its own instead of
+allocating registers, inlines no call, and every call goes through a slot a reload can
 re-point, so it runs slower than a production build: speed is measured on production builds. A save compiles the
 program again but writes only the functions whose code changed; a REPL line that only calls a function of the
 program with literals compiles nothing and answers in the time the call takes. For the Theseus UI mockup, a program

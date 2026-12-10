@@ -370,7 +370,8 @@ branch, a template exists only for the names called, and reflection only where i
 An **inspectable build** (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every attribute in its
 declared place and the singletons that hold nothing, such as `Build`, as ordinary objects. Every inspectable
 build, `--development` alone included, builds the functions a plain build builds and proves what a plain build
-proves, so it accepts every program a plain build accepts; a build that swaps code (`--hot-reload`, `--repl`,
+proves, so it accepts every program a plain build accepts (a build that swaps code starts the program first, and its
+compile server runs the proofs that only judge right after, printing their refusals on the program's console); a build that swaps code (`--hot-reload`, `--repl`,
 `--repl-port`) compiles a function the running program lacks when a reload or a REPL line first calls it, and adds it
 ([repl.md](repl.md#live-reload---hot-reload)). A `false` form (`--development=false`) does not
 make a build inspectable, and `--optimized` together with a REPL flag is still an inspectable build. Every other
