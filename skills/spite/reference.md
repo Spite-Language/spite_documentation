@@ -1517,12 +1517,22 @@ if `null` is wanted. **Between Spite programs, and for files a Spite program rea
 `BinaryReader<T>()` with `read(bytes): T?`, `null` on bytes that are not exactly one `T`; many values are one
 value, a `List<T>` or a class holding them; both are made once and reused;
 a quarter of JSON's size and more than ten times faster, with no keys, so both ends must be built from the same
-classes. A socket's or a file's bytes are a `Buffer` already, read the same way. The pair is a typed serializer, the binary twin of the JSON one: whole values in, whole values out; single numbers at positions are the `Buffer`'s own reads. To catch two ends built from
+classes. An enum crosses as its number (its `=` number, else its place from 0; 1 byte when every number is 0 to 255,
+2 when 0 to 65 535, else 4 signed; a number no value has fails the read), so a numbered enum's bytes survive values
+added or reordered; a `Class` crosses as its `.fingerprint` (8 bytes) and is read back as the class among
+`Class.instances` with that fingerprint (the program's own classes; any other fingerprint fails the read), so
+`buff: Class` and a `List<Class>` of worn parts cross between builds and releases; a value held through a `type` of
+attributes crosses as the attributes the `type` asks for, in its order, and reads back as the `type`'s own object
+(`.class` is the `type`); a `type` asking for a function is refused, and JSON refuses any `type`. An attribute
+holding another object crosses as a copy of it: naming an object the other end has is the program's (a number it
+gives the object). A class whose constructor takes arguments (`Vector3<Float>`) is written but refused by the
+reader ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md#values-that-cross-between-programs)).
+A socket's or a file's bytes are a `Buffer` already, read the same way. The pair is a typed serializer, the binary twin of the JSON one: whole values in, whole values out; single numbers at positions are the `Buffer`'s own reads. To catch two ends built from
 different classes, write `writer.schema()` (a `Long` the compiler works out from the classes, free to ask) once at
 the start of a file or connection and compare it with `reader.schema()` before reading. Attributes named `_...`
 and attributes holding a singleton are left out of both. A JSON key that is not an attribute's name comes from a map
 given to the serializer, keyed by the attribute (`{MeshRecord.attributes["minimum_level_of_detail"]: "min_lod"}`);
-a class never declares `json_key_<attribute>()`, which is an error; a writer given `keys` walks the class's attributes itself, so the class's own `to_json()` is not used by it. A `type` or a function value anywhere in what they see, a union for the readers and `BinaryWriter`, and for `JsonWriter` a union with a member that answers no `to_json()`, is a compile error at
+a class never declares `json_key_<attribute>()`, which is an error; a writer given `keys` walks the class's attributes itself, so the class's own `to_json()` is not used by it. A function value anywhere in what they see, a `type` for JSON and a `type` asking for a function for bytes, a union for the readers and `BinaryWriter`, and for `JsonWriter` a union with a member that answers no `to_json()`, is a compile error at
 the line that makes the writer or reader (`JsonReader cannot read 'Owner': 'Owner.pet' is the union Pet, ...`, `... 'Holder.pets' is the union Pet, and its member Dog answers no to_json(): ...`):
 keep what they see to the kinds above ([json.md](https://github.com/Spite-Language/spite_documentation/blob/master/json.md)).
 Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
