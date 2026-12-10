@@ -252,7 +252,7 @@ Proving it again is a check like any other: `fallback`, `crash` or `if` on the s
 
 A write to an earlier attribute of the path undoes the proof whatever it writes, since it changes which object is read: after `fallback rack.shelf.item`, `alias.shelf = empty` means `rack.shelf.item` must be proven again, and so does a call that may assign `shelf`.
 
-A write to an object made in the same function reaches nothing proven until that object has been handed on: stored, copied, passed, called a function on, or returned. Fill it first, hand it on after. `var fresh = Shelf()`, `fresh.item = first`, `kept = fresh` is free; a later `fresh.item = null` undoes what was proven about `kept.item`. A constructor's write through an attribute only its own default makes (`var workshop = Workshop()`, then `workshop.hero = this`) reaches nothing a caller proved either, since that object did not exist yet.
+A write to an object made in the same function reaches nothing proven until that object has been handed on: stored, copied, passed, called a function on, or returned. Fill it first, hand it on after. `var fresh = Shelf()`, `fresh.item = first`, `kept = fresh` is free; a later `fresh.item = null` undoes what was proven about `kept.item`. A constructor's write through an attribute only its own default makes (`var workshop = Workshop()`, then `workshop.hero = this`) reaches nothing a caller proved either, since that object did not exist yet, also when a setter does the write.
 
 A call between a proof and a read undoes the proof only when the call may change what the proof depends on. The compiler follows the called function, and everything it calls, to see
 which attributes it can assign and which lists it can shrink (`clear`, `remove_at`, `remove_first`,

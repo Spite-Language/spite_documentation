@@ -288,7 +288,7 @@ object's attributes it reads, and when the piece runs again it stops listening t
 locals hold this time. A local holding a list or dictionary is followed through what gave it its value, as the
 piece reads that line too: `var drawn = panel_layers()` runs the piece again when what `panel_layers` reads is
 written. The same holds for a list given among the children a tag is passed, since the block is made again with
-its line. So the piece runs again when one of those
+its line, and for a block after that line reading it (`while index < drawn.count()`). So the piece runs again when one of those
 objects is written, and for no other write:
 
 ```gdscript
