@@ -353,6 +353,14 @@ There is no command that only formats. A linter or a language server runs `spite
 program and checks it without building, and there is no mode that checks the formatting without writing it: the
 fix is always the compiler's own. What the formatter rewrites, and what it refuses to, is [style.md](style.md).
 
+## A file moved during the compile was never there
+
+A compile reads the program's folder as it is when it reads each file: a file another editor or agent moves, renames or
+deletes after the compile listed the folder and before it read the file is left out, as if it had never been listed,
+instead of stopping the compile with `this file could not be read`. What named its class then meets the folder as it
+now is (`unknown type`, or the class from the file's new place, which the compile reads when something names it). In a
+`--hot-reload` run the move is a save like any other, and the next reload compiles the folder as it now is.
+
 ## Development builds and tree shaking
 
 A normal build keeps only what the program uses: a condition on a codegen value or a `Build` field keeps one
