@@ -344,12 +344,22 @@ sees it. The files formatted are the ones read from the program's folder and eve
 reads it again; if it no longer holds the text the compile read (another editor or agent changed it meanwhile), it is
 left as it is now,
 `<path>: note: it changed while it was being compiled, so it is left as it is and the program is read again` is
-printed, and the program is read again from disk. A file whose formatting does not change is never written, so its
-modification time never moves.
+printed, and the program is read again from disk. This holds in every mode that writes fixes (a build, `--check`,
+`--hot-reload` and its compile server), and a file the compile never read is never written either. The compile server
+never starts itself again for such a file: it says `... left as it is and the next reload compiles it`, and the save
+reloads as any other. A file whose formatting does not change is never written, so its modification time never moves.
 
 There is no command that only formats. A linter or a language server runs `spite --check` in the program's folder, which formats the
 program and checks it without building, and there is no mode that checks the formatting without writing it: the
 fix is always the compiler's own. What the formatter rewrites, and what it refuses to, is [style.md](style.md).
+
+## A file moved during the compile was never there
+
+A compile reads the program's folder as it is when it reads each file: a file another editor or agent moves, renames or
+deletes after the compile listed the folder and before it read the file is left out, as if it had never been listed,
+instead of stopping the compile with `this file could not be read`. What named its class then meets the folder as it
+now is (`unknown type`, or the class from the file's new place, which the compile reads when something names it). In a
+`--hot-reload` run the move is a save like any other, and the next reload compiles the folder as it now is.
 
 ## Development builds and tree shaking
 
@@ -360,7 +370,8 @@ branch, a template exists only for the names called, and reflection only where i
 An **inspectable build** (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every attribute in its
 declared place and the singletons that hold nothing, such as `Build`, as ordinary objects. Every inspectable
 build, `--development` alone included, builds the functions a plain build builds and proves what a plain build
-proves, so it accepts every program a plain build accepts; a build that swaps code (`--hot-reload`, `--repl`,
+proves, so it accepts every program a plain build accepts (a build that swaps code starts the program first, and its
+compile server runs the proofs that only judge right after, printing their refusals on the program's console); a build that swaps code (`--hot-reload`, `--repl`,
 `--repl-port`) compiles a function the running program lacks when a reload or a REPL line first calls it, and adds it
 ([repl.md](repl.md#live-reload---hot-reload)). A `false` form (`--development=false`) does not
 make a build inspectable, and `--optimized` together with a REPL flag is still an inspectable build. Every other
@@ -677,6 +688,8 @@ checks go on to the rest:
   a second mistake on it waits for the next compile.
 - A function that does not type-check stops that function, and every other reached function is still built. Functions
   reached only through it are not, so errors there wait for the next compile.
+- A statement shape the compiler refuses but has no fix it can write for (a walk that only collects, in a markup
+  file) is told and the check goes on, so every such place comes in the same compile, not one more pass each.
 - A stage whose input is broken does not run: errors in reading leave out the types, and a type error leaves out the
   proofs that need the whole build (unread names, values that may be null, the rest of the build's facts), which come
   once it builds. An error from an earlier stage never echoes as a false one in a later stage.

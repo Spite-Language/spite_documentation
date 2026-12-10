@@ -278,7 +278,12 @@ $ spite --connect=4000 --command="monstrs"
 {"ok":false,"error":"monstrs: error: 'monstrs' is not a local, an attribute or a function of 'Spite.Session'"}
 ```
 
-A line that does not compile answers the compiler's error, and the program and the session stay as they were. For
+A line that does not compile answers the compiler's error, and the program and the session stay as they were. So
+does a line whose reload is refused because a saved file does not compile or changes what a reload cannot take: the
+answer is `{"ok":false,"error":"..."}` with the compiler's words, and a file the compiler fixes on the way (a Windows
+line end) is fixed by the compile the server runs, never by a second server. A line the compile server does not answer
+at all (it is not listening after ten minutes) answers `{"ok":false,"error":"the compile server did not answer, so the
+line was not compiled: send it again once the server listens"}`; a line is never left without an answer. For
 an AI driving this: send one line per `spite --connect=4000 --command="..."` call, read the JSON back, and branch on
 `"ok"`. Ask reflection first (`Monster.attributes.count()`) to see what is there.
 
@@ -305,9 +310,13 @@ same machinery without the watcher, so a file changes there only when a line `lo
 you ask: the slots cost every call a jump.
 
 **A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a plain build accepts:
-it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. A new
+it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. The program
+starts first: the proofs that only judge it run right after, in the compile server, and what they refuse is printed on
+the program's console (`spite: the proofs after the start refuse the program now running (a save that fixes it clears
+this):` and the listing), as the checks after a swap are. A program started alone is proven once its server starts. A new
 version of a class that calls a function nothing called before compiles it with the reload and adds it. It runs no
-optimisation pass over the machine code at all, inlines no call, and every call goes through a slot a reload can
+optimisation pass over the machine code at all, keeps every value in a frame slot of its own instead of
+allocating registers, inlines no call, and every call goes through a slot a reload can
 re-point, so it runs slower than a production build: speed is measured on production builds. A save compiles the
 program again but writes only the functions whose code changed; a REPL line that only calls a function of the
 program with literals compiles nothing and answers in the time the call takes. For the Theseus UI mockup, a program
@@ -383,6 +392,7 @@ Goblin roars louder
 | an enum: a value's number (`'red' = 1` saved as `'red' = 5`) | refused: `the reload changes Palette.Shade's 'red' from 1 to 5 ... start the program again, or give 'red' its number 1 back` |
 | the tags of a constructor: added, removed, moved or wrapped | every running component of the class is assembled again: each tag takes back the object it made, with its state, a new tag makes one, a removed tag's object leaves the tree ([markup.md](markup.md#a-reload-that-changes-the-tags)) |
 | a class's attributes: added, removed, renamed or retyped | every object of the class moves in place: kept attributes keep their values, new ones take their defaults; refused only when the class outgrows the room its objects have ([Changing a class's attributes](#changing-a-classs-attributes)) |
+| what reflection answers about the source: a construction added, moved or removed (`.call_declarations`), a function's or attribute's line | the next question gets the new answer: every reflection object the program already asked for (`Psd.call_declarations`, `Hero.functions`) is filled again in place, so one the program holds answers the new source too |
 | a file that does not compile | refused with the compiler's error, and the program keeps all of its code |
 | a function of a class the program reopens, a class of the standard library or a number (`func doubled(): Integer` in `spite/integer.spite`) | the whole program is compiled again and every function whose code changed is swapped in, the standard library's and the compiler's helpers included |
 | nothing the program runs | `unchanged`, or, when a file changed but no code the program runs did, `no code the program runs changed, so nothing was rebuilt`; the saved file still counts as loaded, so later lines compile against it |
@@ -542,6 +552,11 @@ worked out while compiling, so the check folds away with the branch it guards.
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
   Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
   is no kept build, the compiler changed, the flags differ, or the first file that changed).
+- **The first build says how far it is.** While it builds, a hot-reload or REPL run prints a line on the error stream
+  as it enters each phase, with the seconds so far: `spite --hot-reload: reading the program (0 s)`, `resolving
+  names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
+  executable`. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
+  first 5 seconds print, so a small build stays quiet.
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when

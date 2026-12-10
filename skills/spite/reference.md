@@ -7,7 +7,11 @@ statement or declaration); the other errors come as `path:line: error: message (
 waits for the earlier one to be clean, so fix the list and compile again. Every compile first rewrites your files into the one
 style (`formatted path` is printed), so what you read back may differ from what you wrote (a UTF-8 byte order mark at the
 very start of a file is removed with a `fixed:` line; one anywhere else is an error). A file must be UTF-8: a byte that is not, such as a Latin-1 `é` a script saved, is an error at its line naming the byte, its offset in the file and its column, so write files from scripts as UTF-8. Where a mistake has
-exactly one fix the compiler makes it and prints `fixed: ...`; the list is under
+exactly one fix the compiler makes it and prints `fixed: ...`. A file you save while a compile (or a hot reload) runs
+is never overwritten by its fix: the compiler leaves it (`note: it changed while it was being compiled, so it is left
+as it is ...`) and the next compile or reload reads your text. A file you move or delete while a compile runs is left
+out of that compile, as if it was never there. A statement shape the compiler refuses but cannot fix (a walk in
+markup) is told with the rest of the errors in one compile. The list is under
 [the compiler fixes](#the-compiler-fixes-what-has-one-fix).
 The [documentation](https://github.com/Spite-Language/spite_documentation/blob/master/README.md) has a page for
 each part of the language; this page is the working set.
@@ -54,13 +58,18 @@ the room its objects have), and one that changes a constructor's tags assembles 
 tag taking back its object; a reload that changes an enum's values other than by adding new ones last (a value's
 number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute or a private function is translated alone (a save of the same bytes answers `unchanged`) by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save is compiled in full by the server, which then builds again (the program never starts a compiler;
 before the server listens a save waits, `spite: the compile server is not listening yet, so the save reloads once it
-listens`, and a line waits for it). The server ends with the program, however it ends, and keeps working after the
+listens`, and a line waits for it). A line whose reload is refused (a save that does not compile, or that changes
+what a reload cannot take) answers `{"ok":false,"error":"..."}` with the compiler's words, never nothing. Reflection
+follows a reload: `Psd.call_declarations`, `Hero.functions` and the other reflected source facts answer the new
+source, even through an object the program already held. The server ends with the program, however it ends, and keeps working after the
 shell that started the run is closed. A line that crashes stops only that line: its answer is `the line crashed, and
 the program goes on:` and the report, and the program goes on from the check point where the line ran. A save whose
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
 back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
-again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once. A `--hot-reload` build accepts every
-program a plain build accepts and proves what it proves; a save (or a line) that breaks a proof code in another,
+again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
+(`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
+program a plain build accepts and proves what it proves, the judging proofs right after the start in its compile server
+(the program does not wait; their refusals print on its console, `spite: the proofs after the start refuse ...`); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then. A `--debug-memory` run still balances
 after reloads: what new code brings in is freed at exit. Use `--check` only for the errors

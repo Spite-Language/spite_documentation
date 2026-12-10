@@ -20,7 +20,9 @@ it lists costs a compile round trip to rediscover. The full documentation is
 This is the only way to work on a Spite program. Agents that skip it waste minutes per change and machine memory.
 
 1. **Start the program once, and keep it running:** `spite --hot-reload --repl-port=<port>` in its folder. One live
-   program per project: every agent or person working on it shares it, never one compile each.
+   program per project: every agent or person working on it shares it, never one compile each. The program starts
+   at once; the compile server proves it right after, and its proof report follows on the program's console
+   (`spite: the proofs after the start refuse ...`, nothing when all hold).
 2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
    the running program. That is the validation: no separate `--check`, no fresh build.
 3. **Send a line and read its answer:** `spite --connect=<port> --command="..."`. A line first swaps in every save,
@@ -48,7 +50,8 @@ It keeps running, even after its entry constructor returns, until a line ends it
 each change:
 
 1. **Edit and save the file.** The watcher compiles the program again and swaps in every function whose code
-   changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts;
+   changed, keeping every object's state. A `--hot-reload` build accepts every program a plain `--check` accepts
+   once its server has proved it (the program starts first, and the server's proof report follows on its console);
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
    running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
