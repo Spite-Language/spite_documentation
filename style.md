@@ -89,7 +89,10 @@ name), then public ones, then private ones (`_name`); inside each, one with a de
 otherwise the order written is kept. One blank line stands between two groups that both have variables, and none
 inside a group. The functions after the constructor, conversions and presets are the public ones, then the private
 ones, each in the order written. A file of yours that is out of order is put back in order by the compiler, which
-moves each declaration (with the comment lines right above it) and says so, then compiles the fixed file:
+moves each declaration (with the comment lines right above it) and says so, then compiles the fixed file. A file of
+your repository that the program loads from past its folder is grouped the same way; a file outside your repository
+(another repository, a package, the library) is never refused over its order
+([packages.md](packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile)):
 
 ```gdscript title=declaration_order_error/declaration_order_error.spite entry
 var console = Console()
