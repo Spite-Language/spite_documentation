@@ -71,7 +71,7 @@ again to reload`), and the program goes on from that check point with its old co
 program a plain build accepts and proves what it proves, the judging proofs right after the start in its compile server
 (the program does not wait; their refusals print on its console, `spite: the proofs after the start refuse ...`); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
-line or save that calls a function the program never called compiles it then. A `--debug-memory` run still balances
+line or save that calls a function the program never called compiles it then, but a save that first calls `Program().live_allocations()` or `live_bytes()` in a `--hot-reload` build that never counted them is refused: start it again. A `--debug-memory` run still balances
 after reloads: what new code brings in is freed at exit. Use `--check` only for the errors
 or for a program that cannot stay running, and run the tests before calling the work done. Measure speed only on a
 production build (no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`): `--optimized` only sets
