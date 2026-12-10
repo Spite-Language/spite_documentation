@@ -1293,13 +1293,17 @@ stays in the package with no error, since another program loading it may need it
   same tag made on that piece's last run, by `key` or else by position and depth, so a row keeps its state and is not
   made again; called where no piece runs, the function makes new objects. The compiler keeps them in a private
   `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
-  runs. A read the compiler cannot follow (a member of a call's answer, of a
-  local that is not a chain of attributes, of a called function's local) makes the piece run on every write of the
-  component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
+  runs. A local that is not a chain of attributes, and a parameter or local of a function the piece calls
+  (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
+  so writing that object's attributes (or changing that list) runs the piece, and nothing else does; a member of a
+  call answering a number, text or `Boolean` (`points_left().to_string()`) reads only the call. A read the compiler
+  cannot follow (a member of a call answering an object, a call through a function value) makes the piece run on
+  every write of the component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
   was written on, so an error inside a `{expression}` or a live `while` names the line written. A `{list}` on its own
   line at the top level of a constructor that assembles tags is a child of `this`, as inside a tag: a list's entries
   are attached in order between the tags around it, live the same way, and the formatter keeps it on one line.
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
+  [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-local-is-followed-by-what-it-holds)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-constructor-assembles-its-tags)
 - A class joins a tree the language keeps by declaring `var node = Node(this)` (a generic library class in
