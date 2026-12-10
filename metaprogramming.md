@@ -1415,7 +1415,8 @@ A wrapper is compiled once for each function it wraps, as a walker is for each m
 Every call of a wrapped function runs through its wrappers, wherever it comes from: a direct call, a function value,
 a `Call`, or a walk. The first wrapper of the list runs first and the body runs after the last; the list is in the
 order the compiler reached the appends. A declaration's `.wrappers` is a `List<Function>`: each wrapper function,
-bound to the one object of its singleton, so `.name` and `.declaration` answer about it; like
+so `.name` and `.declaration` answer about it; reading the list never makes the wrapper's singleton, so the singleton
+that adds a wrapper may walk the declarations it wraps while it is being made; like
 `.calls` it is kept in the executable only when the program reads it while running
 ([reflection.md](reflection.md#spitefunctiondeclaration)).
 
