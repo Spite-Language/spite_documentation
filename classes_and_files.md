@@ -192,10 +192,10 @@ A file contains only declarations, in this order:
 5. the constructor;
 6. the other `func`s: public ones, then private ones.
 
-A file of yours out of that order is put back in order by the compiler, which says so with a `fixed:` line; one
-it never rewrites (the library, a package) is refused naming what came before it ([style.md](style.md#a-file-is-ordered)),
-except for where an attribute holding a singleton sits: whether its class is a singleton can depend on what the
-reading program has loaded, so such a file keeps it in its public or private group if it likes.
+A file of yours out of that order is put back in order by the compiler, which says so with a `fixed:` line, and so is
+a file of your repository the program loads from past its folder; one outside your repository (the library, a
+package, another repository) is never refused over its order, since only its own compile can put it back
+([packages.md](packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile)).
 There are **no file-level statements**: no loop, `if` or call outside a function. Move the statement into a
 function, or into the constructor:
 
@@ -746,7 +746,9 @@ yourself is not kept. `var walked: Meters? = Meters("1200")` is rewritten to `va
 `var walked = Meters("1200")`, where nothing wants a `Meters`, asks for a place that does, `var converted: Meters? =
 "1200"`. The same holds for numbers and enums: `Float(count)` and `Mood(text)` are written `count` and `text` where a
 `Float` or a `Mood?` is wanted. An enum or a union declared in a class gets its conversions in that class, named by the type
-alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written.
+alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written. A
+generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
+calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
 
 **A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
 value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),
@@ -762,7 +764,7 @@ A conversion and a preset answer with `return` and never assign `this`. Only the
 A file whose first line is `singleton` has one instance: calling its constructor anywhere answers that same
 instance, made the first time it is asked for (one instance *per argument values* when the constructor takes
 arguments, [below](#one-instance-per-argument-values)). `Console`, `Program`,
-`Environment`, `Build`, `Clock` and `DynamicLibrary` are singletons; `File`, `Directory` and `Process` are not, since
+`Environment`, `Build`, `Clock` and the system libraries (`Windows.Kernel32`, `Linux.Kernel`, ...) are singletons; `File`, `Directory` and `Process` are not, since
 several may exist at once.
 
 ```gdscript title=singleton_basics/scoreboard.spite
@@ -800,8 +802,8 @@ A later file may reopen a class and add the `singleton` line, and the class is t
 A singleton lives until the program ends, and its `drop()` runs then, newest singleton first, so a `drop()` may
 use any singleton its class keeps in an attribute. A singleton counts as made when its constructor finishes, so the
 ones its attributes make are made before it and outlive it. At exit the calls a frame loop started finish first,
-the output is flushed, the singletons are destroyed, and last of all every `DynamicLibrary` is unloaded, so a
-`drop()` may call a library. A `drop()` that fetches a singleton made after its own, which is already gone, halts
+the output is flushed, and the singletons are destroyed; a `DynamicLibrary` closes when the object holding it goes,
+after that object's `drop()`, so a `drop()` may call a library it keeps. A `drop()` that fetches a singleton made after its own, which is already gone, halts
 with `spite: a drop() at exit used the singleton Archive after it was destroyed`, and says to keep that singleton
 in an attribute of the one whose `drop()` uses it. A native fault's report is the one exception: it uses the
 ordinary `Console`, and a fault after `Console`'s turn makes it again to print its `spite.fault` line
@@ -935,7 +937,8 @@ fixed: 'Build()' is a singleton, and was made here; bound it once beside the att
 Singletons may bind each other in a circle, `var grid = Grid()` in the singleton `Flow` and `var flow = Flow()` in the
 singleton `Grid`, as long as none of them reads the other while it is being made. Whichever is asked for first is
 made first; when its defaults reach the other, that one is made and binds the first as it is so far, and the first
-then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one. What
+then finishes. The same holds through a generic singleton or an ordinary object whose attributes bind one, and through
+an attribute given a literal its class is made from (`var home: Path = "home"` makes a `Path`). What
 counts as reading is any use of the attribute that closes the circle in a default or a constructor, directly or
 through a function of the class they call; a circle where one of them reads is refused at the attribute that begins
 it, since that read would see an object only half made: `singleton 'World' binds 'Column<Entity>', which binds
