@@ -60,6 +60,16 @@ it reads the settings its `Environment` declares ([programs.md](programs.md)) fr
 executable takes them as flags, `.spite/build/hello_world.exe --volume=3`. Nothing is given by position. [compiler.md](compiler.md) lists every option. The programs that every compiler of Spite must pass, one
 for each rule, are in [spite_spec](https://github.com/Spite-Language/spite_spec).
 
+### While you work on it: keep it running
+
+To change a program, start it once with `spite --hot-reload --repl-port=4000` and leave it running. Each save
+compiles what changed, writes the compiler's fixes into your file and swaps the new code into the running program.
+`spite --connect=4000 --command="..."` sends a line of Spite to it: the answer says whether your save compiled
+(the error and the fix to write) and what the code now does. That is how a change is checked: not `spite --check`,
+which compiles everything the program loads each time, and not a fresh build. Several people or agents on one
+program share the one running program. Before calling the work done, run it once from a fresh start and run the
+tests. [repl.md](repl.md) has the details.
+
 ## Hello world
 
 A program is a folder, and its entry file is the file named after the folder. Make `hello_world/hello_world.spite`:
