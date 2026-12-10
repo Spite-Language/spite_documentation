@@ -185,7 +185,7 @@ spite> names.count()
 
 Over `--repl-port` the answer is `{"ok":false,"error":"the line crashed, and the program goes on:\n..."}` with the
 report (its first line and its `spite.frame` lines). A native fault's report is printed but not repeated in the
-answer.
+answer. A line that overflows the stack is rescued every time it is typed, not only the first.
 
 ### Input and ending
 
@@ -278,7 +278,12 @@ $ spite --connect=4000 --command="monstrs"
 {"ok":false,"error":"monstrs: error: 'monstrs' is not a local, an attribute or a function of 'Spite.Session'"}
 ```
 
-A line that does not compile answers the compiler's error, and the program and the session stay as they were. For
+A line that does not compile answers the compiler's error, and the program and the session stay as they were. So
+does a line whose reload is refused because a saved file does not compile or changes what a reload cannot take: the
+answer is `{"ok":false,"error":"..."}` with the compiler's words, and a file the compiler fixes on the way (a Windows
+line end) is fixed by the compile the server runs, never by a second server. A line the compile server does not answer
+at all (it is not listening after ten minutes) answers `{"ok":false,"error":"the compile server did not answer, so the
+line was not compiled: send it again once the server listens"}`; a line is never left without an answer. For
 an AI driving this: send one line per `spite --connect=4000 --command="..."` call, read the JSON back, and branch on
 `"ok"`. Ask reflection first (`Monster.attributes.count()`) to see what is there.
 
@@ -305,9 +310,13 @@ same machinery without the watcher, so a file changes there only when a line `lo
 you ask: the slots cost every call a jump.
 
 **A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a plain build accepts:
-it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. A new
+it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. The program
+starts first: the proofs that only judge it run right after, in the compile server, and what they refuse is printed on
+the program's console (`spite: the proofs after the start refuse the program now running (a save that fixes it clears
+this):` and the listing), as the checks after a swap are. A program started alone is proven once its server starts. A new
 version of a class that calls a function nothing called before compiles it with the reload and adds it. It runs no
-optimisation pass over the machine code at all, inlines no call, and every call goes through a slot a reload can
+optimisation pass over the machine code at all, keeps every value in a frame slot of its own instead of
+allocating registers, inlines no call, and every call goes through a slot a reload can
 re-point, so it runs slower than a production build: speed is measured on production builds. A save compiles the
 program again but writes only the functions whose code changed; a REPL line that only calls a function of the
 program with literals compiles nothing and answers in the time the call takes. For the Theseus UI mockup, a program
@@ -383,6 +392,7 @@ Goblin roars louder
 | an enum: a value's number (`'red' = 1` saved as `'red' = 5`) | refused: `the reload changes Palette.Shade's 'red' from 1 to 5 ... start the program again, or give 'red' its number 1 back` |
 | the tags of a constructor: added, removed, moved or wrapped | every running component of the class is assembled again: each tag takes back the object it made, with its state, a new tag makes one, a removed tag's object leaves the tree ([markup.md](markup.md#a-reload-that-changes-the-tags)) |
 | a class's attributes: added, removed, renamed or retyped | every object of the class moves in place: kept attributes keep their values, new ones take their defaults; refused only when the class outgrows the room its objects have ([Changing a class's attributes](#changing-a-classs-attributes)) |
+| what reflection answers about the source: a construction added, moved or removed (`.call_declarations`), a function's or attribute's line | the next question gets the new answer: every reflection object the program already asked for (`Psd.call_declarations`, `Hero.functions`) is filled again in place, so one the program holds answers the new source too |
 | a file that does not compile | refused with the compiler's error, and the program keeps all of its code |
 | a function of a class the program reopens, a class of the standard library or a number (`func doubled(): Integer` in `spite/integer.spite`) | the whole program is compiled again and every function whose code changed is swapped in, the standard library's and the compiler's helpers included |
 | nothing the program runs | `unchanged`, or, when a file changed but no code the program runs did, `no code the program runs changed, so nothing was rebuilt`; the saved file still counts as loaded, so later lines compile against it |
@@ -516,14 +526,16 @@ worked out while compiling, so the check folds away with the branch it guards.
   compile server in the background, which builds the program once and keeps what it built. The running program asks
   it itself, over the server's port on `127.0.0.1`, with no compiler started per save, so a save or a line keeps
   reloading after the window the program was started from is closed. A reload asks it first:
-  when the saved files changed function bodies, defaults or added private attributes (the same signatures, enums
-  and other attributes), the server parses only the changed files, builds just their functions again and answers in
+  when the saved files changed function bodies, defaults or added private attributes or private functions (the same
+  signatures, enums and other attributes), the server parses only the changed files, builds just their functions again and answers in
   seconds, with the same lines a reload prints, and a line that only calls a function of the entry with literals
-  (`shot("intro", 2)`) then runs as usual. A changed function may call, read, write and make other things as long as
+  (`shot("intro", 2)`) then runs as usual. A save of the same bytes answers `unchanged` at once. A changed function may call, read, write and make other things as long as
   the program's whole-program answers stay: the same functions wait, the same singletons are locked or shared, and no
   rebuilt function may write an attribute it could not write before. A changed default reaches the objects already
   made as in a full reload. A typed line is answered by the server the same way (its `run_line` is a changed body),
-  unless it keeps a `var` for later lines, adds a typed function or loads a file. Only the functions whose built code
+  unless it keeps a `var` for later lines, adds a typed function or loads a file; a typed line with a mistake (a
+  name or member nothing declares, a number too large) is refused by the server with the full compile's words, in
+  milliseconds and without a compile. Only the functions whose built code
   changed are lowered again. Anything else (a removed or retyped attribute, a changed signature or enum, such a typed
   line, a file that does not compile) is compiled in full by the server itself, which starts the compiler for it
   in its own console and sends its answer back, and the server then builds again what the program runs. The
@@ -531,7 +543,7 @@ worked out while compiling, so the check folds away with the branch it guards.
   server builds again after a full answer), a save waits and the program says so once, `spite: the compile server
   is not listening yet, so the save reloads once it listens`, and a typed line waits for it at its check point. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
   `game.compile_server` (its port), `game.compile_server.cmd` (what starts it), `game.compile_server_watch.ps1`
-  (what stops it when the program ends, however it ends) and `game.compile_server_stop_<id>`.
+  (what tells it the program ended, however it ends) and `game.compile_server_stop_<id>`.
 - **The checks run after the swap.** The server swaps code in without waiting for the proofs: right after its
   answer it proves the program with the new code, and a refusal (a check the proofs need, a local nothing reads, a
   conversion that may not fit) is printed on the program's console at its next check point, `spite: the checks
@@ -542,6 +554,16 @@ worked out while compiling, so the check folds away with the branch it guards.
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
   Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
   is no kept build, the compiler changed, the flags differ, or the first file that changed).
+- **The first build says how far it is.** While it builds, a hot-reload or REPL run prints a line on the error stream
+  as it enters each phase, with the seconds so far: `spite --hot-reload: reading the program (0 s)`, `resolving
+  names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
+  executable`. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
+  first 5 seconds print, so a small build stays quiet.
+- **A run started again keeps its compile server.** When the program ends, its compile server rests instead of
+  ending, as long as it still holds the build (no save changed a file since it started): the next run of the same
+  build takes it, so its first typed line or save is answered at once instead of waiting for a new server to build
+  the whole program. A run of another build stops it and starts a new one, and a server no run takes ends by itself
+  after five quiet minutes, so it never holds memory for long. The server's log says `resting`, `taken` or `ended`.
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when
