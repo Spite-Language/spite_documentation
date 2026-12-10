@@ -35,7 +35,7 @@ spite --check --optimization-report=report.md   list what was not optimised (hea
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it)
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
 spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (desugared: tags as calls, live blocks as `_live_*` members, added setters; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
-spite --final-classes=.spite/final --desugar --check   the same, for reading: operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negate()`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error
+spite --final-classes=.spite/final --desugar --check   the same, for reading: operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negate()`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error (both are Build fields: `var desugar = true` beside `var final_classes = ...` in spite/build.spite does the same)
 spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
 ```
 
@@ -61,7 +61,7 @@ before the server listens a save waits, `spite: the compile server is not listen
 listens`, and a line waits for it). A line whose reload is refused (a save that does not compile, or that changes
 what a reload cannot take) answers `{"ok":false,"error":"..."}` with the compiler's words, never nothing. Reflection
 follows a reload: `Psd.call_declarations`, `Hero.functions` and the other reflected source facts answer the new
-source, even through an object the program already held. The server ends with the program, however it ends, and keeps working after the
+source, even through an object the program already held. When the program ends, however it ends, the server rests for the next run of the same build, which takes it (another build stops it; no run for five minutes ends it), and it keeps working after the
 shell that started the run is closed. A line that crashes stops only that line: its answer is `the line crashed, and
 the program goes on:` and the report, and the program goes on from the check point where the line ran. A save whose
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken

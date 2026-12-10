@@ -257,6 +257,7 @@ Every option is a `Build` field with a literal default, declared by the standard
 | `build` | `false` | builds the executable without running it |
 | `executable_path` | `""` | where the executable goes; `""` is `<program>/.spite/build/<name>.exe` ([above](#where-the-outputs-go)) |
 | `final_classes` | `""` | writes the merged classes to this folder |
+| `desugar` | `false` | writes those classes with every operator as the call it makes ([below](#see-the-classes-desugared)) |
 | `optimization_report` | `""` | writes what could not be optimised, and why, to this file ([below](#read-what-was-not-optimised)) |
 | `high_ir` | `false` | writes the program's high representation to `<program>/.spite/build/<name>.high_ir.txt` |
 | `low_ir` | `false` | writes the program's low representation to `<program>/.spite/build/<name>.low_ir.txt` |
@@ -553,8 +554,8 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 The desugared folder is for reading, not for building: compiled again, a call by an operator's name is rewritten back
 to the operator where it can be, and refused where it cannot
 ([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)).
-`--desugar` is the compiler's own flag, read from the command line or the `DESUGAR` variable, not a `Build` field,
-and without `--final-classes` it is an error: `'--desugar' says how '--final-classes' writes the classes, and no
+`desugar` is a `Build` field like `final_classes`: `--desugar`, the `DESUGAR` variable or `var desugar = true` in
+`spite/build.spite` (beside `var final_classes = ".spite/final"`) sets it, and without a `final_classes` folder it is an error: `'--desugar' says how '--final-classes' writes the classes, and no
 '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar`.
 
 ## Read what was not optimised

@@ -56,13 +56,15 @@ each change:
    running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
    port, starting no compiler per save), and so does a typed line
-   that keeps no `var`; the server compiles any other save or line in full first (the program never starts a
+   that keeps no `var` (a typed line with a mistake is refused at once, with the full compile's words); the server compiles any other save or line in full first (the program never starts a
    compiler: before the server listens a save waits and a line waits for it). The server proves the new code right
    after the swap: a refusal is printed on the program's console (`spite: the checks after the swap refuse the code
    now running`) and stays until a save fixes it. A save whose new code crashes right after the swap is reported and
    taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
    before`): fix it and save again, no restart. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
+   Its compile server rests when the program ends and the next run of the same build takes it, so the first typed
+   line after a restart answers in seconds; an unused server ends by itself after five quiet minutes.
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
@@ -106,7 +108,7 @@ Leave the loop only when you need to:
   prints every class desugared (tags as their calls, live blocks as their `_live_*` members, the setters the compiler
   adds, reopenings merged with a link to the file that supplied each member), the library's classes under `library/`
   for reading; add `--desugar` to also see every operator as the call it makes (`a + b` as `a.sum(b)`, `a[x]` as
-  `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
+  `a.get_at(x)`) and every attribute's generated `set_`/`get_` accessor (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
   rewrites nothing (it is printed by the formatter's own printer).
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
