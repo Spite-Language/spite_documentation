@@ -1268,7 +1268,12 @@ stays in the package with no error, since another program loading it may need it
   times, except in a loop of writes where the compiler proves no one could tell (the pieces only store plain values
   and the loop reads none of them), which runs them once after the loop. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
-  tags it returns keep their own live braces. A read the compiler cannot follow (a member of a call's answer, of a
+  tags it returns keep their own live braces. While a brace or live block runs, every tag it makes, in the block or in
+  a function it calls at any depth (`names.map(row_of)` with `return <Row key={name} />`), takes back the object the
+  same tag made on that piece's last run, by `key` or else by position and depth, so a row keeps its state and is not
+  made again; called where no piece runs, the function makes new objects. The compiler keeps them in a private
+  `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
+  runs. A read the compiler cannot follow (a member of a call's answer, of a
   local that is not a chain of attributes, of a called function's local) makes the piece run on every write of the
   component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
   was written on, so an error inside a `{expression}` or a live `while` names the line written. A `{list}` on its own
