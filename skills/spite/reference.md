@@ -383,7 +383,8 @@ stays in the package with no error, since another program loading it may need it
 - No cast syntax: the right side is cast toward the left. `"age {3}"` is `"age 3"`; `var total: Integer = "12"` reads
   it while compiling. A value meeting another class is cast through that class's conversion, `func Color(from: String): Color?`
   declared in `Color`, wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
-  it, and the cast answers what the conversion answers (a `T?` is narrowed before a plain `T`). A literal at that place
+  it, and the cast answers what the conversion answers (a `T?` is narrowed before a plain `T`); a generic class's
+  conversion names its filled self (`func Wrapper(from: $held): Wrapper<$held>?`). A literal at that place
   (text with no hole, a number with its sign) is worked out while compiling in every build: `var paint: Color = "#ff8000"`
   needs no narrowing, one that answers `null` is a compile error (`the literal "x" does not convert: 'Color(from: String)'
   answers null for it`), a `T?` holding one is proven present so a check of it is refused, and a conversion that needs a
