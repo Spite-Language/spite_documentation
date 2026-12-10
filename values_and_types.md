@@ -1104,7 +1104,9 @@ number counted on from another would be a guess about the world outside. An enum
 order. A number that does not fit an `Integer` is an error. Inside the program the numbers change nothing: names,
 comparisons, `switch`, `Course.values` and reading from text work as for any enum, and `var number: Integer = role`
 gives the number (`99` for `'admin'`); a value crosses into C as its number
-([foreign_libraries.md](foreign_libraries.md#declaring-a-foreign-function)). A hot reload cannot change the
+([foreign_libraries.md](foreign_libraries.md#declaring-a-foreign-function)), and `BinaryWriter` writes it as its
+number, so saved and sent bytes keep their meaning when values are added or reordered
+([json.md](json.md#an-enum-crosses-as-its-number)). A hot reload cannot change the
 number of a value the running program already has: that is an error naming the value and both numbers, and a restart
 renumbers it.
 

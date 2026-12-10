@@ -707,7 +707,10 @@ The full name is the one `.name_with_outer_classes` answers, so a class at a pro
 name (`SentAppearance.Look.Hair`), while a class of a folder the program loads does not (`Shared.Look.Hair` after
 `load "../shared"`): two programs that load one folder agree on its classes' fingerprints. Renaming a class or a
 function, or moving it to another folder, gives it a new fingerprint, and the language keeps no previous name, so
-saved data that names it by fingerprint is migrated like any other rename.
+saved data that names it by fingerprint is migrated like any other rename. `BinaryWriter` writes a `Class` value as
+its fingerprint and `BinaryReader` reads it back as the class of `Class.instances` that has it, so a `buff: Class`
+attribute or a `List<Class>` of worn parts crosses with no code of the program's
+([json.md](json.md#a-class-value-crosses-as-its-fingerprint)).
 
 Asked of a class or a walked declaration the compiler knows, `.fingerprint` is a number written in the code, and an
 `if` on it keeps one branch; read from a `Class` or a `FunctionDeclaration` known only while running, it is a field of
