@@ -1296,8 +1296,10 @@ Read it left to right:
 - **Where**, as `path:line`, class and function: the Spite function the faulting instruction is in, with the line
   that function starts on: a fault has no Spite line of its own. `-	-	-` means it is in no Spite function:
   inside a foreign library or the C library.
-- `address=`: the address that could not be read or written. `code=` (Windows) is the exception code, `signal=`
-  (Linux, macOS) the signal number.
+- `address=`: the address that could not be read or written. `code=` is the exception code. A Linux build names
+  the code its signal stands for, so a report reads the same on both: `SIGSEGV` and `SIGBUS` are `0xc0000005`, or
+  `0xc00000fd` (`stack-overflow`) when the address is beside the stack, `SIGFPE` is `0xc0000094` and `SIGILL`
+  `0xc000001d`.
 - `at=`: the file the faulting instruction is in (the program itself or a foreign library) and its offset from
   the start of that file, which `llvm-objdump -d` or a debugger turns into the instruction.
 - `foreign=`: the foreign function the faulting thread is in, the `library=` it is in, and `from=` the line of Spite
