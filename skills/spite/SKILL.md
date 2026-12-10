@@ -15,6 +15,25 @@ The whole language, every rule the compiler enforces and the habits from other l
 it lists costs a compile round trip to rediscover. The full documentation is
 [docs/](https://github.com/Spite-Language/spite_documentation/blob/master/README.md).
 
+## The flow: one running program, every change through it
+
+This is the only way to work on a Spite program. Agents that skip it waste minutes per change and machine memory.
+
+1. **Start the program once, and keep it running:** `spite --hot-reload --repl-port=<port>` in its folder. One live
+   program per project: every agent or person working on it shares it, never one compile each.
+2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
+   the running program. That is the validation: no separate `--check`, no fresh build.
+3. **Send a line and read its answer:** `spite --connect=<port> --command="..."`. A line first swaps in every save,
+   so its answer tells you whether your save compiled (the compiler's error, with the fix to write) and what the
+   code now does. Drive the program's own checks and tours this way.
+4. **Read your file back** before editing it again: the reload may have rewritten it with a `fixed:` line.
+5. **Before calling the work done:** one fresh full run and the tests.
+
+Never reach for `spite --check` or a full build to validate a change while a program can run. They compile
+everything the program loads, every time. If the loop fails (a reload refuses what `--check` accepts, hangs, crashes,
+or is slower than `--check` would be), that is a compiler bug: report it to the Spite compiler with the program,
+the command, the time and the memory, then use the slower way only until it is fixed.
+
 ## How to iterate: keep the program running
 
 Do not compile the whole program after every change. Start it once with live reload and a REPL, and let every save
@@ -71,8 +90,8 @@ There are no commands and no breakpoints: to see a value, send a line; to stop s
 
 Leave the loop only when you need to:
 
-- `spite --check` formats and compiles without building or running, for a program that cannot stay running,
-  or to see the errors (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
+- `spite --check` formats and compiles every file of the program and of everything it loads, without building or
+  running: for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/Spite-Language/spite_documentation/blob/master/testing.md)),
   before you call the work done.
@@ -293,8 +312,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count() == 1001`
   inside a `test_...` function stands as written, and so does a number that is a tag attribute's whole value
-  (`attack_speed={1.2}`, `width={146}`: the prop names it; `width={146 * scale}` still needs a name, and a private
-  attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`).
+  (`attack_speed={1.2}`, `width={146}`, `key={146}`: the prop names it, in a `--hot-reload` build too; `width={146 * scale}`
+  still needs a name, and a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`).
 - Never write defensive code: a check on a value the compiler already proves is removed, and says so.
 - A local or attribute nothing reads is an error (or removed for you when making it does nothing); a function nobody
   calls and a `type` member nothing reads are not, since other code or packages may use them. Never add a read only
@@ -316,8 +335,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   on its own line at a constructor's top level attaches the list's entries to `this`, in order, as inside a tag. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment and no
-  `map(function)`. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
+  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = Node(this)` (no tree type written: the compiler gives every
   such node the type `Spite.Tree.Placed`; a library names its own, `Node<Slop.Component>(this)`) places its tags
   through `node` instead (`holder.node.append(child)`, no `parent`/`children`), and `node.closest(Kind)`,
   `find(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
@@ -466,7 +484,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
   mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
-  folder) fixes; what the compiler removes only because of this program's reach (a copy or check across a call that
+  folder) fixes, except the order of a file: one of the program's own repository (nearest `.git` at or above the
+  program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across a call that
   may run a function value or callback, a value proven present only in this program) stays in the package with no error. A check or `if` it would remove because of a narrowing
   stays when a later call or loop pass takes that narrowing back: the compile fails on that instead.
 - To tell readers that something changed, hold an `Observer<Value>`: one per watched field, private and named after

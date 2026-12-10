@@ -251,6 +251,7 @@ The spec suite runs on a Linux machine with one command from Windows
 ([spite_spec's README](https://github.com/Spite-Language/spite_spec#the-suite-on-linux)): every test whose Linux
 build is not refused is built, copied over ssh and run there. A crash names its frames as on Windows (walked through
 the frame pointers), and the command line reaches the program with Windows' quoting, so the settings read the same.
+
 A crash that is a native fault (a null read, a stack overflow) is not reported by a Linux build yet: the kernel stops
 the program with its signal (spite_compiler#212). A foreign library a program opens without calling it
 (`DynamicLibrary("kernel32.dll")`) is not refused yet: it fails to open when the program runs.

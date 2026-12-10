@@ -331,6 +331,10 @@ level that place is in the component's own `children`; among a tag's children it
 to that tag, which each run hands to it again, whole, through its `children` setter
 ([above](#the-children-a-tag-is-passed)).
 
+Repeated children stay a `while` that writes tags: the fixer that turns a walk into `each`, `map` or a range
+([control_flow.md](control_flow.md#while-is-the-only-loop)) leaves any loop with tags alone. A range a component reads includes both its ends: `0..count - 1` is `count`
+numbers, and with a `count` of 0 it is `0..-1`, which is empty ([a range of numbers](collections.md#a-range-of-numbers)).
+
 ### A tag in a live block is matched
 
 A tag in a live block is not made again on every run. Each tag written in the block keeps the objects its last run
@@ -550,7 +554,8 @@ type 'Component': it has no function 'describe'`.
 ## A number given to a prop
 
 A number written as a prop's whole value, `<Sword attack_speed={1.2} />`, needs no named attribute: the prop's name
-says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). Inside an expression,
+says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). A `key={146}` is a prop
+too, and a `--hot-reload` build judges every prop as the plain build does. Inside an expression,
 `width={146 * scale}`, the number still needs its name.
 
 ## Text between tags
