@@ -1216,18 +1216,20 @@ stays in the package with no error, since another program loading it may need it
 ### Function wrappers
 
 - A package adds a wrapper while compiling, in a function of its `singleton` class:
-  `function.wrappers.append(logged)`, with `function` a declaration known while compiling (a walk's parameter or
-  `Door.functions["open"]`) and `logged` a function of that singleton named bare. The append writes nothing into the
+  `function.wrappers.append(logged)`, with `function` a function declaration known while compiling (a walk's parameter
+  over `Class.functions` or `Door.functions["open"]`; a function value has no wrappers) and `logged` a function of that singleton named bare. The append writes nothing into the
   program; one in code nothing reaches adds nothing, and the same wrapper twice is added once.
-- `func logged(wrapped: FunctionDeclaration, target: T, call: Call<T>): wrapped.returns`, with `T` any class or
-  `type` the wrapped class fits. It is compiled once per wrapped function: `wrapped` is that declaration,
-  `call.arguments["amount"]` reads or replaces an argument, `call.call()` runs the next wrapper or the body and
-  answers what it answers. Skipping `call.call()` skips the call; answering something else changes the answer. For functions
+- `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, with `T` any class or `type` the wrapped class
+  fits. It is compiled once per wrapped function: `wrapped` is the wrapped function bound to the call's object
+  (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
+  the body with those arguments), `call.arguments["amount"]` reads or replaces an argument, `call.call()` runs the next
+  wrapper or the body and answers what it answers. Not calling on skips the call; answering something else changes the answer. For functions
   that answer nothing, a branch `if wrapped.returns == Nothing` runs `call.call()` and returns.
 - Every call runs through the wrappers: direct, through a function value, a `Call` or a walk. The first in
-  `.wrappers` runs first, in the order the compiler reached the appends. Constructors are never wrapped. A wrapper
+  `.wrappers` (a `List<Function>` of the wrapper functions) runs first, in the order the compiler reached the appends.
+  Constructors are never wrapped. No decorators or annotations, ever (D4436): only code adds wrappers. A wrapper
   nothing wraps is never compiled, and an unwrapped function costs nothing more.
-- Refused at the append: inside an `if`, `while` or `switch` (pick with a `fallback` before it), outside a singleton, a wrapper without that signature, a target the wrapped class does not
+- Refused at the append: inside an `if`, `while` or `switch` (pick with a `fallback` before it), outside a singleton, on a function value, a wrapper without that signature, a target the wrapped class does not
   fit, a wrapper appended to itself.
 
 ## Markup: JSX

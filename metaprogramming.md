@@ -1295,7 +1295,9 @@ A function declaration carries a list of **wrappers**: functions that run around
 to the list while compiling, with the same walks this page teaches, so it can hear a call without the class it
 wraps knowing about it. A networking package, for example, adds an intention wrapper to every public function of
 a class that has `controlled_by()`. The list is decided entirely while compiling, a wrapper is an ordinary
-function, and a function nobody wraps is compiled exactly as it would be without this section.
+function, and a function nobody wraps is compiled exactly as it would be without this section. Only a declaration
+has wrappers: a function value has none, and nothing is ever written on a declaration to wrap it. Spite has no
+decorators or annotations; a package adds its wrappers in its own code.
 
 ```gdscript title=function_wrappers_doc/door.spite
 var opened = 0
@@ -1333,7 +1335,8 @@ func wrap_public(function: FunctionDeclaration) {
     function.wrappers.append(logged)
 }
 
-func logged(wrapped: FunctionDeclaration, target: Controlled, call: Call<Controlled>): wrapped.returns {
+func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns {
+    var target = wrapped.owner
     var controller = target.controlled_by()
     console.print("before", wrapped.name, "for", controller)
     calls = calls + 1
@@ -1377,7 +1380,9 @@ for every append:
 
 - It is written in a function of a `singleton` class (a package's own class), since a wrapper runs on the one
   object of its class.
-- `function` is a declaration known while compiling: a walk's parameter, as above, or `Door.functions["open"]`.
+- `function` is a function declaration known while compiling: a walk's parameter over a class's `.functions`, as
+  above, or `Door.functions["open"]`. A function value (`door.open`, or an instance's `.functions`) has no
+  wrappers, so it has no list to append to.
 - `wrapper` is a function of that singleton, named bare.
 - It is written at the top of its function, never inside an `if`, `while` or `switch`: a walk picks the functions
   it wraps with a `fallback` before it, as `wrap_controller` does.
@@ -1388,26 +1393,29 @@ Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflec
 ### The wrapper's signature
 
 ```gdscript
-func logged(wrapped: FunctionDeclaration, target: Controlled, call: Call<Controlled>): wrapped.returns
+func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns
 ```
 
 A wrapper is compiled once for each function it wraps, as a walker is for each member it walks:
 
-- `wrapped` is that function's declaration, known while compiling, so `wrapped.name` is text in the copy and
-  `if wrapped.returns == Nothing` keeps one branch.
-- `target` is the object the call runs on. Its type is any class or `type` the wrapped function's class fits, and
-  `call` is a `Call` of the same type.
-- `call` is the call itself ([reflection.md](reflection.md#a-call-built-before-it-runs)).
-  `call.arguments["amount"]` reads an argument, and assigning it replaces the argument the call runs with.
-  `call.call()` runs the next wrapper, or the function's own body after the last one, and answers what it answers.
-- The wrapper answers what the wrapped function answers. It may answer without calling `call.call()`, which skips
-  the call, or answer something other than what `call.call()` gave, which changes the call's answer.
+- `wrapped` is the wrapped function itself, a [function value](functions_and_operators.md#functions-are-values)
+  bound to the object the call runs on. `wrapped.owner` is that object, `wrapped.name` is text in the copy,
+  `if wrapped.returns == Nothing` keeps one branch, and `wrapped.declaration` is its declaration, for any other
+  question. Calling it, `wrapped(amount * 2)`, runs the next wrapper, or the function's own body after the last one,
+  with the arguments given; passed on as a value, it is the wrapped function like any other.
+- `call` is the call itself ([reflection.md](reflection.md#a-call-built-before-it-runs)), a `Call` of the type
+  the wrapper serves: any class or `type` the wrapped function's class fits. `call.arguments["amount"]` reads an
+  argument, and assigning it replaces the argument the call runs with. `call.call()` runs the next wrapper, or the
+  body, with the call's arguments, and answers what it answers.
+- The wrapper answers what the wrapped function answers. It may answer without calling on, which skips the call,
+  or answer something other than what the next one gave, which changes the call's answer.
 
 ### What a wrapped call does
 
 Every call of a wrapped function runs through its wrappers, wherever it comes from: a direct call, a function value,
 a `Call`, or a walk. The first wrapper of the list runs first and the body runs after the last; the list is in the
-order the compiler reached the appends. `wrapped.wrappers` lists the wrappers' declarations, and like
+order the compiler reached the appends. A declaration's `.wrappers` is a `List<Function>`: each wrapper function,
+bound to the one object of its singleton, so `.name` and `.declaration` answer about it; like
 `.calls` it is kept in the executable only when the program reads it while running
 ([reflection.md](reflection.md#spitefunctiondeclaration)).
 
@@ -1420,10 +1428,14 @@ The mistakes are compile errors at the append:
   never inside an 'if', 'while' or 'switch' the run would decide: pick the functions with 'fallback' before it`;
 - an append outside a singleton: `a wrapper runs on the one object of its class, so 'wrappers.append' is written in
   a singleton class: 'Probe' is not one`;
+- an append on something that is not a function declaration known while compiling, a function value
+  included: `'knocking.wrappers.append' adds a wrapper while compiling, so 'knocking' must be a function declaration
+  known while compiling, a walk's parameter over 'Class.functions' or 'Class.functions["name"]': a function value
+  has no wrappers`;
 - a wrapper without the signature above: `'traced' is not a wrapper: a wrapper is written 'func traced(wrapped:
-  FunctionDeclaration, target: Target, call: Call<Target>): wrapped.returns'`;
-- a target the wrapped class does not fit: `'traced' wraps a function of 'Door', which does not fit its target
-  'target: Rock'`;
+  Function, call: Call<Target>): wrapped.returns'`;
+- a target the wrapped class does not fit: `'traced' wraps a function of 'Door', which does not fit its call's
+  target 'call: Call<Rock>'`;
 - a wrapper appended to itself: `'traced' would wrap itself, so every call of it would run it again: leave it out
   of the functions it wraps`.
 
