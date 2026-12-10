@@ -198,6 +198,11 @@ writes none (`Hero()`) counts as written. A conversion the class lacks (`func He
 ([classes_and_files.md](classes_and_files.md)). Within one file each name is declared once; replacing is what a
 *later* file does.
 
+A folder named like a loaded root is that root's, not a class of the root around it, so `mods/package/` is never `Mods.Package`: `Mods.Package.Monster` names no class, and is refused
+as the class `Mods.Package` hiding `Package` would be
+([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)), so a folder meant as a class of its own
+gets a name no loaded root has.
+
 A file directly in a root is that root's own class and reopens nothing: `mods/monster.spite` is `Mods.Monster`, a
 class of its own beside `Package.Monster`. The program's classes sit inside its root class the same way, so a file
 of the program's own folders is never a reopening of a loaded folder's class: `game/world.spite` is `Game.World`,

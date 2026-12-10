@@ -838,7 +838,7 @@ plain value the default is its literal: `0`, `0.0`, `false` or `""`, which the e
 ### `null` is the one `Null`
 
 `null` is the literal for the one instance of `Null`, a library singleton (`spite_standard_library/common/spite/null.spite`)
-whose `to_string()` and `to_debug()` answer `null`, what a printed null shows. A `T?` is a `T` or that `Null`, and
+whose `to_string()`, `to_debug()` and `to_json()` answer `null`, what a printed null shows. A `T?` is a `T` or that `Null`, and
 nothing of it is in memory: a null is still a null pointer or a presence flag, and no object is made. `Null` is the
 case of a `switch` that a `T?` needs (`Null: return "none"`) and what `$value_type == Null` asks of a generic.
 
@@ -850,9 +850,11 @@ and narrows: as the condition of an `if` or a `while` it is rewritten, with a `f
 ### A function every member has is called on the union
 
 A `T?` is the union of `T` and `Null`, and a union whose every member has a function is called through it directly
-([unions](#unions)). `Null` has `to_string()` and `to_debug()`, so on a `T?` whose class has them too they need no
-narrowing: `text[0].to_string()` is the character, or `null` past the end, and `name.to_debug()` on a `String?` is
-`"Ada"` or `null`. Any other function or attribute of `T` is not one `Null` has, so it still waits for the value to
+([unions](#unions)). `Null` has `to_string()`, `to_debug()` and `to_json()`, so on a `T?` whose class has them too
+they need no narrowing: `text[0].to_string()` is the character, or `null` past the end, and `name.to_debug()` on a
+`String?` is `"Ada"` or `null`. The same holds where `T` is a `type` or an enum, whose values answer them
+through their own: `shown.to_debug()` on a `Shown?` (`type Shown { to_debug: Function<String> }`) calls the held
+object's `to_debug()` or answers `null`, and `mood.to_json()` on a `Mood?` is `"happy"` or `null`. Any other function or attribute of `T` is not one `Null` has, so it still waits for the value to
 be narrowed: `text[0].unicode` is refused, `'text[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a
 Rune?), so 'unicode' cannot be read from it yet`.
 

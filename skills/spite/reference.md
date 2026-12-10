@@ -116,7 +116,9 @@ rewritten to `Framework.Component` with a `fixed:` line. A file and a folder of 
 name side by side (`engine/renderer.spite` beside `engine/renderer/`) is an error, since a dotted name means one
 thing. A class that hides another class visible from a class around it (`Physics.Plugin` beside a root
 `Plugin`) is an error naming both; a class named like a standard-library class is not (`Geometry.Vector3` beside the
-library's `Vector3` is fine, and hides it inside `Geometry`). Three or more classes in one folder whose names start with the
+library's `Vector3` is fine, and hides it inside `Geometry`). A loaded root's folder named like another loaded root
+(`framework/projectile/` beside a loaded `projectile/`) reopens that root, so `Framework.Projectile.Spot` written
+anywhere is that hiding error, naming both folders and suggesting nothing: give the folder a name no root has. Three or more classes in one folder whose names start with the
 same whole word (`HighBlock`, `HighFunction`, `HighValue`) are an error: move them into the folder `high/` and name
 them `Block`, `Function`, `Value` (only the program's own classes count, so `spite/function.spite` reopening
 `Function` is fine). `load "folder"` inside a function loads another package (it takes literal text: a
@@ -689,7 +691,7 @@ stays in the package with no error, since another program loading it may need it
   (`listener.on_ring(3)` after `fallback listener.on_ring`). A `T?` fits a `type` that asks only for
   `to_string()` and `to_debug()` (null answers both with `null`), a `T?` of a `type` included:
   `console.print(attribute.value)` and a hole on any `T?` (`"{name}"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none, and so does
-  `name.to_string()` or `text[0].to_debug()` written out (a `T?` is `T` or `Null`, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
+  `name.to_string()`, `text[0].to_debug()` or `held.to_json()` written out, on a `T?` of a class, an enum or a `type` alike (a `T?` is `T` or `Null`, which answers all three, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
   first (`this value may be null (it is a Rock?), but a Singer is needed: ...`). A `type` with `?` takes any `T?`
   whose `T` fits, kept as it is (`var held: Component? = maybe_label()`, a `List<Component?>` item, a `render():
   Component?` answering a `Label?`). Every value answers `to_debug()`,
