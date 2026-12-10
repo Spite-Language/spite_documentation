@@ -717,7 +717,8 @@ the reflection object, and a program that never reads it that way has no such fi
 Two declarations of one program never share a fingerprint. Once a program reads one, the compiler works out the
 fingerprint of every class and every written function it compiles, the standard library's included, and two
 different names with the same number are a compile error naming both, at the later one:
-`'Probe.Clash.second' has the fingerprint 42, the same as 'Probe.Clash.first' (line 3 of clash.spite), and a fingerprint names one declaration for good: rename one of them`.
+`'FingerprintCollision.rqjgtleiamixkc' has the fingerprint 5729448045342575244, the same as 'FingerprintCollision.gtnpmjluulmrie' (line 9 of fingerprint_collision.spite), and a fingerprint names one declaration for good: rename one of them`
+(two names found by a search for one, as no real program meets them).
 With 64 bits such a pair is practically never met (around one chance in 10^12 among a few thousand declarations),
 but it is never silent. A clash with a class deleted long ago, which only saved data still names, is beyond what one
 build can see.
