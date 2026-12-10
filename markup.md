@@ -284,8 +284,10 @@ call of that getter, so the piece runs again when what the getter reads is writt
 
 A local whose value is not a chain of attributes, and a parameter or local of a function the piece calls, is followed
 by the object it holds each time the piece runs: when its line gives it a value, the piece starts listening to that
-object's attributes it reads (or to the changes of that list or dictionary), and when the piece runs again it stops
-listening to all of them and listens to what its locals hold this time. So the piece runs again when one of those
+object's attributes it reads, and when the piece runs again it stops listening to all of them and listens to what its
+locals hold this time. A local holding a list or dictionary is followed through what gave it its value, as the
+piece reads that line too: `var drawn = panel_layers()` runs the piece again when what `panel_layers` reads is
+written. So the piece runs again when one of those
 objects is written, and for no other write:
 
 ```gdscript
@@ -306,8 +308,7 @@ func name_at(index: Integer): String {
 
 `board.chosen = 1` runs the piece, and so does `board.items[1].name = "lid"` while `chosen` is 1, since `found` held
 that item when the piece last ran; a write of another item's `name`, or of any other attribute, runs nothing. A local
-whose value is `var drawn = panel_layers()` follows the list `panel_layers` answered, and `var held =
-hero.belonging_at(slot)` the object `belonging_at` answered. A member of what a call answers when that answer is a
+whose value is `var held = hero.belonging_at(slot)` follows the object `belonging_at` answered. A member of what a call answers when that answer is a
 number, a text or a `Boolean` (`points_left().to_string()`, `maximum_grade().maximum(1)`) reads nothing more than
 the call. A local the function makes itself (`var parts = List<String>()`, `var shown = Item()`) is its own, as the
 piece's other locals are. A chain through a followed local is followed link by link (`actor.position.x` listens to

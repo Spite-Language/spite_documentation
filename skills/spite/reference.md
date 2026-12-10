@@ -1295,7 +1295,8 @@ stays in the package with no error, since another program loading it may need it
   `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
   runs. A local that is not a chain of attributes, and a parameter or local of a function the piece calls
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
-  so writing that object's attributes (or changing that list) runs the piece, and nothing else does; a member of a
+  so writing that object's attributes runs the piece, and nothing else does (a list it holds is followed through
+  what gave it); a member of a
   call answering a number, text or `Boolean` (`points_left().to_string()`) reads only the call. A read the compiler
   cannot follow (a member of a call answering an object, a call through a function value) makes the piece run on
   every write of the component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
