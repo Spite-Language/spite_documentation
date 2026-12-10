@@ -949,7 +949,8 @@ name? no input
 A program that calls `live_allocations()` or `live_bytes()` counts every allocation and free it makes, as a
 `--debug-memory` build does; one that calls neither carries none of the counting. Both answer a `Long`, the
 difference between two calls is what a stretch of code left alive, and an object that goes out of its function counts
-as freed again.
+as freed again. A REPL build always counts, so a typed line can call them; a `--hot-reload` build counts only when
+its code calls them when it starts, and a save that first calls one is refused: start the program again.
 
 A program's command line is not a list to pick apart: every value on it is a named setting, `--name=value`, declared
 as an attribute of the program's `Environment` ([programs.md](programs.md#run-time-settings-environment)), which is
