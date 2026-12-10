@@ -306,6 +306,19 @@ padding 2
 gap 7
 ```
 
+### A refused walk
+
+A walk that cannot run is refused with what is wrong with that walk, never with the listing error that suggests the
+walk already written. The value walked may be `null` (`value: Styling?`), the walker may take more than one
+parameter, take something other than a `Spite.Attribute<...>` (or a `Spite.AttributeDeclaration`), or take one that may
+be `null`:
+
+```text
+shapes.spite:15: error: 'value.attributes.each(show_number)' walks a 'Shapes.Styling?', which may be null, and a walk needs the value whose attributes it lists: prove it present first, with 'fallback' or an 'if' (in Shapes.show_styled)
+shapes.spite:15: error: 'show_number' takes 2 parameters, and 'value.attributes.each(show_number)' calls it with one attribute at a time: take only the 'Spite.Attribute<...>' it reads (in Shapes.show_styled)
+shapes.spite:5: error: 'show_number' takes a 'Integer', and 'button.attributes.each(show_number)' hands it each attribute as a 'Spite.Attribute<...>': take the attribute it reads, as 'Spite.Attribute<Integer>' (in Shapes.Shapes)
+```
+
 ### Asking a question while compiling
 
 Every question a reflection object answers is a get-only attribute, so asking one is reading it, and on a constant
