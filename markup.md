@@ -312,8 +312,9 @@ whose value is `var held = hero.belonging_at(slot)` follows the object `belongin
 number, a text or a `Boolean` (`points_left().to_string()`, `maximum_grade().maximum(1)`) reads nothing more than
 the call. A local the function makes itself (`var parts = List<String>()`, `var shown = Item()`) is its own, as the
 piece's other locals are. A chain through a followed local is followed link by link (`actor.position.x` listens to
-`actor` for `position`, and to the object `position` holds), and a link whose class the compiler cannot read is
-reported as for any other object ([below](#a-read-the-compiler-cannot-follow)). The type of what a local holds is the
+`actor` for `position`, and to the object `position` holds). A link whose class the compiler cannot read is
+reported as for any other object ([below](#a-read-the-compiler-cannot-follow)), and the piece then also runs again
+whenever an attribute of the component is written, as it did before it was followed. The type of what a local holds is the
 one written on it, or the one the compiler reads from its value: an attribute, an entry of a list, what a function of
 the class or of the object's class answers, or the class it makes.
 
