@@ -1193,6 +1193,10 @@ rewrite into the file as it is written, tags and all, not into the code it build
 loop filled is then only returned, that local goes as well, so `var shown = ready.map_with_index(shortcut_of)` followed
 by `return shown` becomes `return ready.map_with_index(shortcut_of)`, as it does in any other file.
 
+An attribute nothing reads, which making does nothing, is removed from a file that holds tags the same way, from the
+file as it is written (`fixed: the attribute 'spare' was never read, and making it does nothing; removed it`). One that
+code still writes stays the error, since those writes sit in the code the tags were built into.
+
 ## What the compiler refuses
 
 ```

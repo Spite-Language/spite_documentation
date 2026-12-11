@@ -658,7 +658,7 @@ directly, 'label = clicks'`.
 What it writes depends on where the text stands: the value itself where the place converts it (assigned,
 declared, returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =
 clicks`), and `clicks.to_string()` anywhere else. A call in the hole stays the error where it would become an
-argument or a key, since a call is never inside another, and the error gives the line to write:
+argument, since a call is never inside another, and the error says to compute it first into a named `var`:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error
 var console = Console()
@@ -675,7 +675,7 @@ func count_words(): Integer {
 }
 ```
 ```diagnostic
-'"{count_words()}"' is a text of one value and nothing else: pass the value directly, 'words.append(count_words())'
+'"{count_words()}"' is a text of one value and nothing else: compute 'count_words()' first into a named 'var' and pass the name directly, since a call is never inside an argument
 ```
 
 A text with a written character beside the hole, or with two holes, is ordinary text.

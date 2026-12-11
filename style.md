@@ -461,7 +461,10 @@ Unused means unread anywhere in the source, not unreachable. A function nobody c
 public: its callers may be code this compile cannot see, and the production build drops it anyway
 ([compiler.md](compiler.md#development-builds-and-tree-shaking)). A member of a `type` nothing reads is never an
 error for the same reason: a `type` may be there for code in other packages. It still reads what it names, so what it
-reads counts as used. Every build compiles and checks it, so its `other.name` reads the class of `other`, as a
+reads counts as used. An attribute of a class that fits a `type` the program asks about is kept for it too, even when
+no code reads it: a `Cat` whose `name` only `Named` names is still a `Named` when a `Checker<Named>` asks
+`item.class.satisfies_type($wanted_type)` of it, or when `Cat.satisfies_type(Named)` is asked, since removing `name`
+would change the answer. Every build compiles and checks it, so its `other.name` reads the class of `other`, as a
 called one does. Only a body the compiler does not build (in a generic class, or one that
 takes a function, a shape or a member a walk hands it) counts its `x.name` for every class with a `name`, and so does one in a function a codegen
 or `Build` test cuts a branch from. A call there, `x.name()`, is a call and not a read: it counts only for an
@@ -713,7 +716,8 @@ func ConstructorArgument() {
 The compiler prints `fixed: 'Label("new")' was constructed inside an argument of 'labels.append', and a constructor
 call is never an argument; made it first on a line of its own, 'var label = Label("new")', and passed 'label'`, and
 the call becomes two lines, `var label = Label("new")` and `labels.append(label)`. It stays an error, naming the line to
-write, where the fix would need a choice: when the name is already taken in the function or the class, when an
+write, where the fix would need a choice: when the name is already taken in the function or the class (the line it
+names then takes the first free name, `label_2`), when an
 argument may be a conversion by name of a class that declares one, and in an `if`, `while` or `switch` condition. A
 singleton made inline is bound once beside the attributes instead ([above](#the-compiler-fixes-what-has-one-fix)):
 
@@ -737,7 +741,7 @@ func ConstructorArgumentError() {
 }
 ```
 ```diagnostic
-'Label("new")' is constructed inside an argument of 'labels.append': a constructor call is never an argument, so make it first on a line of its own, 'var label = Label("new")', and pass 'label'
+'Label("new")' is constructed inside an argument of 'labels.append': a constructor call is never an argument, so make it first on a line of its own, 'var label_2 = Label("new")', and pass 'label_2'
 ```
 
 A constructor is a call whose last name starts with an upper-case letter, so this covers a constructor inside

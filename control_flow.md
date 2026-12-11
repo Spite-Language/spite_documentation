@@ -622,9 +622,21 @@ hello 43
 
 **So a switch that is one early return is rewritten.** A switch with one class case and `_:`, each a single
 `return`, says no more than `if value.class == Class { return ... }` followed by what `_:` returns, and when both
-return `Boolean` literals, it is `return value.class == Class`. The compiler writes that form for you:
+return `Boolean` literals, it is `return value.class == Class`. The compiler writes that form for you, in every file
+of the program wherever its folder sits (a program kept inside a folder named `.spite` too, as this page's own
+programs are when they run as tests):
 
-```gdscript
+```gdscript title=single_case_switch/cat.spite
+func sound(): String {
+    return "meow"
+}
+```
+```gdscript title=single_case_switch/fish.spite
+func sound(): String {
+    return "blub"
+}
+```
+```gdscript title=single_case_switch/single_case_switch.spite entry
 union Creature {
     Cat
     Fish
@@ -644,6 +656,12 @@ func is_fish(creature: Creature): Boolean {
         _: return false
     }
 }
+```
+```output
+true
+```
+```diagnostic
+fixed: this switch only asked what 'creature' is; wrote 'return creature.class == Fish'
 ```
 
 The compiler prints `fixed: this switch only asked what 'creature' is; wrote 'return creature.class == Fish'`, and

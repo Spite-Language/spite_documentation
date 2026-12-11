@@ -491,7 +491,9 @@ monkey patch shows which file replaced what. `--desugar` goes one step further, 
 The members generated for tags and live blocks are printed as code that compiles: `Node<Spite.Tree.Placed>` written
 in a file names the library's tree type, a variable holding a singleton the compiler adds (`var _taking = Taking()`)
 is printed among the variables holding singletons, as the formatter writes it, a parameter a generated function never reads is printed
-with its `_` (`_given_to`), and the setter of an attribute written without a type (`var shown = false`) takes the type
+with its `_` (`_given_to`), a class is named as short as the file it is printed in can name it (`Row`, not
+`Shop.Row`, and `Function`, not `Spite.Function`), a member of the class itself is read by its name (`children`, not
+`this.children`), and the setter of an attribute written without a type (`var shown = false`) takes the type
 the attribute was given (`func set_shown(value: Boolean)`), so a printed folder of a program with tags and live blocks builds and runs as the same
 program too.
 
@@ -499,8 +501,9 @@ What is written is what the program **ends up with**, not what was written down:
 generator after it has run, so a class the generator never made is not there, and a generic template the program
 instantiates is printed from its merged file, so the printed program can instantiate it again. Tree shaking of a production build runs after that, so a library class
 the program never uses (`FileSystemWatcher`, `Tcp.Server`) may still be printed although it was dropped from the executable.
-The classes the compiler writes for itself (the copy table, the REPL's prompt, the fault report) are not printed:
-compiling the printed program writes them again.
+The classes the compiler writes for itself (the copy table, the REPL's prompt, the fault report, the types that guard a
+comparison of function values or of two objects against a cycle) are not printed: compiling the printed program writes
+them again, and a `spite` folder inside the printed program would be refused.
 
 Every class the program names comes from a file of the program or of the standard library, including `DynamicLibrary`,
 `String` and the numbers (`Integer`, `Long`, `Double`, ...), so every one of them is printed like a
