@@ -62,10 +62,10 @@ code when a reload or a REPL line first reaches it.
 | `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
 | `Windows.Kernel32`, `Linux.Kernel`, ... | the system libraries the standard library calls, one singleton each | [foreign_libraries.md](foreign_libraries.md#the-windows-and-linux-namespaces) |
-| `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the compiler's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
+| `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the library's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
 | `Class`, `Function`, ... | reflection | [reflection.md](reflection.md) |
 
-The other files of the library are the machinery these are built from, such as the time-zone readers. They are ordinary classes a program can read and the REPL can inspect, which a program
+The other files of the library are the machinery these are built from, such as the time-zone readers, or the code the compiler's own output calls, such as `Spite.Taking` and `Spite.Taken<T>` for tags a running piece takes back ([markup.md](markup.md#a-tag-made-while-a-piece-runs-is-taken-back)). They are ordinary classes a program can read and the REPL can inspect, which a program
 has no reason to call. Memory, the event loop and the threads the compiler runs work on are not classes of
 the library: the compiler writes them ([memory.md](memory.md#memory-belongs-to-the-compiler)).
 

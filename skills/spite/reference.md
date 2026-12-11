@@ -1293,7 +1293,7 @@ stays in the package with no error, since another program loading it may need it
   same tag made on that piece's last run, by `key` or else by position and depth, so a row keeps its state and is not
   made again; called where no piece runs, the function makes new objects. The compiler keeps them in a private
   `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
-  runs. A read the compiler cannot follow (a member of a call's answer, of a
+  runs (both library classes, like the tree type `Spite.Tree.Placed`; the compiler writes only the members that vary). A read the compiler cannot follow (a member of a call's answer, of a
   local that is not a chain of attributes, of a called function's local) makes the piece run on every write of the
   component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
   was written on, so an error inside a `{expression}` or a live `while` names the line written. A `{list}` on its own
@@ -1309,7 +1309,7 @@ stays in the package with no error, since another program loading it may need it
   declaring it, and a program's own `Node` is not it). In a class that declares it every tag is placed through `node`, and the
   tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
   (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
-  takes the last run's out with `child.node.remove()`; when it starts, every object the last run made loses the children
+  takes the last run's out with `holder.node.remove_children(at, count)`; when it starts, every object the last run made loses the children
   that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
   keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
   `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
@@ -1317,7 +1317,8 @@ stays in the package with no error, since another program loading it may need it
   `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree order, for a class or a `type` written at
   the call (they take `Node.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
   other branch left out; a class known only while running cannot make the list: error). Build a
-  tree by hand with `append(child)`, `insert(child, index)`, `remove()`; a placed child is moved; placing an object
+  tree by hand with `append(child)`, `insert(child, index)`, `remove()`, `remove_children(start, count)` (up to `count`
+  children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
   the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
   the steps follow the tags as written (a `<Body />` inside `Arena`'s `<Transform>` goes up through the tags placing
