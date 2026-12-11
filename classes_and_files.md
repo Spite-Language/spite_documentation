@@ -1182,6 +1182,15 @@ where both are reachable (`game/tcp/connection.spite` is `Game.Tcp.Connection` i
 `Physics.Plugin` and `Audio.Plugin`, hide nothing, a folder's class with no file of its own hides nothing, and neither does an `enum`, a `union` or a `type` declared inside a class, which is named through that
 class.
 
+A folder of a loaded root named like another loaded root, `framework/projectile/` beside a loaded `projectile/`, is
+not a class of its own: it reopens that root ([packages.md](packages.md#monkey-patching-mods)), so `Projectile.Spot`
+is the class of `framework/projectile/spot.spite`. Written through the root that holds the folder,
+`Framework.Projectile.Spot`, the name is the same mistake as hiding, at the line that writes it, with no suggestion:
+`the class 'Framework.Projectile' (framework/projectile) hides the class 'Projectile' (projectile): inside
+'Framework' the name 'Projectile' would mean this class, so give one of them a clearer name; until then the folder
+reopens 'Projectile', a root named like it, and 'Framework.Projectile.Spot' names no class`. A folder meant as a
+class of its own gets a name no root has (`framework/missile/`).
+
 A class of your own may be named like a library class: `geometry/vector3.spite` is `Geometry.Vector3`, and the
 library's `Vector3` is written `Spite.Vector3` wherever yours is nearer.
 

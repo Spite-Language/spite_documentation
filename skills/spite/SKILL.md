@@ -205,7 +205,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (every library class is `Spite.<Name>`, `Spite.String` or `Spite.Class`, written `String` and `Class` wherever
   nothing nearer has the name: the compiler rewrites `Spite.Class` to `Class` there with a `fixed:` line). A program's file stays in its root (`game/world.spite` is `Game.World`, never a
   reopening of a loaded `World`); a mod reopens another root's class through a folder named like that root
-  (`mods/package/monster.spite` is `Package.Monster`, `mods/game/monster.spite` is `Game.Monster`), and so does a
+  (`mods/package/monster.spite` is `Package.Monster`, `mods/game/monster.spite` is `Game.Monster`; written
+  `Mods.Package.Monster`, it is the hiding error naming both, so a folder meant as a class of its own takes a name no
+  loaded root has), and so does a
   loaded folder named like the root itself (`load "patches/physics_3_d"` after `load "physics_3_d"` reopens
   `Physics3D`'s classes). The last load wins: where several loads declare one member, the one loaded last stays, with no
   error, two versions or pinned commits of one package included; members it does not declare stay. A folder matches in
@@ -230,9 +232,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
-  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. `has_function` and
-  `argument_count` see the ones the compiler writes (`has_function("set_age")` is true); `.functions` lists the written
-  ones and the `equals` the compiler gives, not the accessors it writes.
+  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. The ones the compiler
+  writes are functions like written ones: `has_function("set_age")` is true, `.functions` lists `get_age` and `set_age`
+  after the written ones and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
+  `get_age()`) is fixed to the write or read it stands for, as a written one's is.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
@@ -243,7 +246,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `system.update_each(made_arguments(row))`); the body says which class. A class's `.name` is always its short name
   (a generic copy's with its classes, `Custom<Glow>`, which is also its key in `Class.instances`; the bare
   generic `Custom` is no class there, so any copy is matched with `kind.shares_same_generic_template(Custom<Glow>)`) and `.name_with_outer_classes` the dotted one; `.outer_class` is the folder's class it sits in (`null` at the root),
-  `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it; `.call_declarations` lists every construction of it the source writes, each with its arguments as written (`.value`, unless `.is_computed`) and its `.source_file`, `.source_line` and `.function_declaration` (the constructor it calls, whose `.source_file` and `.source_line` name the version the program runs), so an asset cook walks `Framework.Psd.call_declarations`. Find classes by walking,
+  `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it; `.call_declarations` lists every construction of it the source writes, each with its arguments as written (`.value`, unless `.is_computed`) and its `.source_file`, `.source_line` and `.function_declaration` (the constructor it calls, whose `.source_file` and `.source_line` name the version the program runs), so an asset cook walks `Framework.Psd.call_declarations`. To save or send a class or a function, use its `.fingerprint`: a `Long` (64-bit FNV-1a of `.name_with_outer_classes`, plus `.` and the function's name), the same in every build and every program while the name is, a number in the code when the class is known while compiling; a clash inside one program is a compile error, and a rename changes it. Find classes by walking,
   never by registering them: `Class.instances.each(bind)` (folders' classes included), `Theme.nested_classes.each(bind)` and
   `window.register_classes(Theme)` each make a copy of the walker per class, where the class is a type
   (`Binding<part>()`, `value.class == part` narrows). That proof is followed through the call: `closest(this, Camera)`,
@@ -420,6 +423,13 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   the object of its attributes; declare `func to_json(): String` to write it your way), so a union whose members all
   answer it is written too, `Json.Value` included: `JsonWriter<Json.Value>()` writes back what `JsonReader<Json.Value>()`
   read.
+- Between Spite programs and for saves, `BinaryWriter<T>()`/`BinaryReader<T>()` carry every value a message holds
+  with no code of yours: an enum as its number (number an enum's values with `=` so saves survive reordering), `T?`,
+  lists and dictionaries of them, a `Class` as its `.fingerprint` (read back from `Class.instances`, the program's own
+  classes), and a value held through a `type` of attributes as those attributes (read back as the `type`'s object). Not
+  a union, a function value, or a `type` asking for a function; the reader makes a class with constructor arguments
+  only when its constructor just stores each parameter in a public attribute (`Vector3<Float>`, `Color`). An attribute holding another object crosses as a copy; to name
+  an object the other end has, give it a number and write that. What to send, when and to whom is the program's.
 - A `[` on a new line starts a list literal, never an index into the line above: `[Root].each(registry.register)`
   is a statement of its own.
 - Every place names what it holds: an attribute, a parameter, an answer, a local and a generic's value are a class, a

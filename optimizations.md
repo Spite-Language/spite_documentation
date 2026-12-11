@@ -829,6 +829,19 @@ search is written: a small set, or one made from a literal and searched once, is
 
 What you can notice is time and memory: the index is a `Dictionary` the list holds, and `--debug-memory` counts it.
 
+### A list used as a queue keeps where it starts
+
+A `List` that the program only appends to, takes from the front with `remove_first`, counts (`count`, `is_empty`),
+peeks at (`first`, `list[index]`) and clears keeps where its first item is instead of moving every later item down
+at each `remove_first`, so `while not waiting.is_empty() { var next = waiting.remove_first() ... }` takes the same
+time per item however long the queue is. Write the queue that way: no index of your own beside the list. The room
+in front is given back once the queue empties, or once it is at least half the list. Any other use of the list
+anywhere (`each`, `join`, `list[index] =`, `insert`, `remove_last`, handing it to a function value, holding it in
+another list, a thread reaching it) keeps it a plain list, which answers the same, only slower.
+
+What you can notice is time: a million `remove_first` calls take what ten queues of a hundred thousand take, where
+the plain list took minutes.
+
 ## Text and bytes
 
 ### Text joined in one piece
@@ -1263,7 +1276,11 @@ by name (`names.each(say_hello)`) is never made into a function value at all. Th
 arguments when asked. A copy that finds a call to copy again stops at a function it already copied on the way
 (a recursion), so the copies end; past 64 copies in a program, a size budget, a call calls the function as
 written. The copy is kept only when knowing the
-closure made a call direct or decided a test.
+closure made a call direct or decided a test. A call the compiler cannot follow inside the walk, such as the
+`append` of `map`, forgets only the objects it is handed, so the closure stays known. And a copy called from one
+place that reads the closure only for the object its function is bound to is handed that object instead, so the
+closure is never made: `(0..count - 1).each(visit)` and `items.map(shown)` allocate no more than the loop they
+replace.
 
 ```spite
 var _rounds = 200

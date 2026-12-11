@@ -198,6 +198,11 @@ writes none (`Hero()`) counts as written. A conversion the class lacks (`func He
 ([classes_and_files.md](classes_and_files.md)). Within one file each name is declared once; replacing is what a
 *later* file does.
 
+A folder named like a loaded root is that root's, not a class of the root around it, so `mods/package/` is never `Mods.Package`: `Mods.Package.Monster` names no class, and is refused
+as the class `Mods.Package` hiding `Package` would be
+([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)), so a folder meant as a class of its own
+gets a name no loaded root has.
+
 A file directly in a root is that root's own class and reopens nothing: `mods/monster.spite` is `Mods.Monster`, a
 class of its own beside `Package.Monster`. The program's classes sit inside its root class the same way, so a file
 of the program's own folders is never a reopening of a loaded folder's class: `game/world.spite` is `Game.World`,
@@ -659,8 +664,9 @@ The order of a file ([style.md](style.md#a-file-is-ordered)) is a fix only the c
 refused for it where no compile would put it back. A file past the program's root that sits in the program's own
 repository (the nearest folder at or above the program holding `.git`) is the programmer's own: it is grouped like
 the program's files, with the same `fixed:` lines, wherever the program sits in the repository (a check program in
-`prototype/checks/` grouping the `src/` it loads). Only the order is written there; every other fix in that file
-stays the error it was. A file outside that repository (a sibling repository, a pinned copy under `.spite/git/`, the
+`prototype/checks/` grouping the `src/` it loads). The fixes found after reading (a check the proofs made needless,
+a loop a member template replaces, a renamed member) are written there as in the program's files; the fixes found
+while reading it (formatting, names, prop numbers) are its own compile's. A file outside that repository (a sibling repository, a pinned copy under `.spite/git/`, the
 standard library) is never refused over its order: its own compile groups it.
 
 ## Why a dependency is a line in `load`

@@ -53,7 +53,10 @@ starting a statement of its own: `[Root].each(registry.register)` below another 
 `insert`, `remove_first`, `remove_at` and `remove` move every later element, and `contains` looks at each in turn, unless
 the list is only appended to, searched and read: then the compiler keeps a hash index beside it and `contains` and
 `index_of` take the same time however long it is
-([a list used as a set](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index)). An empty
+([a list used as a set](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index)); and a list that is only appended
+to, taken from the front with `remove_first`, counted and peeked at (`first`, `list[index]`) is a queue: the compiler
+keeps where it starts, so `remove_first` moves no item
+([a list used as a queue](optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts)). An empty
 list has no buffer; the first element gets one of four slots, and a full buffer is resized to twice its size.
 
 Names say where: `append` and `prepend`, never `add`; `remove_last`, never `pop`, and the error says

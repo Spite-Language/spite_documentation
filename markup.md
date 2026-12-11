@@ -280,6 +280,45 @@ the functions they call read, the same way as the brace's own lines. Reading an 
 name with a getter and no attribute of its own (`var shown = shown_color` with `func get_shown_color(): Color`), is a
 call of that getter, so the piece runs again when what the getter reads is written.
 
+### A local is followed by what it holds
+
+A local whose value is not a chain of attributes, and a parameter or local of a function the piece calls, is followed
+by the object it holds each time the piece runs: when its line gives it a value, the piece starts listening to that
+object's attributes it reads, and when the piece runs again it stops listening to all of them and listens to what its
+locals hold this time. A local holding a list or dictionary is followed through what gave it its value, as the
+piece reads that line too: `var drawn = panel_layers()` runs the piece again when what `panel_layers` reads is
+written. The same holds for a list given among the children a tag is passed, since the block is made again with
+its line, and for a block after that line reading it (`while index < drawn.count()`). So the piece runs again when one of those
+objects is written, and for no other write:
+
+```gdscript
+var items = List<Item>()
+var chosen = 0
+var children = List<Panel>()
+
+func Board() {
+    <Panel title={name_at(chosen)} />
+}
+
+func name_at(index: Integer): String {
+    var found = items[index]
+    fallback found
+    return found.name
+}
+```
+
+`board.chosen = 1` runs the piece, and so does `board.items[1].name = "lid"` while `chosen` is 1, since `found` held
+that item when the piece last ran; a write of another item's `name`, or of any other attribute, runs nothing. A local
+whose value is `var held = hero.belonging_at(slot)` follows the object `belonging_at` answered. A member of what a call answers when that answer is a
+number, a text or a `Boolean` (`points_left().to_string()`, `maximum_grade().maximum(1)`) reads nothing more than
+the call. A local the function makes itself (`var parts = List<String>()`, `var shown = Item()`) is its own, as the
+piece's other locals are. A chain through a followed local is followed link by link (`actor.position.x` listens to
+`actor` for `position`, and to the object `position` holds). A link whose class the compiler cannot read is
+reported as for any other object ([below](#a-read-the-compiler-cannot-follow)), and the piece then also runs again
+whenever an attribute of the component is written, as it did before it was followed. The type of what a local holds is the
+one written on it, or the one the compiler reads from its value: an attribute, an entry of a list, what a function of
+the class or of the object's class answers, or the class it makes.
+
 ### A live piece only reads
 
 A live piece runs again whenever what it reads is written, so it must not write itself: a brace, a block or a call
@@ -309,14 +348,15 @@ A read the compiler cannot follow while compiling makes the piece run again when
 is written, and the compiler reports where, as a note that does not stop the build:
 
 ```
-slot.spite:6: note: '{first.name}' reads 'first.name', which the compiler cannot follow while compiling, so it runs again whenever an attribute of 'Slot' is written
+slot.spite:6: note: '{pick().name}' reads 'pick().name', which the compiler cannot follow while compiling, so it runs again whenever an attribute of 'Slot' is written
 ```
 
-These are: a member of what a call answers (`pick().name`), a member of a local whose value is not a chain of
-attributes (`var first = pick()`, then `first.name`), a member of a parameter or local of a called function, a call
-through a function value kept in an attribute or local, and a local given a value where it cannot be run again
-([above](#a-local-given-again)). An object whose class the compiler cannot read (a `type`, a union, or a class of the
-standard library other than a list or dictionary) is reported the same way, and its writes are not heard.
+These are: a member of what a call answers when the answer is an object (`pick().name`), a call through a function
+value kept in an attribute or local, and a local given a value where it cannot be run again
+([above](#a-local-given-again)). A local or parameter is followed by what it holds instead
+([above](#a-local-is-followed-by-what-it-holds)). An object whose class the compiler cannot read (a `type`, a union, or a class of the
+standard library other than a list or dictionary) is reported the same way, and its writes are not heard. A class of
+a folder the program loads (`load "shop"`) is read like the program's own, and its writes are heard.
 
 ### An error in a live piece names its line
 
@@ -1135,8 +1175,10 @@ fit in 120 columns, otherwise one attribute per line with the closing `>` or `/>
 own line one level deeper; text with its holes on one line, and a tag holding only text on the tag's line when it
 fits (`<Label>{count} items</Label>`); a tag with no children self-closing, with one space before `/>` on its line
 (`<Ui.Image />`) and none before an opening tag's `>` (`<Ui.Text>`), whichever way it was written; `name="text"` and
-`name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and not by
-those found after building, which it tells as errors instead.
+`name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and by those
+found after building in every function that reads the same as written: the file is read again from its text, that
+function takes the fix and the tags elsewhere stay tags. A function that holds tags is built from them, so a fix
+found after building inside it is told as an error instead.
 
 ## What the compiler refuses
 

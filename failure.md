@@ -252,7 +252,7 @@ Proving it again is a check like any other: `fallback`, `crash` or `if` on the s
 
 A write to an earlier attribute of the path undoes the proof whatever it writes, since it changes which object is read: after `fallback rack.shelf.item`, `alias.shelf = empty` means `rack.shelf.item` must be proven again, and so does a call that may assign `shelf`.
 
-A write to an object made in the same function reaches nothing proven until that object has been handed on: stored, copied, passed, called a function on, or returned. Fill it first, hand it on after. `var fresh = Shelf()`, `fresh.item = first`, `kept = fresh` is free; a later `fresh.item = null` undoes what was proven about `kept.item`.
+A write to an object made in the same function reaches nothing proven until that object has been handed on: stored, copied, passed, called a function on, or returned. Fill it first, hand it on after. `var fresh = Shelf()`, `fresh.item = first`, `kept = fresh` is free; a later `fresh.item = null` undoes what was proven about `kept.item`. A constructor's write through an attribute only its own default makes (`var workshop = Workshop()`, then `workshop.hero = this`) reaches nothing a caller proved either, since that object did not exist yet, also when a setter does the write.
 
 A call between a proof and a read undoes the proof only when the call may change what the proof depends on. The compiler follows the called function, and everything it calls, to see
 which attributes it can assign and which lists it can shrink (`clear`, `remove_at`, `remove_first`,
@@ -1296,8 +1296,10 @@ Read it left to right:
 - **Where**, as `path:line`, class and function: the Spite function the faulting instruction is in, with the line
   that function starts on: a fault has no Spite line of its own. `-	-	-` means it is in no Spite function:
   inside a foreign library or the C library.
-- `address=`: the address that could not be read or written. `code=` (Windows) is the exception code, `signal=`
-  (Linux, macOS) the signal number.
+- `address=`: the address that could not be read or written. `code=` is the exception code. A Linux build names
+  the code its signal stands for, so a report reads the same on both: `SIGSEGV` and `SIGBUS` are `0xc0000005`, or
+  `0xc00000fd` (`stack-overflow`) when the address is beside the stack, `SIGFPE` is `0xc0000094` and `SIGILL`
+  `0xc000001d`.
 - `at=`: the file the faulting instruction is in (the program itself or a foreign library) and its offset from
   the start of that file, which `llvm-objdump -d` or a debugger turns into the instruction.
 - `foreign=`: the foreign function the faulting thread is in, the `library=` it is in, and `from=` the line of Spite

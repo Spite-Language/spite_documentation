@@ -131,7 +131,11 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 
 - **Proves**: a narrowed attribute read is still valid after a call.
 - **Rule**: a narrowed attribute read is refused when a call between the check and the read may assign that
-  attribute, followed through everything the call reaches. A constructor's writes to its own object do not count; a
+  attribute, followed through everything the call reaches. A constructor's writes to its own object do not count,
+  nor its writes through an attribute that nothing but its own default gives a value, a new object
+  (`var workshop = Workshop()`, then `workshop.hero = this` in the constructor): that object is made by the same
+  construction, after anything the caller proved. The same holds when that write runs through a setter, or any
+  call on that object: what it writes to its own object is new, while what else it calls still counts. An attribute given a value anywhere else still counts; a
   wait writes nothing in a program in which the compiler starts no waiting work, and anything in one where it does; a call
   through a function value reaches only the functions that can flow into what it calls: the local, parameter,
   attribute, list or generic class (an observer's `List<Function<V, Nothing>>`) it was stored in, followed
@@ -156,7 +160,10 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   When the call shrinks the list through other functions, the refusal names them, shortest chain first, so a
   package's loop refused only beside some program names the program code that undoes it:
   `'item_outer_height(...)', through 'Game.counted' and 'Game.trim', inside this loop may shrink what it reads, ...`.
-  Remove or change what the chain names and the proof stands again.
+  Remove or change what the chain names and the proof stands again. A call that may assign is named the same way,
+  and a step through a function value an attribute holds names that attribute and where the program set it, so an
+  error inside a package points at the program line that made the reach:
+  `'pause(...)', through 'on_pause' (set to 'Program.close_stream' at program/program.spite:6) and 'Streams.close', may assign '_stream' again, ...`.
 - **Buys**: no re-check after a harmless call, and a call that may null what was proven is never read past.
 - **Falls back**: refused: `'keeper.target' was proven before line 12, where 'forget(...)' may assign 'target'
   again, so this read would use what the call left there, unproven: prove 'keeper.target' again after that line`.

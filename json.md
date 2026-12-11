@@ -95,8 +95,9 @@ type the reader reads itself, not only a `String`: a class with `func Level(from
 number, and one with `func Weight(from: Float): Weight?` from a decimal one. A class with several conversions is read
 through the first one it declares, so a JSON text where that one expects a number is `null` even when a later
 conversion takes text. A class with
-neither is a compile error at the line that makes the reader, naming both forms. `BinaryReader` makes a class only
-the first way: bytes hold its attributes, never what a conversion takes. A `Buffer` is the one class it reads without
+neither is a compile error at the line that makes the reader, naming both forms. `BinaryReader` never converts:
+bytes hold its attributes, never what a conversion takes, so it makes a class without arguments, or one whose
+constructor only stores its parameters ([below](#a-class-made-with-arguments-is-read-through-its-constructor)). A `Buffer` is the one class it reads without
 making it empty first: its bytes are written by value (below).
 
 ```gdscript title=json_converted/version.spite
@@ -340,6 +341,180 @@ A part of a buffer someone else laid out is taken first with `read_buffer_at(pos
 buffer that holds a point and then a name is read with one `read_buffer_at` for each, and reading the whole buffer as a
 point fails, since bytes are left over.
 
+## Values that cross between programs
+
+A message or a save holds more than numbers and text: which way a character faces, which buff it wears, what it is
+seen through. Each of these goes through `BinaryWriter` and `BinaryReader` like any other value, so a program writes
+the plain class it means and the pair carries it. What to send, when, to whom and how reliably is the program's (a
+game's network framework, say); the pair only turns values into bytes and back.
+
+### An enum crosses as its number
+
+An enum value is written as its number: the one its enum gives it with `=`
+([values_and_types.md](values_and_types.md#numbering-an-enums-values)), or its place counting from 0 in an enum
+that numbers none. Numbering an enum is how it keeps its meaning on the wire and in saved files: values added
+between the others, or written in another order, leave every number as it was. An enum without numbers changes its
+bytes when its values are reordered, as its schema does.
+
+The number takes 1 byte when every number of the enum is between 0 and 255, 2 bytes when every one is between 0 and
+65 535, and otherwise 4, as a signed `Integer`. Reading a number no value of the enum has fails the read.
+
+```gdscript title=enum_crosses_as_its_number/enum_crosses_as_its_number.spite entry
+enum Course {
+    'north' = 10
+    'south' = 20
+    'far_west' = 300
+}
+
+var console = Console()
+
+func EnumCrossesAsItsNumber() {
+    var course: Course = 'far_west'
+    var writer = BinaryWriter<Course>()
+    var bytes = writer.write(course)
+    var size = bytes.count()
+    var low = bytes[0]
+    var high = bytes[1]
+    console.print("bytes:", size, low, high)
+    var reader = BinaryReader<Course>()
+    var read = reader.read(bytes)
+    crash read
+    console.print(read)
+}
+```
+```output
+bytes: 2 44 1
+far_west
+```
+
+### A class value crosses as its fingerprint
+
+A `Class` (an attribute `buff: Class`, a `List<Class>` of the parts a character wears) is written as its
+`.fingerprint`, 8 bytes, which stays the same in every build while the class's name does
+([reflection.md](reflection.md#a-fingerprint-names-a-declaration-for-good)). It is read back as the class of the
+reading program with that fingerprint, found among `Class.instances`, so a server and a client built from different
+parts of one source, or a later release reading an older save, get the same class back. A fingerprint that no class of
+the reading program has fails the read; that includes the standard library's classes, which `Class.instances` does not
+list, so a `Class` that crosses is one of the program's own.
+
+```gdscript title=class_crosses_as_its_fingerprint/look/hair.spite
+var color = "red"
+```
+```gdscript title=class_crosses_as_its_fingerprint/look/boots.spite
+var size = 41
+```
+```gdscript title=class_crosses_as_its_fingerprint/class_crosses_as_its_fingerprint.spite entry
+var console = Console()
+
+func ClassCrossesAsItsFingerprint() {
+    var worn: List<Class> = [Look.Hair, Look.Boots]
+    var writer = BinaryWriter<List<Class>>()
+    var bytes = writer.write(worn)
+    var size = bytes.count()
+    console.print("bytes:", size)
+    var reader = BinaryReader<List<Class>>()
+    var read = reader.read(bytes)
+    crash read
+    read.each(wear)
+}
+
+func wear(part: Class) {
+    var made = part()
+    var shown = made.to_debug()
+    console.print(shown)
+}
+```
+```output
+bytes: 17
+Hair { color: "red" }
+Boots { size: 41 }
+```
+
+### A type crosses as its attributes
+
+A value held through a `type` of attributes ([values_and_types.md](values_and_types.md#inline-types-and-duck-typing))
+is written as the attributes the `type` asks for, in the order it writes them, whatever class the value really is.
+It is read back as the `type`'s own object, its default object, with those attributes filled, so
+`.class` answers the `type`. A `type` that asks for a function is refused at the line that makes the writer or
+reader, since a function value has no binary form. JSON still refuses a `type`.
+
+```gdscript title=type_crosses_as_its_attributes/player.spite
+var name = "ada"
+var weapon = "sword"
+var power = 8
+```
+```gdscript title=type_crosses_as_its_attributes/type_crosses_as_its_attributes.spite entry
+type Loadout {
+    weapon: String
+    power: Integer
+}
+
+var console = Console()
+
+func TypeCrossesAsItsAttributes() {
+    var hero = Player()
+    var loadout: Loadout = hero
+    var writer = BinaryWriter<Loadout>()
+    var bytes = writer.write(loadout)
+    var size = bytes.count()
+    console.print("bytes:", size)
+    var reader = BinaryReader<Loadout>()
+    var read = reader.read(bytes)
+    crash read
+    console.print(read.class, read.weapon, read.power)
+}
+```
+```output
+bytes: 10
+Loadout sword 8
+```
+
+### A class made with arguments is read through its constructor
+
+`Vector3<Float>`, `Color` and many small classes of a program are made with arguments: `Vector3(1.0, 2.0, 3.0)`.
+`BinaryReader` reads such a class, alone or in a list, when its constructor does nothing but store each parameter in a
+public attribute of its own, one line each, in the order of the parameters (`x = starting_x`), with numbers, text or
+enum values as the parameters and no setter of the class's own on those attributes. The compiler proves that from the
+constructor, and the object is then made through its constructor with the values the bytes hold, so it is exactly the
+object `Vector3(1.0, 2.0, 3.0)` makes. The bytes do not change: they are its attributes in order, as for any class. A
+constructor that does more (works something out, checks, calls) cannot be filled from bytes, and the reader is refused
+at the line that makes it: `... 'Order.items' is Item, whose constructor takes arguments, so the reader cannot make one
+to fill: give Item a constructor without parameters, or one that only stores each parameter in a public attribute`.
+
+```gdscript title=vectors_in_a_list/vectors_in_a_list.spite entry
+var console = Console()
+
+func VectorsInAList() {
+    var path = List<Vector3<Float>>()
+    var start = Vector3(1.0, 2.0, 3.0)
+    path.append(start)
+    var end = Vector3(4.0, 5.0, 6.0)
+    path.append(end)
+    var writer = BinaryWriter<List<Vector3<Float>>>()
+    var bytes = writer.write(path)
+    var size = bytes.count()
+    console.print("bytes:", size)
+    var reader = BinaryReader<List<Vector3<Float>>>()
+    var read = reader.read(bytes)
+    crash read
+    var last = read.last()
+    crash last
+    console.print(last.x, last.y, last.z)
+}
+```
+```output
+bytes: 25
+4 5 6
+```
+
+### An object another object holds crosses as a copy
+
+An attribute holding another object is written as that object's own attributes, and read back as a new object: the
+bytes carry what it holds, never which object it was. Two attributes that held one object read back as two objects.
+Which object a number names belongs to the world that holds the objects, so naming an object the other end already
+has (a piece of a game world by its number in that world, say) is the program's or its framework's: it gives the
+object a number of its own and writes the number.
+
 ## What each type becomes
 
 | Spite | JSON | Binary |
@@ -350,24 +525,26 @@ point fails, since bytes are left over.
 | `Integer`, `UnsignedInteger`, `Float` | a number | 4 bytes, little-endian (`Float` as its IEEE 754 bits) |
 | `Long`, `UnsignedLong`, `Double` | a number | 8 bytes, little-endian (`Double` as its IEEE 754 bits) |
 | `Boolean` | `true` or `false` | 1 byte, `1` or `0` |
-| an enum | its value's name, as text | its index in the enum, in 1 byte for up to 256 values, 2 up to 65 536, else 4 |
+| an enum | its value's name, as text | its number ([above](#an-enum-crosses-as-its-number)): 1 byte when every number of the enum is 0 to 255, 2 when 0 to 65 535, else 4 |
+| `Class` | | its `.fingerprint`, 8 bytes ([above](#a-class-value-crosses-as-its-fingerprint)) |
 | a class | an object, one key per attribute, or what its own `to_json()` answers | its attributes, one after another in declaration order, with nothing around them |
 | `List<T>` | an array | its count as a count, then each element |
 | `Dictionary<Key, Value>` | an object, one key per entry; a number key as the number in quotes, an enum key as its name | its count as a count, then each key as its type is written (a `String`, or the whole number) and its value |
 | `T?` | `null`, or what `T` becomes | 1 byte, `0` for empty or `1` followed by what `T` becomes |
 | a union | what the member it holds becomes | refused |
+| a `type` of attributes | refused | the attributes the `type` asks for, in its order ([above](#a-type-crosses-as-its-attributes)) |
 | `Buffer` | | its byte count as a count, then its bytes |
 
 A **count** is an unsigned LEB128 varint: seven bits per byte, low bits first, the top bit set on every byte but
 the last, so a count below 128 is one byte.
 
 Anything else a class holds (another class, a list of lists, a dictionary of classes) is one of these again,
-so each writer and reader goes as deep as the class does. A `type` or a function value anywhere in what they see
-has no form in either, and neither has a `union` for the readers and `BinaryWriter`, which could not say which member
+so each writer and reader goes as deep as the class does. A function value anywhere in what they see has no form in
+either, a `type` has none in JSON and in binary only when it asks for a function, and neither has a `union` for the readers and `BinaryWriter`, which could not say which member
 a value is; making one is a compile error at your line, naming the attribute: `JsonReader cannot read 'Owner':
 'Owner.pet' is the union Pet, and JSON does not say which member a value is`, or `BinaryReader cannot read 'Owner':
 'Owner.pet' is the union Pet, and the bytes do not say which member a value is`. `JsonWriter` writes a union whose
-members all answer `to_json()` ([below](#every-type-answers-to_json)) and names the member that does not. A `type` or a function value is refused the same way, with a reason that ends
+members all answer `to_json()` ([below](#every-type-answers-to_json)) and names the member that does not. A function value, or a `type` where it has no form, is refused the same way, with a reason that ends
 `has no JSON form` or `has no binary form`. The compiler looks everywhere the walk goes (through a `T?`, a list's
 elements, a dictionary's values and every attribute of every class it reaches) and names the attribute that holds the
 trouble, `Owner.pet`, so a union inside a list is found where the list is. Keep what they see to the types in this
@@ -461,7 +638,7 @@ keys it was given, so a class's own `to_json()` is not used by that writer.
 The table above is the whole format, and it is stable: it depends only on the class's attributes, their order and
 their types, never on the machine, the compiler's version or the build, so bytes written today read back
 tomorrow, on another machine, from a program built another way. What changes it is changing the class (adding,
-removing, reordering or retyping an attribute, or reordering an enum's values), and then both ends must be built
+removing, reordering or retyping an attribute, reordering an enum's values that have no numbers, or renumbering one), and then both ends must be built
 from the new source, since nothing in the bytes says which class they are or what it held.
 
 - **No header, no keys, no padding.** The bytes are the value and nothing else, so values can follow each other in
@@ -520,8 +697,10 @@ true false
 `Place` has exactly `Point`'s bytes, but it is another class, so its hash differs. The hash is the 64-bit FNV-1a
 of a text the compiler writes, and which a program never sees: `Point{across:Integer;down:Integer}`, lists as
 `List<...>`, dictionaries as `Dictionary<String, Integer>` (the key's type, then the value's),
-`T?` with a `?`, an enum as its qualified name and its values in brackets (`Holder.Mood(calm,angry)`), and a class
-already being written, a recursive one, by its name alone. Private attributes and attributes holding a singleton are
+`T?` with a `?`, an enum as its qualified name and its values in brackets (`Holder.Mood(calm,angry)`; an enum that
+numbers its values with each number, `Holder.Role(admin=99,user=100)`), a `Class` as `Class`, a `type` like a class,
+its name and the attributes it asks for in braces, and a class or `type` already being written, a recursive one, by
+its name alone. Private attributes and attributes holding a singleton are
 not in the text. The same classes give the same hash in
 every build and on every machine; renaming, adding, removing, reordering or retyping an attribute changes it.
 

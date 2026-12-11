@@ -35,6 +35,13 @@ statement in the high representation, and each `function` line, ends the same wa
 in braces, `{name=x ...}`, a list of values `[{...}, {...}]`, a block `{statements=3 statements line=12 ...}`, a type
 its name, a function its key, and a missing one `null`.
 
+Where a program goes parallel shows in the low representation by name (D4432): a thread starts as
+`r5 = a thread running _pool_worker(r3)`, and the pool and the scheduler take a lock (`lock r4`, `unlock r4`), wait
+(`wait on the condition r6, giving back the lock r4 while it waits`), wake (`wake one thread waiting on the condition
+r6`), let a thread go, read the clock and pause with instructions of their own. No system's function (`CreateThread`,
+a futex) is named there: each system writes its own form of them
+([the list](https://github.com/Spite-Language/spite_compiler/blob/master/OPTIMIZATIONS.md#the-thread-primitives-are-instructions-of-their-own)).
+
 Every drop, free and retain also ends with ` | site: ` and where it comes from: the name it lets go (a local, a
 parameter, an attribute, or `a made Badge` for a value nothing names), the line, and why it happens there, for example
 `` site: `badge` at line 26: the end of its scope ``. The reasons are the end of a scope, the function returning, an
@@ -228,9 +235,10 @@ output read through pipes and `poll`), time zones (the TZif files of `/usr/share
 reading, rounded as `strtod` rounds), and sockets (TCP, UDP, WebSocket, HTTP; a host name is looked up in `/etc/hosts`,
 then asked of the name servers `/etc/resolv.conf` lists). Every one of them is a system call `Linux.Kernel` declares,
 and no C library is used (D4189). A crash prints its words on the error stream and ends with its exit code (the low 8
-bits of the code, as Linux keeps). It runs on one thread: the work the compiler spreads over the processors runs on the
-thread that hands it over, and a thread of its own (the alarm of a wait with a time limit) is refused. What is not
-built yet is refused while compiling, naming what is missing, never left to fail while running:
+bits of the code, as Linux keeps). It runs on threads as a Windows build does: the work the compiler spreads over the
+processors runs on a pool of Linux threads (`clone`, each with its own stack and thread block), and the pool's locks,
+condition variables and joins wait on futexes. What is not built yet is refused while compiling, naming what is
+missing, never left to fail while running:
 
 - a foreign library (`DynamicLibrary`, `ForeignCallback`) is refused, since a static executable has no loader to open
   one yet (Spite-Language/spite_standard_library#57): only the kernel's system calls `Linux.Kernel` declares are
@@ -250,10 +258,13 @@ runs the Linux suite there, so a proof can be split between a Windows and a Linu
 The spec suite runs on a Linux machine with one command from Windows
 ([spite_spec's README](https://github.com/Spite-Language/spite_spec#the-suite-on-linux)): every test whose Linux
 build is not refused is built, copied over ssh and run there. A crash names its frames as on Windows (walked through
-the frame pointers), and the command line reaches the program with Windows' quoting, so the settings read the same.
+the frame pointers, through resumable functions too), and the command line reaches the program with Windows' quoting,
+so the settings read the same. A native fault (a null read, a stack overflow, a division by zero, an illegal
+instruction) is reported as on Windows ([failure.md](failure.md#what-a-native-fault-reports)): the program listens
+for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` on an alternate stack each thread has, and writes the same
+`spite.fault` line and function lines.
 
-A crash that is a native fault (a null read, a stack overflow) is not reported by a Linux build yet: the kernel stops
-the program with its signal (spite_compiler#212). A foreign library a program opens without calling it
+A foreign library a program opens without calling it
 (`DynamicLibrary("kernel32.dll")`) is not refused yet: it fails to open when the program runs.
 
 ## Build options

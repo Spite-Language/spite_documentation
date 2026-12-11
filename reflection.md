@@ -454,11 +454,10 @@ branch is never compiled: `copy_told` is the plain write `kept.told = fresh.told
 lookup that finds nothing (`functions["reset_{name}"]` for an attribute with no `reset_` function), where it is the
 branch kept.
 
-A setter or getter the compiler writes has no declaration object while running, so a `var` naming one is only tested
-(`if setter`) and called through (`Call(setter, kept)`); anything else is refused (`'setter' is 'set_told',
-which the compiler writes for every attribute and keeps no declaration of while running: ...`). A walk over
-`.functions` lists the functions a class writes and the `equals` it is given, as a lookup by a name known only while
-running does, so a class that writes no `equals` never has an empty `.functions`.
+A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it
+(D4185): a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
+the functions a class writes, the `equals` it is given and the setters and getters the compiler writes, as a lookup
+by a name known only while running does, so a class never has an empty `.functions`.
 
 A hole that reads a value known only while running leaves the lookup to run time, as above: a `Call` through
 it fills no arguments.
@@ -609,8 +608,10 @@ Three fields stay nullable, each because the value can really be absent:
 | `Attribute<Value>.value` | the instance's field holds `null` when the attribute is itself nullable |
 | `FunctionDeclaration._returned_literal`, behind `.returned_literal` | only a function whose body is one `return` of a text literal has one; reading it of another halts |
 
-A class's `.functions` lists the functions it declares, the template instances generated for it and the `equals` the
-compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals)), once compiling
+A class's `.functions` lists the functions it declares, the template instances generated for it, the `equals` the
+compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
+and the `get_` and `set_` it writes for each attribute that has none written
+([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
 ends and in the order they were made, so it does not depend on the order classes were compiled in. A constructor is
 not one of them: it makes an instance, it does not answer on one. A class of the standard library describes its members
 the same way, `Console.functions` included.
@@ -645,6 +646,7 @@ functions.
 | `.source_files` | a `List<File>`: every file that declares or reopens the class, in load order | `Monster.source_files.first()` |
 | `.source_directories` | a `List<Directory>`: every folder that makes the class, in load order; empty for a file's class | `Shop.source_directories.first()` |
 | `.call_declarations` | a `List<Spite.CallDeclaration>`: every construction of the class the source writes, with its arguments as written and its place ([below](#the-calls-written-in-the-source)) | `Framework.Psd.call_declarations.count()` |
+| `.fingerprint` | a `Long` that names the class for good, between builds and between programs: worked out from `.name_with_outer_classes` alone, so it stays the same while the name does ([below](#a-fingerprint-names-a-declaration-for-good)) | `Monster.fingerprint` |
 | `shares_same_generic_template(other)` | whether both classes are copies of one generic class, whatever classes each was given; `false` when either is not a copy of a generic class ([below](#whether-two-classes-are-copies-of-one-generic-class)) | `Custom<Glow>.shares_same_generic_template(Custom<Bloom>)` is `true` |
 | `satisfies_type(...)` | whether it can stand in for a type, decided while compiling, or for a named value's class from the classes listed while compiling ([below](#whether-a-class-satisfies-a-type)); a class is never compared with a type, so `$item_type == Named` is written `$item_type.satisfies_type(Named)` | `Integer.satisfies_type(Number)` is `true` |
 
@@ -664,6 +666,84 @@ one form. A file of the program is its whole path, `/` between folders and no `.
 through `load "../spite"` is written in `<the folder above the program>/spite/period.spite`. A file of the standard
 library is `spite_standard_library://` and its place in the library, `spite_standard_library://common/spite/double.spite`,
 the name a crash gives it, whichever folder the library was read from.
+
+### A fingerprint names a declaration for good
+
+A class's and a function declaration's `.fingerprint` is a `Long` worked out from its full name and nothing else: not
+the order classes were compiled in, not which classes a build shook out, not the compiler's version. So a client, a
+server and every later build of them agree on it while the name stays the same, and a program can save or send it in
+place of the class: 8 bytes that come back as the same class in another build.
+
+```gdscript title=sent_appearance/look/hair.spite
+var color = "red"
+```
+```gdscript title=sent_appearance/look/boots.spite
+var size = 41
+```
+```gdscript title=sent_appearance/sent_appearance.spite entry
+var console = Console()
+
+var _received: List<Long> = [-6408620617695818664]
+
+func SentAppearance() {
+    var sent = Look.Boots.fingerprint
+    console.print("Look.Boots is sent as", sent)
+    Look.nested_classes.each(wear_if_received)
+}
+
+func wear_if_received(part: Class) {
+    if _received.contains(part.fingerprint) {
+        var worn = part()
+        var shown = worn.to_debug()
+        console.print("received", shown)
+    }
+}
+```
+```output
+Look.Boots is sent as 665690595139935597
+received Hair { color: "red" }
+```
+
+The full name is the one `.name_with_outer_classes` answers, so a class at a program's root carries the program's
+name (`SentAppearance.Look.Hair`), while a class of a folder the program loads does not (`Shared.Look.Hair` after
+`load "../shared"`): two programs that load one folder agree on its classes' fingerprints. Renaming a class or a
+function, or moving it to another folder, gives it a new fingerprint, and the language keeps no previous name, so
+saved data that names it by fingerprint is migrated like any other rename. `BinaryWriter` writes a `Class` value as
+its fingerprint and `BinaryReader` reads it back as the class of `Class.instances` that has it, so a `buff: Class`
+attribute or a `List<Class>` of worn parts crosses with no code of the program's
+([json.md](json.md#a-class-value-crosses-as-its-fingerprint)).
+
+Asked of a class or a walked declaration the compiler knows, `.fingerprint` is a number written in the code, and an
+`if` on it keeps one branch; read from a `Class` or a `FunctionDeclaration` known only while running, it is a field of
+the reflection object, and a program that never reads it that way has no such field
+([What the compiler leaves out](#what-the-compiler-leaves-out)).
+
+Two declarations of one program never share a fingerprint. Once a program reads one, the compiler works out the
+fingerprint of every class and every written function it compiles, the standard library's included, and two
+different names with the same number are a compile error naming both, at the later one:
+`'FingerprintCollision.rqjgtleiamixkc' has the fingerprint 5729448045342575244, the same as 'FingerprintCollision.gtnpmjluulmrie' (line 9 of fingerprint_collision.spite), and a fingerprint names one declaration for good: rename one of them`
+(two names found by a search for one, as no real program meets them).
+With 64 bits such a pair is practically never met (around one chance in 10^12 among a few thousand declarations),
+but it is never silent. A clash with a class deleted long ago, which only saved data still names, is beyond what one
+build can see.
+
+#### How a fingerprint is worked out
+
+The text is a class's `.name_with_outer_classes` (`Spite.String`, `Shop.Tools.Hammer`, `Shop.Tools.Hammer?` for an optional
+class), and for a function declaration its class's `.name_with_outer_classes`, a `.` and its `.name`
+(`Spite.String.length`). The number is the 64-bit FNV-1a hash of the text's UTF-8 bytes: start from the offset basis
+14695981039346656037 (`0xcbf29ce484222325`), and for each byte in order, exclusive-or the byte into the low bits, then
+multiply by the prime 1099511628211 (`0x100000001b3`), keeping the low 64 bits. Those 64 bits read as a `Long` are the
+fingerprint, so about half of them are negative. The text and the hash never change between compiler versions, and
+these values are pinned by tests:
+
+| Text | Fingerprint |
+|---|---|
+| (empty) | -3750763034362895579 |
+| `a` | -5808556873153909620 |
+| `Spite.String` | 3707695340013835517 |
+| `Spite.Integer` | -8347634910149188490 |
+| `Spite.String.length` | 7379787404842445233 |
 
 ### Whether a class satisfies a type
 
@@ -1019,6 +1099,7 @@ object, so nothing in it can be called by itself.
 | `.wrappers` | a `List<Function>`: the wrapper functions a package added to it while compiling, each bound to its singleton, the first to run first, empty when none; only a declaration has wrappers, a function value has none ([metaprogramming.md](metaprogramming.md#function-wrappers)); kept in the executable only when read while running | `open.wrappers.map_names()` |
 | `.source_file` | the `File` it is written in: the reopening's file for a function a reopening declares | `alive.source_file.path` |
 | `.source_line` | the line of its `func`, 1 for the first, in that file: the version the program runs, so a reopened function names the reopening's line; a function the compiler writes itself, as a class's constructor when none is written, answers 1 | `alive.source_line` |
+| `.fingerprint` | a `Long` that names the function for good: worked out from its class's `.name_with_outer_classes`, a `.` and its name ([below](#a-fingerprint-names-a-declaration-for-good)) | `Monster.functions["alive"].fingerprint` |
 | `.hole`, `.index` | in a template over functions: the text that stands in the function's name for the template's word, and its place | `phase.hole` is `update` |
 
 A declaration runs on an object through a `Call` ([above](#a-call-built-before-it-runs)), and a function value

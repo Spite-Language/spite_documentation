@@ -151,7 +151,7 @@ There is far more worth finding than one person's agents can cover. If you have 
 - **Write a program and report where Spite got in your way.** A confusing error, a rule that was hard to follow or a
   plain program that came out slow is a finding: it means Spite is not simple enough yet.
 - **Port the backend.** The compiler writes machine code itself and today does it for Windows and Linux on x64
-  (a Linux build runs on one thread, without files or sockets yet). Another
+  (a Linux build runs without files or sockets yet). Another
   operating system or processor is a backend of the same shape, and the specification programs say what it must pass.
 
 The direction is GitHub issues that each carry a ready prompt you can hand to your own agent.
@@ -383,7 +383,7 @@ itself. Compile times are not quoted here until they are measured on the compile
 treat Spite as an experiment. [DECISIONS.md](https://github.com/Spite-Language/mortaros_spite/blob/master/DECISIONS.md)
 
 **Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
-A Linux build is a static executable that runs on one thread, and files, sockets, processes and foreign libraries
+A Linux build is a static executable, and files, sockets, processes and foreign libraries
 are not built for it yet ([compiler.md](compiler.md#linux-builds)). Other systems and the web are planned. [docs/targets.md](targets.md)
 
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite
