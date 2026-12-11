@@ -1108,6 +1108,16 @@ identity, and a `to_debug` answering a number would be shown as text; the parame
 | `to_json` | `func to_json(): String` |
 | `less_than` | `func less_than(other: Class): Boolean` (`<` and `>=`) |
 | `greater_than` | `func greater_than(other: Class): Boolean` (`>` and `<=`) |
+
+Every `to_string()` and `to_debug()` of the library is written in its class in
+[spite_standard_library](https://github.com/Spite-Language/spite_standard_library), as readable Spite: the numbers,
+`Boolean`, `String`, `Rune`, the reflection classes, `List` and `Dictionary` (`to_debug()` only), and `Null`
+(`common/spite/null.spite`). A part only the compiler can do is an intrinsic the written function calls, as
+`Integer.to_string()` calls `_append_whole` for the digits. A null shown anywhere, in a hole, by `console.debug`,
+through a `type` or as an attribute of an automatic `to_debug()`, is `Null`'s own `to_string()` or `to_debug()`.
+The compiler writes only what has no class to hold it: an enum value's name, and the automatic `to_debug()` of a class
+that declares none ([standard_library.md](standard_library.md#console)).
+
 ```gdscript title=drop_with_parameter/handle.spite
 var open = true
 

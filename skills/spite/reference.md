@@ -1138,7 +1138,10 @@ its read is the error everywhere.
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.
   Functions the compiler calls have fixed shapes: `func drop()`, `func to_string(): String`, `func to_debug():
   String`, `func to_json(): String` (what `JsonWriter` writes), `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
-  signature is an error that writes the one it must have.
+  signature is an error that writes the one it must have. Every library `to_string()`/`to_debug()` is written in its
+  library class (numbers, `Boolean`, `String`, `Rune`, reflection classes, `List`/`Dictionary` `to_debug()`, and
+  `Null` in `common/spite/null.spite`, which answers every null shown, through a `type` or a debug included); the
+  compiler writes only an enum value's name and the automatic `to_debug()` of a class that declares none.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
   (`Weapon<Integer, true>` is an error: pass `true` to the constructor, and the compiler splits the class by the
