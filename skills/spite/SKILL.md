@@ -265,14 +265,14 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   error), and a function reading every attribute whatever it holds takes `AttributeDeclaration`. A bare
   `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
   held.attributes`, `.values()`, `.keys()`, a run-time name): walk them, and take names from the class
-  (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.owner` exists only in a
+  (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
   walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
   while running answers a `Console.Debuggable`.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while
   compiling (a walk's parameter over `Class.functions`, `Door.functions["open"]`; a function value has no wrappers), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with `fallback`, never an `if`).
   A wrapper is `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, compiled once per wrapped function:
-  `wrapped` is the wrapped function bound to the call's object (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`),
+  `wrapped` is the wrapped function bound to the call's object (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`),
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
   serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
@@ -476,9 +476,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   equals its original, and `list.contains(item)` finds an equal item. A value typed by a `type` or a union
   compares through the class it holds: the same class calls its `equals`, different classes are not equal, two `null`s
   are equal and `null` never equals a value. Two function values are equal when they are the same function on equal
-  owners (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
+  instances (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
   so `handlers.index_of(screen.show)`, `contains` and `handlers.remove(screen.show)` find and remove a handler in a
-  `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same owner.
+  `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same instance.
   `==` always means `equals`. To ask whether two names hold the very same object write `a === b` (`a !== b` for
   not), and only where that is truly meant (a copy is a new object, a back reference points at this very node): it
   pins the object, so the compiler can no longer share a copy with its original. `===` works on objects of one class,

@@ -495,8 +495,8 @@ its read is the error everywhere.
   'Printable'`; print `list.join(", ")`, or `console.debug(list)`. Both write a null item of a `List<T?>` (or a null value of a
   `Dictionary<K, V?>` in `to_debug`) as `null`: `[null, 4]`.
 - `Observer<Value>` tells who subscribed: `subscribe(function)` and `unsubscribe(function)` take a
-  `Function<Value, Nothing>` (subscribing the same function of an equal owner twice is once; two function
-  values are `==` when they name one function bound to equal owners), `notify(value)` calls each in the order they
+  `Function<Value, Nothing>` (subscribing the same function of an equal instance twice is once; two function
+  values are `==` when they name one function bound to equal instances), `notify(value)` calls each in the order they
   subscribed. A watched field holds its own, private and named after it (`var _helmet_observer = Observer<Helmet>()`),
   told after the field changes. `list.subscribe(function)` takes a `Function<ListChange<T>, Nothing>`: a
   `ListChange<T>` has `kind` (`'appended'`, `'inserted'`, `'set'`, `'removed'`, `'cleared'`, `'rewritten'` for
@@ -622,7 +622,7 @@ its read is the error everywhere.
   `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
   through its values; ask `dictionary.values().any(f)` for the others), chained with the member
   templates or not (`people.filter_active().each(greeter.greet)`). The function takes the element as its only
-  argument and is bound to its owner: `greeter.greet` is `greeter`'s, and a library value's works the same:
+  argument and is bound to its instance: `greeter.greet` is `greeter`'s, and a library value's works the same:
   `keys.filter(counts.contains)`, `words.filter(greeting.contains)`, and each may be held too (`var check =
   greeting.contains` keeps its own copy of the text). `counts.get_at` answers `T?`, so it cannot order a
   `sort_by`: pass a function of yours that narrows it. A function that needs more than the element
@@ -644,7 +644,7 @@ its read is the error everywhere.
   `(from..to).each(f)` / `.map(f)`; nothing wider. `map_` on a `Boolean` member (`map_is_alive()`)
   is an error naming `filter_`, `count_`, `any_` and `all_`. `Monster.is_alive` is no function value (a class is
   its `Class` object, which has no `is_alive`): pass an instance's, `monster.is_alive`.
-  Two function values compare with `==` as the same function bound to equal owners (the owner's `==`, a number or a
+  Two function values compare with `==` as the same function bound to equal instances (the instance's `==`, a number or a
   text by its value): `ada.heard == also_ada.heard` when `ada == also_ada`, never for two different functions; so
   `handlers.index_of(bob.heard)`, `contains` and `handlers.remove(bob.heard)` find and unsubscribe a handler in a
   `List<Function<Integer, Nothing>>`, inside a generic class too, and a given `equals` compares a function
@@ -947,7 +947,7 @@ its read is the error everywhere.
 
 - Every class is an instance of `Class`. A class's members are declarations (`FunctionDeclaration`,
   `AttributeDeclaration`, no value); an instance's are bound (`Function`, and `Attribute<Value>` with a typed
-  `.value`, `.owner` only in a walk). Members are ordinary lists, so "for every attribute" is a walk:
+  `.value`, `.instance`, the walked object, only in a walk). Members are ordinary lists, so "for every attribute" is a walk:
   `Monster.attributes.each(describe)` with `func describe(attribute: AttributeDeclaration)`, unrolled while compiling into
   one call per attribute, each copy typed by its attribute (a function of another object handed a constant,
   `helper.describe(attribute)`, is compiled once for it too, however deep the calls go). In the copy for a class
@@ -1015,7 +1015,7 @@ its read is the error everywhere.
   may leave the word out of its name (`describe_taken`), but then it is no template: the plural of
   `streamed_row(argument: Argument, ...)` is refused, naming `streamed_argument` to write. Another name with the hole
   word is filled: in the copy for `update_all`, `system.phase_each(...)` calls `update_each`, refused when the class has none, and refused as naming two functions when the class also has a `phase_each` of its own (rename it or the parameter). `Attribute` and `Function` (bound to an object, with
-  `declaration`, `value`, `owner`) make no template. A folder or an enum is walked as plain code, unrolled while
+  `declaration`, `value`, `instance`) make no template. A folder or an enum is walked as plain code, unrolled while
   compiling: `Shop.nested_classes.each(make)` with `make(part: Class)`, `Phase.values.each(run)` with `run(phase: Phase)`.
   So are `Class.instances.each(bind)` (one copy per class of the program, so a library finds an application's
   components with `if part.has_function("render") { Binding<part>() }` and no registration line, wherever it is reached, a test's helper included; a run-time `Call` of such a walker halts;
@@ -1106,7 +1106,7 @@ its read is the error everywhere.
   function value like any other, the compiler's setter included: `loader.on_load = _set_body`. A function value fits
   where another is needed when each of its parameters is the needed one or its `T?` and its answer is the same
   (`_set_body` of a `Body?` where a `Function<Body, Nothing>` is needed, a held or nullable value or a markup
-  prop too; `.name`, `.owner` and `==` stay the named function's); never the other way. A call there
+  prop too; `.name`, `.instance` and `==` stay the named function's); never the other way. A call there
   (`_set_body(null)`) is refused as a call naming its answer: a function value is written without its arguments. A default is the storage's starting
   value and runs no setter. Two setters that write each other's attribute recurse until the stack overflows. A
   private attribute's are private: `_open = true` runs `_set_open(true)`, `_open` runs `_get_open()`.
@@ -1120,7 +1120,7 @@ its read is the error everywhere.
   not equal, two `null`s are equal, `null` never equals a value; such a value goes on the left, `held == circle`,
   and `circle == held` is swapped to it with a `fixed:` line). `a === b` asks for the very
   same object and `a !== b` for not (no function; on one class, a `type`, a function value (the same function on the very same
-  owner) or a union of classes with no narrowing, a `T?` side needing none: two missing are the same, one missing never is); use it as little as possible, since it
+  instance) or a union of classes with no narrowing, a `T?` side needing none: two missing are the same, one missing never is); use it as little as possible, since it
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
@@ -1183,7 +1183,7 @@ its read is the error everywhere.
   sub-folders' classes; empty for a file's class), `.source_directories`, `.functions` (empty for the entry class, which is never made twice), and `.enums`, `.unions` (each with `.members`) and `.types`, all keyed by name; a `type` named where a `Type` is wanted is its value, `var kind: Type = Shown`, held, passed and compared like a `Class` but never made, and its `.attributes` lists each member the type requires as a `AttributeDeclaration` (`.name`, `.class`), walked like a class's (`Shown.attributes.each(show)`, `$row_type.attributes` with `$row_type` bound to a type)),
   `value.attributes[...]`, an `Attribute<Value>` reached by a written name, a declaration or a walk, never listed as a value
   (`.name`, `.class`, `.value` typed by what the attribute holds; `attribute.value = given`,
-  which is `set_value(given)`, writes the owner's field even when the object is only held through a `type`, by the assignment
+  which is `set_value(given)`, writes the instance's field even when the object is only held through a `type`, by the assignment
   rules it desugars to, judged at that line with the assignment's words (a class with its own `to_string()` and an
   enum into a `String` field too; the value read from an attribute keeps its class but not its range, so a decimal or a wider number into a
   plain whole-number field is refused, even a written `2.5` or `3`, and into a `T?` field it is `null` when it does
@@ -1196,10 +1196,10 @@ its read is the error everywhere.
   `Function<String, String>` bound to `shouter`, called as `change(text)`; a nullable one held in an attribute is narrowed through its path like any value: `fallback button.on_press` then `button.on_press()`), and
   `Class.instances` (every class of the program and the packages it loads, from beside its folder too, not the standard library's; a generic class as each copy its code writes with named classes, `Custom<Glow>` reached or not and `Custom<$T>` inside another copy, with `.name` `Custom<Glow>` (its key: `instances["Custom<Glow>"]`; the generic `Custom` is no key, `instances["Custom"]` is `null`, and `var held: Class = Custom` is refused as taking its classes), `.name_with_outer_classes` with the outer classes too and `.generics` its classes, and made at run time like any class (`found()`); not an inferred copy nor one a walk makes), keyed by name (`Nothing.members` is empty). `class`, bare inside a class's function, is the class
   of the instance it answers on, and a class name reads its own class object: `Monster.name` is `"Monster"`.
-  A bound `Function` answers only `.name`, `.owner` (a function value named in the code; one listed by `.functions` has none), `.declaration` and `call_function()`: ask `.arguments`,
+  A bound `Function` answers only `.name`, `.instance` (the object it runs on, for a function value named in the code; one listed by `.functions` has none; `.owner`, its old name, is fixed to `.instance`, and stays the name only on an `Enum`, a `Union` or a `Type`, whose owner is a class), `.declaration` and `call_function()`: ask `.arguments`,
   `.returns`, `.reads` and the rest of `function.declaration` (`a Spite.Function has no 'returns' of its own`). A function value is a `Function` and fits any `type` whose members it has (`Shown`): read only at
   run time (a `Function<Nothing>?` attribute through `fresh.attributes`) it answers the same declaration, name and
-  owner as where it was named: `.name` is always its declaration's name. A walk
+  instance as where it was named: `.name` is always its declaration's name. A walk
   over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
   `Attribute`s; a parameter of the other kind is an error. Neither lists the state the compiler writes for a class's
   tags (`_live_site_box_3`, `_live_reload`), in any build. A declaration answers `.owner_class`, the class that
@@ -1243,7 +1243,7 @@ its read is the error everywhere.
   program; one in code nothing reaches adds nothing, and the same wrapper twice is added once.
 - `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, with `T` any class or `type` the wrapped class
   fits. It is compiled once per wrapped function: `wrapped` is the wrapped function bound to the call's object
-  (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
+  (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
   the body with those arguments), `call.arguments["amount"]` reads or replaces an argument, `call.call()` runs the next
   wrapper or the body and answers what it answers. Not calling on skips the call; answering something else changes the answer. For functions
   that answer nothing, a branch `if wrapped.returns == Nothing` runs `call.call()` and returns.

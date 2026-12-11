@@ -140,7 +140,7 @@ attribute is walked only by a nullable one (`Attribute<Console.Printable?>`). A 
 walk that no attribute fits is an error (`'heal' takes a 'Spite.Attribute<Boolean>', and no attribute of 'Monster'
 holds one, so this walk would call it on none: ...`). A function reading every attribute whatever it holds takes the
 declaration, `AttributeDeclaration`, which has its `.name`, `.class` and `.index` and no value. Inside a walk
-`attribute.owner` is the walked object; elsewhere a `Attribute` has no `.owner`, since the object whose
+`attribute.instance` is the walked object, the instance the attribute belongs to; elsewhere a `Attribute` has no `.instance`, since the object whose
 `.attributes` was read is it.
 
 A declaration has no value to read, so `.value` on one of `Monster.attributes` is an error that names the instance
@@ -578,7 +578,7 @@ that would take an argument is mostly a collection indexed or filtered instead; 
 ### What a reflection object always has
 
 A reflection object is made whole, so almost nothing in it is nullable: an attribute's `.declaration`, `.class` and
-`.owner`, a function's `.declaration` and `.owner`, a declaration's `.source_file` and the `.owner` of an enum, a union
+`.instance`, a function's `.declaration` and `.instance`, a declaration's `.source_file` and the `.owner` of an enum, a union
 or a type are always there. A function that answers nothing `.returns` `Nothing`, the empty union, and an argument or attribute
 whose type is not a class (a function type, a `type`) has `.class` `Nothing`. Only what can really be absent is
 nullable: `Class.outer_class`, because the chain of classes around a class ends at the top, and a bound
@@ -1122,7 +1122,8 @@ An object's `.functions` is a `Dictionary<String, Function>`: each function boun
 |---|---|---|
 | `.declaration` | its `FunctionDeclaration`, which answers `.arguments`, `.returns`, `.is_resumable`, `.returned_literal`, `.reads`, `.writes`, `.source_file` and `.source_line` | `troll.functions["alive"].declaration.returns` |
 | `.name` | its name | `troll.functions["hurt"].name` is `hurt` |
-| `call_function()` | calls it on its owner when it takes no arguments, dropping what it answers; on one that takes arguments it halts | `troll.functions["roar"].call_function()` |
+| `.instance` | on a function value named in the code: the object it runs on | `shout.instance` |
+| `call_function()` | calls it on its instance when it takes no arguments, dropping what it answers; on one that takes arguments it halts | `troll.functions["roar"].call_function()` |
 
 A function named without calling it (`troll.alive`) given where a `Function` is wanted is the same bound function.
 What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.returns` is
@@ -1137,9 +1138,10 @@ A function value is an instance of `Function`, so it fits any `type` whose membe
 function above. Read from a place that only holds it at run time, such as an attribute
 `var on_press: Function<Nothing>? = null` walked through `fresh.attributes` with `fresh: Shown`, it is the
 same `Function` as if it were named there: the compiler knows every function the program takes as a value, finds
-the one held by its signature and its address, and answers its declaration. `.owner` is answered on a function value
-named in the code (`shout.owner`), where its class is known; a `Function` listed by `.functions` has none, since
-the object whose `.functions` was read is it. A function's name is its
+the one held by its signature and its address, and answers its declaration. `.instance`, the object it runs on, is answered on a function value
+named in the code (`shout.instance`), where its class is known; a `Function` listed by `.functions` has none, since
+the object whose `.functions` was read is it. `.instance` is the instance a function or an attribute belongs to, as
+`Class.instances` holds the classes' instances; the `.owner` of an `Enum`, a `Union` or a `Type` stays `.owner`, since it is a class. A function's name is its
 declaration's, so `.name` is never empty. A `null` there stays `null`.
 
 ### `Spite.Call`
@@ -1168,7 +1170,7 @@ declaration's, so `.name` is never empty. A `null` there stays `null`.
 | `.owner_class` | on a declaration: the class that declares it, a generic class with its codegen values (`Shelf<Box>`); a bound attribute's is `.declaration.owner_class` | `Monster.attributes["health"].owner_class` is `Monster` |
 | `.index` | its place in declaration order, 0 for the first | `Monster.attributes["health"].index` is `1` |
 | `.declaration` | on a bound attribute: its `AttributeDeclaration`, so `attribute.declaration.name` and `attribute.name` agree | `troll.attributes["health"].declaration` |
-| `.owner` | inside a walk over an instance: the walked object | `attribute.owner` |
+| `.instance` | inside a walk over an instance: the walked object, the instance it belongs to | `attribute.instance` |
 | `.source_file` | on a declaration: the `File` it is written in | `Monster.attributes["health"].source_file` |
 | `.value` | on an instance's attribute only: that instance's value, typed by `Attribute<Value>`, read and written (`set_value(value)`, through the attribute's own class) | `troll.attributes["health"].value` |
 
@@ -1444,7 +1446,10 @@ Like every reflection it is answered while compiling, and a program carries the 
 `.call_declarations`; a program that never asks has none of it in its executable. The same holds for each member:
 `.function_declaration` and a declaration's `.source_line` are in a program only when some code reads them. A
 program written when the member was `.line` reads `call.line`; the compiler rewrites it to `call.source_line` with a
-`fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
+`fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)). In the same way `.owner` on a `Function` or an
+`Attribute` is rewritten to `.instance` (`'shout.owner': a Spite.Function names its 'owner' 'instance'; wrote
+'shout.instance' in its place`); where the code cannot be rewritten, as in a walk, it is the error `a
+Spite.Attribute<Integer> has no 'owner', it names it 'instance': write '.instance'`.
 
 ## Members are lists
 
