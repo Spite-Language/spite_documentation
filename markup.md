@@ -244,8 +244,8 @@ compiler cannot follow ([below](#a-read-the-compiler-cannot-follow)).
 A brace that reads an attribute of another object, `label={item.name}` with `var item = Item()`, runs again when
 that object's attribute is written, and when `item` itself is given another object. The compiler decides it over the
 whole program while compiling: only the classes some live piece reads get a hidden list of the pieces
-watching each object, a private `_jsx_writes` (an `Observer<String>`, made the first time a piece watches the object),
-and the setter of each attribute read tells it the attribute's name; a class no piece reads keeps its plain setters.
+watching each object, a private `_jsx_writes` (an `Observer<String>`, which `jsx_watch_writes`, `jsx_unwatch_writes`
+and `_jsx_tell` only subscribe to, unsubscribe from and notify), and the setter of each attribute read tells it the attribute's name; a class no piece reads keeps its plain setters.
 The setter is the one the class writes, with the telling appended, or one the compiler writes.
 
 The piece fills and empties that list itself: after it runs, `_live_watching_0()` reads `item` again and, when it
@@ -467,7 +467,10 @@ never take each other's objects.
 The compiler writes it as plain code: a tag in a function first asks `Spite.Taking`, the one object that knows which
 piece is running, then looks through the objects its tag made on that piece's last run, kept in a private
 `_taken_<tag>` of the object whose function holds the tag (a `Spite.Taken<Row>`, made the first time a piece runs it).
-A brace or live block tells `Spite.Taking` when it starts and when it ends.
+A brace or live block tells `Spite.Taking` when it starts and when it ends. Both are classes of the standard library
+(`common/spite/taking.spite` and `taken.spite`), read the first time a program needs them like any library class; the
+compiler writes only the members that vary with the component, `var _taking = Taking()` among the variables holding
+singletons and one `_taken_<tag>` per tag, where and as the formatter would write them.
 
 ### A reload runs the pieces again
 
@@ -698,8 +701,8 @@ children `_live_passed_panel_6`, handed by `_live_hand_<n>()`. So a crash report
 
 A class joins a tree by declaring `var node = Node(this)`: the node is handed the object that holds it. `Node` is
 generic in the type every object of its tree is, and a program writes none: the compiler gives every `Node(this)`
-written without one the same type, `Spite.Tree.Placed` (`type Placed { node: Spite.Node<Placed> }`, which every class
-declaring such a node fits), so any of them can be placed under any other. A library that builds its own tree names
+written without one the same type, `Spite.Tree.Placed` (`type Placed { node: Spite.Node<Placed> }`, a type of the standard library's
+`common/spite/tree.spite` which every class declaring such a node fits), so any of them can be placed under any other. A library that builds its own tree names
 its type, `Node<Slop.Component>(this)`, and its classes are a tree of that type. The language only asks that a class
 whose tags are placed in a tree has a `node`. Nothing else has a `node`: a class that does not declare it
 keeps `parent` and `children` as above, and a `Node` of the program's own is not this one. In a class that declares
@@ -710,11 +713,11 @@ ordinary error, `... has no attribute or function 'node'`, at the tag's line):
   a tag inside another tag under that tag's object, `holder.node.append(child)`, once the child is whole; nothing is
   passed through `children`;
 - a live block's tags are put in with `holder.node.insert(child, at)`, and each run takes the last run's tags out with
-  `child.node.remove()`; every object the last run made loses the children that run placed under it the same way
+  `holder.node.remove_children(at, count)`; every object the last run made loses the children that run placed under it the same way
   when the run starts, before the block's own code, and keeps the ones its constructor placed.
 
 `Node` is a class of the standard library written in plain Spite, and these are ordinary calls: the same tree
-can be built by hand, for a test or a layout box, with `append`, `insert` and `remove`. Every lookup answers the objects
+can be built by hand, for a test or a layout box, with `append`, `insert`, `remove` and `remove_children`. Every lookup answers the objects
 themselves, never their nodes, so `===` compares one identity. A lookup takes a class or a `type` (its parameter is the
 union `Node.Wanted` of `Class` and `Type`), is compiled for the one written at the call, and answers it
 ([A class or a type in one parameter](reflection.md#a-class-or-a-type-in-one-parameter),
@@ -737,6 +740,7 @@ union `Node.Wanted` of `Class` and `Type`), is compiled for the one written at t
 | `contains(other)` | whether `other` is below it |
 | `inside_tree` | whether it has a parent or children |
 | `append(child)`, `insert(child, index)`, `remove()` | write the tree by hand, as tags do; a child placed elsewhere is moved |
+| `remove_children(start, count)` | takes out up to `count` children from `start` on (a `start` below 0 is the first child), each with its `remove()` |
 
 Placing an object under itself or under one below it halts. What a member answers when no class or type was asked
 for is the tree's type, `Spite.Tree.Placed` for a program's tree, narrowed like any value typed by a `type`.

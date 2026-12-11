@@ -1308,7 +1308,8 @@ its read is the error everywhere.
   same tag made on that piece's last run, by `key` or else by position and depth, so a row keeps its state and is not
   made again; called where no piece runs, the function makes new objects. The compiler keeps them in a private
   `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
-  runs. A local that is not a chain of attributes, and a parameter or local of a function the piece calls
+  runs (both library classes, like the tree type `Spite.Tree.Placed`; the compiler writes only the members that vary).
+  A local that is not a chain of attributes, and a parameter or local of a function the piece calls
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
   so writing that object's attributes runs the piece, and nothing else does (a list it holds is followed through
   what gave it); a member of a
@@ -1329,7 +1330,7 @@ its read is the error everywhere.
   declaring it, and a program's own `Node` is not it). In a class that declares it every tag is placed through `node`, and the
   tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
   (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
-  takes the last run's out with `child.node.remove()`; when it starts, every object the last run made loses the children
+  takes the last run's out with `holder.node.remove_children(at, count)`; when it starts, every object the last run made loses the children
   that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
   keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
   `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
@@ -1337,7 +1338,8 @@ its read is the error everywhere.
   `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree order, for a class or a `type` written at
   the call (they take `Node.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
   other branch left out; a class known only while running cannot make the list: error). Build a
-  tree by hand with `append(child)`, `insert(child, index)`, `remove()`; a placed child is moved; placing an object
+  tree by hand with `append(child)`, `insert(child, index)`, `remove()`, `remove_children(start, count)` (up to `count`
+  children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
   the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
   the steps follow the tags as written (a `<Body />` inside `Arena`'s `<Transform>` goes up through the tags placing

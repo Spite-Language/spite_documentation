@@ -489,7 +489,8 @@ attribute a live block watches with the setter the compiler adds (`set_shown`, w
 monkey patch shows which file replaced what. `--desugar` goes one step further, to the calls every operator makes
 ([below](#see-the-classes-desugared)).
 The members generated for tags and live blocks are printed as code that compiles: `Node<Spite.Tree.Placed>` written
-in a file makes the compiler write that tree type again, and a parameter a generated function never reads is printed
+in a file names the library's tree type, a variable holding a singleton the compiler adds (`var _taking = Taking()`)
+is printed among the variables holding singletons, as the formatter writes it, a parameter a generated function never reads is printed
 with its `_` (`_given_to`), and the setter of an attribute written without a type (`var shown = false`) takes the type
 the attribute was given (`func set_shown(value: Boolean)`), so a printed folder of a program with tags and live blocks builds and runs as the same
 program too.
