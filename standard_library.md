@@ -391,6 +391,15 @@ literal text, never a `GitPath` value.
 | `read(text)` | | takes the pieces of `text` with nothing asked, for a program that says which piece is wrong |
 | `to_string()` | `String` | the text it was read from |
 
+### Long paths
+
+A path may be longer than the 260 characters Windows takes by default: `File` and `Directory` (and so `exists()`,
+reads, writes, `entries()`, `move_to` and `FileSystemWatcher`) reach a file at any depth on every system. On Windows,
+a path that is too long for the classic form is handed over in the long form instead (`\\?\` and the absolute,
+tidied path, with a relative path joined to the working directory first); a shorter one goes as it was written. `path`
+still reads back as it was written. A process's working directory is the exception: Windows refuses one that is too
+long, so a `Process` started there fails to run.
+
 ## Read and write a file
 
 `File(path)` is a value, a path, and several may exist at once.
