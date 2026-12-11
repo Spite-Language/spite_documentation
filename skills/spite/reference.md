@@ -73,7 +73,7 @@ again to reload`), and the program goes on from that check point with its old co
 (`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), and while it builds a count every 10 s
 (`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves, the judging proofs right after the start in its compile server
-(the program does not wait; their refusals print on its console, `spite: the proofs after the start refuse ...`); a save (or a line) that breaks a proof code in another,
+(the program does not wait; their refusals print on its console, `spite: the proofs after the start refuse ...`; its fixes restart the compile as a plain build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then, but a save that first calls `Program().live_allocations()` or `live_bytes()` in a `--hot-reload` build that never counted them is refused: start it again. A `--debug-memory` run still balances
 after reloads: what new code brings in is freed at exit. Use `--check` only for the errors
@@ -1316,7 +1316,7 @@ its read is the error everywhere.
   call answering a number, text or `Boolean` (`points_left().to_string()`) reads only the call. A read the compiler
   cannot follow (a member of a call answering an object, a call through a function value) makes the piece run on
   every write of the component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
-  was written on, so an error inside a `{expression}` or a live `while` names the line written. A `{list}` on its own
+  was written on, so an error inside a `{expression}` or a live `while` names the line written and the constructor (`(in Shelf.Shelf)`), never a generated `_live_` name. A `{list}` on its own
   line at the top level of a constructor that assembles tags is a child of `this`, as inside a tag: a list's entries
   are attached in order between the tags around it, live the same way, and the formatter keeps it on one line.
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
