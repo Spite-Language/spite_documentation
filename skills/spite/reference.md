@@ -394,9 +394,10 @@ stays in the package with no error, since another program loading it may need it
   (text with no hole, a number with its sign) is worked out while compiling in every build: `var paint: Color = "#ff8000"`
   needs no narrowing, one that answers `null` is a compile error (`the literal "x" does not convert: 'Color(from: String)'
   answers null for it`), a `T?` holding one is proven present so a check of it is refused, and a conversion that needs a
-  run (asks the system, prints, a singleton) or past the step budget for the program's own literals stays a `T?` (the
-  library's literals and the ones the compiler writes there, such as `source_files` paths, are always worked out on
-  their own); a local holding a literal is not one. A conversion is never
+  run (asks the system, prints, a singleton) or past the step budget for the program's own literals stays a `T?` (only
+  literals the program wrote spend it, so the answer never depends on where its folder sits; the library's literals
+  and the paths the compiler writes, such as `source_files`, are always worked out on their own); a local holding a
+  literal is not one. A conversion is never
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
   wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
   'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`: `: X` is an error, `the conversion 'X' answers 'X', but a conversion always answers its class's '?'`; one with no `null` path needs no narrowing) and a
