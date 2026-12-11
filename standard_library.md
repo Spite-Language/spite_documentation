@@ -409,6 +409,7 @@ literal text, never a `GitPath` value.
 | `read_as_buffer()` | `Buffer?` | the whole file; `null` when it cannot be read, and an empty buffer for an empty file |
 | `read_buffer_at(position, count)` | `Buffer?` | up to `count` bytes starting `position` bytes in: fewer at the end, none past it; `null` when it cannot be opened; a negative `position` or `count` halts |
 | `write_buffer(buffer)` | `Boolean` | replaces the content with the buffer's bytes |
+| `is_executable` | `Boolean` | whether the system runs it as a program; set it to make it one ([below](#run-a-file-as-a-program)) |
 | `append_buffer(buffer)` | `Long?` | adds the buffer's bytes to the end; answers the position they start at, `null` when the file could not be opened or the bytes could not all be written |
 
 A file is one holder with two reads: `read_as_string()` when it is text and `read_as_buffer()` when it is bytes,
@@ -479,6 +480,14 @@ func ByteRecords() {
 ```output
 the second record starts at 8 and holds 2222 of 16 bytes
 ```
+
+### Run a file as a program
+
+`is_executable` is an attribute of `File` that reads and sets whether the system will run the file as a program. On
+Linux, setting it `true` adds execute permission wherever the file already has read permission, as `chmod +x` does,
+so the choices the umask made stay; setting it `false` takes execute away; it reads `true` when anyone may run it.
+On Windows a file runs by its ending, so it reads `false` and setting it does nothing. The compiler writes each
+executable and hot-reload library with `write_buffer` and then sets `is_executable = true`.
 
 ### Lock a file
 

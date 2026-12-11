@@ -191,7 +191,7 @@ the compiler writes, and can be deleted whenever you like; no `.spite/` folder i
 
 | Output | Path option | Default |
 |---|---|---|
-| the executable | `executable_path` | `<program>/.spite/build/<name>.exe` |
+| the executable | `executable_path` | `<program>/.spite/build/<name>.exe` on Windows, `<program>/.spite/build/<name>` on Linux |
 | the high representation | none: `high_ir` is on or off | not written; `--high-ir` writes `<program>/.spite/build/<name>.high_ir.txt` |
 | the low representation | none: `low_ir` is on or off | not written; `--low-ir` writes `<program>/.spite/build/<name>.low_ir.txt` |
 
@@ -220,9 +220,11 @@ called it ([failure.md](failure.md)); without the file it prints only the fault 
 ## Linux builds
 
 `--target-operating-system=linux` builds a static ELF64 executable for x86-64 Linux: no C library, no loader and no
-shared library, so it runs on any x86-64 Linux kernel as it is. The file keeps the name a Windows build has
-(`<name>.exe` unless `--executable-path` names another) and `<name>.functions` and `<name>.crashes` are written beside
-it the same way. Its code uses the System V calling convention, and it asks the kernel for everything with system
+shared library, so it runs on any x86-64 Linux kernel as it is. It follows Linux's conventions: the file is named
+`<name>` with no ending (unless `--executable-path` names another), and the compiler sets its `File.is_executable`
+after writing it, which adds execute permission where the umask gave read permission (usually 0755), so `./<name>` runs
+it without a `chmod`; a hot-reload library is made runnable the same way. `<name>.functions` and `<name>.crashes` stay
+data files (usually 0644). Its code uses the System V calling convention, and it asks the kernel for everything with system
 calls: memory with `mmap` and `munmap`, the console with `write` and `read`, the end of the program with `exit_group`.
 The program and the standard library are compiled from the library's `linux` folder, which reopens `common` as
 `windows` does ([below](#where-the-standard-library-comes-from)).
@@ -276,7 +278,7 @@ Every option is a `Build` field with a literal default, declared by the standard
 |---|---|---|
 | `check` | `false` | only checks that the program compiles: no executable, nothing run ([above](#choose-the-outputs)) |
 | `build` | `false` | builds the executable without running it |
-| `executable_path` | `""` | where the executable goes; `""` is `<program>/.spite/build/<name>.exe` ([above](#where-the-outputs-go)) |
+| `executable_path` | `""` | where the executable goes; `""` is `<program>/.spite/build/<name>.exe`, or `<name>` with no ending on Linux ([above](#where-the-outputs-go)) |
 | `final_classes` | `""` | writes the merged classes to this folder |
 | `desugar` | `false` | writes those classes with every operator as the call it makes ([below](#see-the-classes-desugared)) |
 | `optimization_report` | `""` | writes what could not be optimised, and why, to this file ([below](#read-what-was-not-optimised)) |
