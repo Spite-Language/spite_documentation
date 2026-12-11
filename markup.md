@@ -362,7 +362,8 @@ a folder the program loads (`load "shop"`) is read like the program's own, and i
 
 A live piece is the brace's or block's own lines run again, so it is read at the lines they were written on: an error
 inside a `{expression}`, inside an `if`, `while` or `switch` among the children, or in a local it makes again names the
-line written in the file, never a line of the generated function.
+line written in the file, never a line of the generated function, and is placed in the constructor it was written in
+(`(in Shelf.Shelf)`), never in the generated function's name.
 
 ### A live block among the children
 
