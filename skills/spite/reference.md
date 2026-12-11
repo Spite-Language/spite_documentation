@@ -1191,7 +1191,8 @@ stays in the package with no error, since another program loading it may need it
   run time (a `Function<Nothing>?` attribute through `fresh.attributes`) it answers the same declaration, name and
   owner as where it was named: `.name` is always its declaration's name. A walk
   over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
-  `Attribute`s; a parameter of the other kind is an error. A declaration answers `.owner_class`, the class that
+  `Attribute`s; a parameter of the other kind is an error. Neither lists the state the compiler writes for a class's
+  tags (`_live_site_box_3`, `_live_reload`), in any build. A declaration answers `.owner_class`, the class that
   declares the attribute (`Shelf<Box>` for a generic copy), beside `.class`, the class it holds; a bound attribute
   answers it through `.declaration.owner_class`, and an attribute typed by a union or a `type` answers a `Spite.Class` named after it (`Readout`, `Labeled`). An object literal made for a `type` reports that type as its `.class` (`var shown: Labeled = {label: "a"}`, then `shown.class` is `Labeled`); one with nothing to say its type is named by its members, `{ x: Integer, y: Integer }`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
