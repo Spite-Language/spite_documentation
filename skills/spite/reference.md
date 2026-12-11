@@ -70,7 +70,8 @@ the program goes on:` and the report, and the program goes on from the check poi
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
 back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
 again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
-(`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
+(`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), and while it builds a count every 10 s
+(`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves, the judging proofs right after the start in its compile server
 (the program does not wait; their refusals print on its console, `spite: the proofs after the start refuse ...`); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
@@ -1197,7 +1198,8 @@ stays in the package with no error, since another program loading it may need it
   run time (a `Function<Nothing>?` attribute through `fresh.attributes`) it answers the same declaration, name and
   owner as where it was named: `.name` is always its declaration's name. A walk
   over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
-  `Attribute`s; a parameter of the other kind is an error. A declaration answers `.owner_class`, the class that
+  `Attribute`s; a parameter of the other kind is an error. Neither lists the state the compiler writes for a class's
+  tags (`_live_site_box_3`, `_live_reload`), in any build. A declaration answers `.owner_class`, the class that
   declares the attribute (`Shelf<Box>` for a generic copy), beside `.class`, the class it holds; a bound attribute
   answers it through `.declaration.owner_class`, and an attribute typed by a union or a `type` answers a `Spite.Class` named after it (`Readout`, `Labeled`). An object literal made for a `type` reports that type as its `.class` (`var shown: Labeled = {label: "a"}`, then `shown.class` is `Labeled`); one with nothing to say its type is named by its members, `{ x: Integer, y: Integer }`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
