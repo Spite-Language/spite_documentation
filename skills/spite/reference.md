@@ -213,8 +213,8 @@ func is_alive(): Boolean {
   variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
   a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
-  folder at or above the program holding `.git`), and a file outside it (another repository, a package, the library)
-  is never refused over its order;
+  folder at or above the program holding `.git`), which also takes the fixes found after building (a needless check, a loop a member
+  template replaces, a renamed member) as the program's own files do, and a file outside it (another repository, a package, the library) is never refused over its order;
   the library's `Buffer`, `ForeignCallback` and `Spite.*` classes keep their attributes as written because the
   compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is
   declared, so write '=' and the value`), except an attribute the constructor gives a value on every path (below).
@@ -1399,7 +1399,7 @@ its read is the error everywhere.
   `children` is an ordinary one (`children={parts}`). A missing parameter or an attribute naming none is an error at
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
-  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, except inside a function that holds tags (told as an error there).
+  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, except inside a function that holds tags (told as an error there); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
@@ -1487,7 +1487,9 @@ whose functions only compute a number; blocking IO runs on the pool's helper thr
 an `each_<member>()` walk in bands when it proves each pass
 touches only its own element and what it made, and a `while index < list.count()` loop that takes `list[index]`
 first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
-made and its own slot (checked held once when it runs); a pass may take `fallback`s and call a singleton's
+made and its own slot (checked held once when it runs); `list.each(f)`, `list.map(f)`, their `_with_index` forms and
+the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
+holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops

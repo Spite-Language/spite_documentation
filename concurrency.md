@@ -113,6 +113,17 @@ processors ([optimizations.md](optimizations.md#a-loop-over-a-lists-positions-ru
 order", with the first thing its passes do that keeps them in order and the function that does it
 ([compiler.md](compiler.md#read-what-was-not-optimised)).
 
+### `each` and `map` given a function run in bands
+
+`particles.each(settle)`, `var energies = particles.map(measured)` and their `_with_index` forms, on a `List` of
+your classes or of numbers and on a `Range`, run in bands by the same rule as the loop over positions above: the
+compiler treats each call of the function as one pass, and when every pass writes only its element, what the element
+alone reaches and what it made, and the walk is long and heavy enough, the calls run across the processors. A
+`map` still answers its list in the elements' order. The function is named where the walk is written (`measured`,
+`simulator.measure`); a function value kept in a `var` and passed later runs in order. When the proof fails the walk
+runs in order, as written, and `--optimization-report` lists it under "Loops run in order" with the reason
+([optimizations.md](optimizations.md#a-walk-given-a-named-function-runs-in-bands)).
+
 ### The first crash stops the program
 
 Work that runs at once may crash, and the first crash that happens stops the program at once: its report is

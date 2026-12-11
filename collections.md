@@ -866,7 +866,9 @@ answers for each name, in order, and a function answering `Integer?` makes a `Li
 `map_with_index` hand the function the element's index too, from 0, as a second argument:
 `names.each_with_index(show)` calls `show(name, index)`. A member of the element is still collected with
 `map_<member>()` ([above](#member-templates-loops-you-do-not-write)). This works on a list of anything (numbers included, which
-have no members of their own for a template to name). A `Dictionary` takes `each`, `filter` and `sum_by` directly,
+have no members of their own for a template to name). On a long list the compiler may run `each`, `map` and their
+`_with_index` forms across the thread pool when it proves the calls independent; `map` still answers in order
+([concurrency.md](concurrency.md#each-and-map-given-a-function-run-in-bands)). A `Dictionary` takes `each`, `filter` and `sum_by` directly,
 through its values; for the other forms ask for the values first, as in `team.values().any(is_short)`. A function that
 answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` a
 number (`'sum_by(shout)': 'shout' is a String, but 'sum_by' needs it to return a number`, and one answering an
@@ -1064,7 +1066,9 @@ written out is rewritten to `from..to` with a `fixed:` line; any other step keep
 only `from`, `to` and `step`, never a list, and has the forms of a `List` that make sense on numbers: `each`, `map`,
 `filter`, `count` (with or without a test), `sum`, `any`, `all`, `find`, `contains`, `first`, `last`, `is_empty`,
 `reversed()` (the same numbers the other way) and `to_list()`, plus `each_with_index` and `map_with_index`, whose
-index is the place in the walk, from 0.
+index is the place in the walk, from 0. `each` and `map` walk the numbers themselves, with no list made first (only
+`map`'s answer is a list), and run across the thread pool like a list's when the compiler proves the calls
+independent.
 
 ```gdscript title=ranges/ranges.spite entry
 var console = Console()

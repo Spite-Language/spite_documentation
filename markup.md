@@ -1178,7 +1178,16 @@ fits (`<Label>{count} items</Label>`); a tag with no children self-closing, with
 `name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and by those
 found after building in every function that reads the same as written: the file is read again from its text, that
 function takes the fix and the tags elsewhere stay tags. A function that holds tags is built from them, so a fix
-found after building inside it is told as an error instead.
+found after building inside it is told as an error instead, except the ones below.
+
+### A loop a member template replaces is rewritten in a file that holds tags
+
+A `while` that only walks a list for what a member template does in one line
+([collections](collections.md#member-templates-loops-you-do-not-write)) is rewritten in a file that holds tags too,
+and so is a file whose attributes a live piece watches ([above](#another-objects-attribute)). The compiler writes the
+rewrite into the file as it is written, tags and all, not into the code it builds the tags into. When the list that
+loop filled is then only returned, that local goes as well, so `var shown = ready.map_with_index(shortcut_of)` followed
+by `return shown` becomes `return ready.map_with_index(shortcut_of)`, as it does in any other file.
 
 ## What the compiler refuses
 

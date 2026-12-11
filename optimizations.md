@@ -1560,6 +1560,25 @@ too.
 What you can observe: the time and the same output. A crash reports its band's frames, and of two passes that would
 crash, either may be the one reported. Not in an inspectable build.
 
+### A walk given a named function runs in bands
+
+```gdscript
+var energies = particles.map(measured)
+particles.each(settle)
+```
+
+`each`, `map`, `each_with_index` and `map_with_index`, on a `List` of the program's classes or of numbers and on a
+`Range`, given a function named at the call, run in bands by the [rule for a loop over a list's
+positions](#a-loop-over-a-lists-positions-runs-in-bands): each call of the function is one pass. The compiler
+writes the walk out as that loop (the list and the function's owner read once, then a direct call per element);
+a `map` makes its answer list first, filled to the walk's count with the first element's answer, and each later
+call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, or the
+function is a value kept in a `var`, the walk runs in order as written.
+
+**What a program can observe:** the time, and the same output and the same list. As in any band, a crash reports
+its band's frames, and of two calls that would crash either may be the one reported. Not in `--hot-reload`, `--repl`
+or `--development` builds.
+
 ### A band that finishes early takes the next chunk
 
 Passes are rarely even: a loop over a program's functions spends most of its time on a few large ones. So the bands
