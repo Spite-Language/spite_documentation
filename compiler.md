@@ -384,7 +384,8 @@ build, `--development` alone included, builds the functions a plain build builds
 proves, so it accepts every program a plain build accepts (a build that swaps code starts the program first, and its
 compile server runs the proofs that only judge right after, printing their refusals on the program's console); a build that swaps code (`--hot-reload`, `--repl`,
 `--repl-port`) compiles a function the running program lacks when a reload or a REPL line first calls it, and adds it
-([repl.md](repl.md#live-reload---hot-reload)). A `false` form (`--development=false`) does not
+([repl.md](repl.md#live-reload---hot-reload)); run on Windows without `--build`, it writes every function's machine
+code at its first call, except what runs before the program can ask ([repl.md](repl.md#how-it-works)). A `false` form (`--development=false`) does not
 make a build inspectable, and `--optimized` together with a REPL flag is still an inspectable build. Every other
 build is a production build, where unused things are tree-shaken, down to the classes nothing reachable uses. Conditions on
 codegen values and `Build` fields fold in both: they are facts of the build, not values the running program could

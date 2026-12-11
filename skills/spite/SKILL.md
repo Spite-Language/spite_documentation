@@ -65,6 +65,9 @@ each change:
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
    Its compile server rests when the program ends and the next run of the same build takes it, so the first typed
    line after a restart answers in seconds; an unused server ends by itself after five quiet minutes.
+   The program's machine code is written at each function's first call by that server, so a start writes only what
+   runs first; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a `--hot-reload`
+   run alone: it needs its server (use `--build` for an executable that runs alone).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
