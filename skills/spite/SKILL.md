@@ -505,14 +505,15 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - The compiler fixes what has one fix, and prints `fixed:` for each: declarations out of order, a local or parameter
   with one right spelling, a file or folder of the program with one right spelling (renamed on the disk with every
   `load` naming it: `ToolHelper.spite` becomes `tool_helper.spite`), a keyword one letter off, `import "folder"` or `require "folder"` on its own line inside a function (becomes `load "folder"`), a local or attribute that does nothing and is never read, a
-  `load` nothing names, a `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
+  `load` nothing names (a name in any file of a loaded folder counts, reached or not), a `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
   Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`, borrowed syntax with one Spite spelling (`+=`, `++`, `&&`, `||`, `!`, a line-ending `;`, `&Type`, `let`/`const`, `fn`/`def`, `nil`, `elif`, `new X(`, `this.name`, `assert`, `load("x")`, `2.5e3`, `1__000`), `value[attribute]` in a template over attributes (becomes `value.attributes[attribute].value`), old and abbreviated spellings (`Int`, `Bool`, `LocalDate`, `sqrt()`, `abs()`, `upper()`, a number's `text()`), `'word'` where text is wanted, an unknown type with one class it can mean, a class's `type` named outside it, an operator's function called by name (`a.sum(b)`, `names.get_at(0)`, `negate()`), `creature == Fish` (becomes `creature.class == Fish`), a getter or setter called by name, a conversion by name the place already makes, `<...>` on a class that is not generic, an empty constructor, `is_singleton()`, `"a " + name` (becomes `"a {name}"`), an `if` holding only an `if`, a local only returned, and a member named outside snake_case (renamed in every file). A choice stays
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
   mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
   folder) fixes, except the order of a file: one of the program's own repository (nearest `.git` at or above the
-  program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across a call that
-  may run a function value or callback, a value proven present only in this program) stays in the package with no error. A check or `if` it would remove because of a narrowing
+  program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across any call or
+  through a getter, a value proven present only in this program) stays in the package with no error, so a loaded file
+  is judged the same whoever loads it. A check or `if` it would remove because of a narrowing
   stays when a later call or loop pass takes that narrowing back: the compile fails on that instead.
 - To tell readers that something changed, hold an `Observer<Value>`: one per watched field, private and named after
   it (`_helmet_observer`), told with `notify(value)` after the field changes; readers `subscribe` one of their
