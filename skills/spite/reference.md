@@ -1070,6 +1070,9 @@ its read is the error everywhere.
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
   `Dictionary<String, Class>` of its `generic` lines by name without the `$`
   (`numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer`); there is no `.element_type` on a class. [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md)
+- In a copy (a generic class, a walk, a function copied for the `Class` or `type` a call hands it), a test that copy
+  decides (`wanted.class == Class`) leaves out the branch it rules out in that copy
+  alone: the source keeps both, and no `fixed:` line removes a test only one copy decides. [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-class-or-a-type-in-one-parameter)
 - In a generic class, `if $value_type == List { }` (also `Dictionary`, `Null` for any `T?`, `Enum` for any enum,
   or an exact class) is decided while compiling, and `$value_type.element_type` names what the type holds. Against a
   `type` or a union ask instead: `if $value_type.satisfies_type(Named) { }` (`$value_type == Named`, and a walk's
