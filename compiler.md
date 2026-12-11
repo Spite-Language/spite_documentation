@@ -194,7 +194,35 @@ spite --build --executable-path=build/game.exe
 ```
 
 `.spite/git/` holds the checkouts of the repositories a program's `load`s pin to a commit
-([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)).
+([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)), and `.spite/file_digests` the digest of each
+file the last compile read, so an unchanged file is not hashed again ([below](#the-cache-every-build-shares)).
+
+### The cache every build shares
+
+What a compile learns about a file is kept once for the whole machine, so the next compile of any program that reads
+the same file takes it instead of working it out again: the standard library, an engine such as Slop and every
+package are read once per compiler, whichever program loads them and from whatever folder. Every build uses it, a
+`--check`, a `--build`, a `--hot-reload` start and a reload alike, and a build with it makes the same executable,
+byte for byte, as one without it. It never changes an answer: an entry is named by the digest of everything it was
+made from, so an edited file, a new compiler or another setting finds no entry and works the file out again.
+
+| System | Where |
+|---|---|
+| Windows | `%LOCALAPPDATA%\Spite\cache\<compiler digest>\` |
+| Linux | `$XDG_CACHE_HOME/spite/<compiler digest>/`, else `~/.cache/spite/<compiler digest>/` |
+
+The environment variable `SPITE_CACHE` names another folder in their place, as a test that wants a cache of its own
+does. Each compiler keeps a folder of its own, named by the digest of its executable; a folder no compiler has used
+for 30 days is removed, and so are a folder's oldest entries once it passes 8 GB. The whole cache can be deleted
+whenever you like: the next compile only takes longer. It can be sent, too: copied to another folder or machine and
+named there by `SPITE_CACHE`, it is used as it is, since nothing in it names a folder of the machine that made it.
+A Windows and a Linux compiler keep separate folders for now.
+
+Today it keeps each file's tokens and tree, as read before any question about another class; what a file gets from the
+classes it names, and the code built from it, come next (spite_compiler#860). Many compiles may share it at once,
+in one program or in many: an entry is written once and never changed, a writer writes it beside the others and gives
+it its name in one step, and an entry that is cut short or changed is not used, so the file is read again and the
+entry written again. A file that does not read cleanly is never kept: its mistakes are told on every compile.
 
 A folder the path names is created for a final-classes folder and a report, but not for the executable: the folder of
 `--executable-path` has to exist. `--executable-path` given with `--check`, which builds no executable, is an
