@@ -6,7 +6,7 @@ library, markup as calls or as tags the compiler desugars, and the binary format
 is on [foreign_libraries.md](foreign_libraries.md) and [programs.md](programs.md).
 
 **None of this page is built yet.** It records what is decided, so nobody re-decides it; today the compiler writes
-a Windows x64 or a static Linux x64 executable ([compiler.md](compiler.md#linux-builds)), `Build` has no `target` field (`--target` is an unknown flag), and there is no
+a Windows x64 or a static Linux x64 executable ([compiler.md](compiler.md#linux-builds)), and `--target-operating-system=mac` is refused up front, as no Mac executable is written yet ([compiler.md](compiler.md#build-options)); `Build` has no `target` field (`--target` is an unknown flag), and there is no
 `targets()`, `Html` or wasm output. Do not write code from this page.
 
 Every piece of it is chosen while compiling, so a bundle carries only what its target uses: the losing platform's

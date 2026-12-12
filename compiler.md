@@ -64,8 +64,9 @@ marks a release build: `Build.optimized` is true, which the program's own code c
 optimised the same way with it or without it, so `--optimized` does not make the program faster. `--optimized=false` stays allowed and switches it off even where
 the program's `spite/build.spite` says `true`. `--target-operating-system=linux` (or `windows`, or `mac`) sets
 `Build.target_operating_system`, which a program reads to choose its own code, and with `linux` the executable is a
-static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target yet: the library's `mac` folder holds
-only `Program`, so a `mac` compile is refused, naming a library member the compiler needs that the folder lacks. There is no `--mode`,
+static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target yet: the compiler writes no
+Mac executable and the library's `mac` folder holds only `Program`, so a `mac` compile is refused before it reads the
+program, with one error saying so. There is no `--mode`,
 no `--output` and no `--format`: each is an unknown flag.
 
 How the compiler is built from source, and how it is put together, is in
@@ -190,7 +191,7 @@ the compiler writes, and can be deleted whenever you like; no `.spite/` folder i
 
 | Output | Path option | Default |
 |---|---|---|
-| the executable | `executable_path` | `<program>/.spite/build/<name>.exe` |
+| the executable | `executable_path` | `<program>/.spite/build/<name>.exe` on Windows, `<program>/.spite/build/<name>` on Linux |
 | the high representation | none: `high_ir` is on or off | not written; `--high-ir` writes `<program>/.spite/build/<name>.high_ir.txt` |
 | the low representation | none: `low_ir` is on or off | not written; `--low-ir` writes `<program>/.spite/build/<name>.low_ir.txt` |
 
@@ -201,7 +202,35 @@ spite --build --executable-path=build/game.exe
 ```
 
 `.spite/git/` holds the checkouts of the repositories a program's `load`s pin to a commit
-([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)).
+([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)), and `.spite/file_digests` the digest of each
+file the last compile read, so an unchanged file is not hashed again ([below](#the-cache-every-build-shares)).
+
+### The cache every build shares
+
+What a compile learns about a file is kept once for the whole machine, so the next compile of any program that reads
+the same file takes it instead of working it out again: the standard library, an engine such as Slop and every
+package are read once per compiler, whichever program loads them and from whatever folder. Every build uses it, a
+`--check`, a `--build`, a `--hot-reload` start and a reload alike, and a build with it makes the same executable,
+byte for byte, as one without it. It never changes an answer: an entry is named by the digest of everything it was
+made from, so an edited file, a new compiler or another setting finds no entry and works the file out again.
+
+| System | Where |
+|---|---|
+| Windows | `%LOCALAPPDATA%\Spite\cache\<compiler digest>\` |
+| Linux | `$XDG_CACHE_HOME/spite/<compiler digest>/`, else `~/.cache/spite/<compiler digest>/` |
+
+The environment variable `SPITE_CACHE` names another folder in their place, as a test that wants a cache of its own
+does. Each compiler keeps a folder of its own, named by the digest of its executable; a folder no compiler has used
+for 30 days is removed, and so are a folder's oldest entries once it passes 8 GB. The whole cache can be deleted
+whenever you like: the next compile only takes longer. It can be sent, too: copied to another folder or machine and
+named there by `SPITE_CACHE`, it is used as it is, since nothing in it names a folder of the machine that made it.
+A Windows and a Linux compiler keep separate folders for now.
+
+Today it keeps each file's tokens and tree, as read before any question about another class; what a file gets from the
+classes it names, and the code built from it, come next (spite_compiler#860). Many compiles may share it at once,
+in one program or in many: an entry is written once and never changed, a writer writes it beside the others and gives
+it its name in one step, and an entry that is cut short or changed is not used, so the file is read again and the
+entry written again. A file that does not read cleanly is never kept: its mistakes are told on every compile.
 
 A folder the path names is created for a final-classes folder and a report, but not for the executable: the folder of
 `--executable-path` has to exist. `--executable-path` given with `--check`, which builds no executable, is an
@@ -219,9 +248,11 @@ called it ([failure.md](failure.md)); without the file it prints only the fault 
 ## Linux builds
 
 `--target-operating-system=linux` builds a static ELF64 executable for x86-64 Linux: no C library, no loader and no
-shared library, so it runs on any x86-64 Linux kernel as it is. The file keeps the name a Windows build has
-(`<name>.exe` unless `--executable-path` names another) and `<name>.functions` and `<name>.crashes` are written beside
-it the same way. Its code uses the System V calling convention, and it asks the kernel for everything with system
+shared library, so it runs on any x86-64 Linux kernel as it is. It follows Linux's conventions: the file is named
+`<name>` with no ending (unless `--executable-path` names another), and the compiler sets its `File.is_executable`
+after writing it, which adds execute permission where the umask gave read permission (usually 0755), so `./<name>` runs
+it without a `chmod`; a hot-reload library is made runnable the same way. `<name>.functions` and `<name>.crashes` stay
+data files (usually 0644). Its code uses the System V calling convention, and it asks the kernel for everything with system
 calls: memory with `mmap` and `munmap`, the console with `write` and `read`, the end of the program with `exit_group`.
 The program and the standard library are compiled from the library's `linux` folder, which reopens `common` as
 `windows` does ([below](#where-the-standard-library-comes-from)).
@@ -275,7 +306,7 @@ Every option is a `Build` field with a literal default, declared by the standard
 |---|---|---|
 | `check` | `false` | only checks that the program compiles: no executable, nothing run ([above](#choose-the-outputs)) |
 | `build` | `false` | builds the executable without running it |
-| `executable_path` | `""` | where the executable goes; `""` is `<program>/.spite/build/<name>.exe` ([above](#where-the-outputs-go)) |
+| `executable_path` | `""` | where the executable goes; `""` is `<program>/.spite/build/<name>.exe`, or `<name>` with no ending on Linux ([above](#where-the-outputs-go)) |
 | `final_classes` | `""` | writes the merged classes to this folder |
 | `desugar` | `false` | writes those classes with every operator as the call it makes ([below](#see-the-classes-desugared)) |
 | `optimization_report` | `""` | writes what could not be optimised, and why, to this file ([below](#read-what-was-not-optimised)) |
@@ -288,7 +319,7 @@ Every option is a `Build` field with a literal default, declared by the standard
 | `hot_reload` | `false` | swaps changed classes into the running program; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
 | `debug_memory` | `false` | counts allocations and frees and prints them when the program ends ([below](#counting-memory---debug-memory)) |
 | `trace_fallbacks` | `false` | writes each `fallback` taken of the program to the error stream as it fails, not only in a crash's report ([failure.md](failure.md#what-a-crash-reports)) |
-| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `windows` writes a Windows x64 executable and `linux` a static ELF64 Linux one ([Linux builds](#linux-builds)), and `mac` is refused, since its library folder holds only `Program` so far; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
+| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `windows` writes a Windows x64 executable and `linux` a static ELF64 Linux one ([Linux builds](#linux-builds)), and `mac` is refused up front with one error, since the compiler writes no Mac executable yet and its library folder holds only `Program`; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
 | `operating_system` | `windows` | cannot be given, nor declared in `spite/build.spite`: the compiler supplies the system it runs on |
 | `standard_library_path` | `spite_standard_library://` | the folder holding the standard library; the default is the copy inside the compiler ([above](#where-the-standard-library-comes-from)) |
 | `program` | the folder named | cannot be given: it is the folder on the command line |
@@ -381,7 +412,9 @@ A compile reads the program's folder as it is when it reads each file: a file an
 deletes after the compile listed the folder and before it read the file is left out, as if it had never been listed,
 instead of stopping the compile with `this file could not be read`. What named its class then meets the folder as it
 now is (`unknown type`, or the class from the file's new place, which the compile reads when something names it). In a
-`--hot-reload` run the move is a save like any other, and the next reload compiles the folder as it now is.
+`--hot-reload` run the move is a save like any other, and the next reload compiles the folder as it now is. The
+program's entry file is the one file a compile cannot do without: when it was listed but cannot be read, the compile
+stops with `the entry file '<path>' was listed in its folder but could not be read`, naming the path.
 
 ## Development builds and tree shaking
 
@@ -395,7 +428,8 @@ build, `--development` alone included, builds the functions a plain build builds
 proves, so it accepts every program a plain build accepts (a build that swaps code starts the program first, and its
 compile server runs the proofs that only judge right after, printing their refusals on the program's console); a build that swaps code (`--hot-reload`, `--repl`,
 `--repl-port`) compiles a function the running program lacks when a reload or a REPL line first calls it, and adds it
-([repl.md](repl.md#live-reload---hot-reload)). A `false` form (`--development=false`) does not
+([repl.md](repl.md#live-reload---hot-reload)); run on Windows without `--build`, it writes every function's machine
+code at its first call, except what runs before the program can ask ([repl.md](repl.md#how-it-works)). A `false` form (`--development=false`) does not
 make a build inspectable, and `--optimized` together with a REPL flag is still an inspectable build. Every other
 build is a production build, where unused things are tree-shaken, down to the classes nothing reachable uses. Conditions on
 codegen values and `Build` fields fold in both: they are facts of the build, not values the running program could
@@ -489,8 +523,11 @@ attribute a live block watches with the setter the compiler adds (`set_shown`, w
 monkey patch shows which file replaced what. `--desugar` goes one step further, to the calls every operator makes
 ([below](#see-the-classes-desugared)).
 The members generated for tags and live blocks are printed as code that compiles: `Node<Spite.Tree.Placed>` written
-in a file makes the compiler write that tree type again, and a parameter a generated function never reads is printed
-with its `_` (`_given_to`), and the setter of an attribute written without a type (`var shown = false`) takes the type
+in a file names the library's tree type, a variable holding a singleton the compiler adds (`var _taking = Taking()`)
+is printed among the variables holding singletons, as the formatter writes it, a parameter a generated function never reads is printed
+with its `_` (`_given_to`), a class is named as short as the file it is printed in can name it (`Row`, not
+`Shop.Row`, and `Function`, not `Spite.Function`), a member of the class itself is read by its name (`children`, not
+`this.children`), and the setter of an attribute written without a type (`var shown = false`) takes the type
 the attribute was given (`func set_shown(value: Boolean)`), so a printed folder of a program with tags and live blocks builds and runs as the same
 program too.
 
@@ -498,8 +535,9 @@ What is written is what the program **ends up with**, not what was written down:
 generator after it has run, so a class the generator never made is not there, and a generic template the program
 instantiates is printed from its merged file, so the printed program can instantiate it again. Tree shaking of a production build runs after that, so a library class
 the program never uses (`FileSystemWatcher`, `Tcp.Server`) may still be printed although it was dropped from the executable.
-The classes the compiler writes for itself (the copy table, the REPL's prompt, the fault report) are not printed:
-compiling the printed program writes them again.
+The classes the compiler writes for itself (the copy table, the REPL's prompt, the fault report, the types that guard a
+comparison of function values or of two objects against a cycle) are not printed: compiling the printed program writes
+them again, and a `spite` folder inside the printed program would be refused.
 
 Every class the program names comes from a file of the program or of the standard library, including `DynamicLibrary`,
 `String` and the numbers (`Integer`, `Long`, `Double`, ...), so every one of them is printed like a

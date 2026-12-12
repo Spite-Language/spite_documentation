@@ -65,6 +65,12 @@ each change:
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
    Its compile server rests when the program ends and the next run of the same build takes it, so the first typed
    line after a restart answers in seconds; an unused server ends by itself after five quiet minutes.
+   Every build on the machine shares one cache of what it read (`%LOCALAPPDATA%\Spite\cache` on Windows,
+   `~/.cache/spite` on Linux, `SPITE_CACHE` to point elsewhere), so a library or engine another program already
+   loaded is read again only when its files change; it never changes a result, and deleting it only costs time.
+   The program's machine code is written at each function's first call by that server, so a start writes only what
+   runs first; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a `--hot-reload`
+   run alone: it needs its server (use `--build` for an executable that runs alone).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --connect=4000 --command="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
@@ -265,14 +271,14 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   error), and a function reading every attribute whatever it holds takes `AttributeDeclaration`. A bare
   `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
   held.attributes`, `.values()`, `.keys()`, a run-time name): walk them, and take names from the class
-  (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.owner` exists only in a
+  (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
   walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
   while running answers a `Console.Debuggable`.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while
   compiling (a walk's parameter over `Class.functions`, `Door.functions["open"]`; a function value has no wrappers), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with `fallback`, never an `if`).
   A wrapper is `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, compiled once per wrapped function:
-  `wrapped` is the wrapped function bound to the call's object (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`),
+  `wrapped` is the wrapped function bound to the call's object (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`),
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
   serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
@@ -476,9 +482,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   equals its original, and `list.contains(item)` finds an equal item. A value typed by a `type` or a union
   compares through the class it holds: the same class calls its `equals`, different classes are not equal, two `null`s
   are equal and `null` never equals a value. Two function values are equal when they are the same function on equal
-  owners (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
+  instances (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
   so `handlers.index_of(screen.show)`, `contains` and `handlers.remove(screen.show)` find and remove a handler in a
-  `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same owner.
+  `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same instance.
   `==` always means `equals`. To ask whether two names hold the very same object write `a === b` (`a !== b` for
   not), and only where that is truly meant (a copy is a new object, a back reference points at this very node): it
   pins the object, so the compiler can no longer share a copy with its original. `===` works on objects of one class,
@@ -505,14 +511,15 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - The compiler fixes what has one fix, and prints `fixed:` for each: declarations out of order, a local or parameter
   with one right spelling, a file or folder of the program with one right spelling (renamed on the disk with every
   `load` naming it: `ToolHelper.spite` becomes `tool_helper.spite`), a keyword one letter off, `import "folder"` or `require "folder"` on its own line inside a function (becomes `load "folder"`), a local or attribute that does nothing and is never read, a
-  `load` nothing names, a `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
+  `load` nothing names (a name in any file of a loaded folder counts, reached or not), a `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
   Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`, borrowed syntax with one Spite spelling (`+=`, `++`, `&&`, `||`, `!`, a line-ending `;`, `&Type`, `let`/`const`, `fn`/`def`, `nil`, `elif`, `new X(`, `this.name`, `assert`, `load("x")`, `2.5e3`, `1__000`), `value[attribute]` in a template over attributes (becomes `value.attributes[attribute].value`), old and abbreviated spellings (`Int`, `Bool`, `LocalDate`, `sqrt()`, `abs()`, `upper()`, a number's `text()`), `'word'` where text is wanted, an unknown type with one class it can mean, a class's `type` named outside it, an operator's function called by name (`a.sum(b)`, `names.get_at(0)`, `negate()`), `creature == Fish` (becomes `creature.class == Fish`), a getter or setter called by name, a conversion by name the place already makes, `<...>` on a class that is not generic, an empty constructor, `is_singleton()`, `"a " + name` (becomes `"a {name}"`), an `if` holding only an `if`, a local only returned, and a member named outside snake_case (renamed in every file). A choice stays
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
   mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
   folder) fixes, except the order of a file: one of the program's own repository (nearest `.git` at or above the
-  program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across a call that
-  may run a function value or callback, a value proven present only in this program) stays in the package with no error. A check or `if` it would remove because of a narrowing
+  program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across any call or
+  through a getter, a value proven present only in this program) stays in the package with no error, so a loaded file
+  is judged the same whoever loads it. A check or `if` it would remove because of a narrowing
   stays when a later call or loop pass takes that narrowing back: the compile fails on that instead.
 - To tell readers that something changed, hold an `Observer<Value>`: one per watched field, private and named after
   it (`_helmet_observer`), told with `notify(value)` after the field changes; readers `subscribe` one of their

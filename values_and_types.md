@@ -370,9 +370,10 @@ text read as an `IpAddress` is an `IpAddress?`, narrowed like any other `T?` bef
 is wanted. A literal is read while compiling: `var host: IpAddress = "127.0.0.1"` needs no narrowing, and
 `var host: IpAddress = "not a host!"` is a compile error naming the literal and the conversion. A conversion that needs
 a run to answer (one that asks the system, as `"localhost"` does, or prints) stays a `T?`, and so does one of yours
-past the compile's step budget for the program's literals; a literal in the standard library, or one the compiler
-writes there (a reflected class's `source_files`), is always worked out on its own, so a program is never refused for
-a literal it did not write. A class with no such conversion is an error naming the conversion it would need:
+past the compile's step budget for the program's literals. That budget is spent only by the literals you wrote, so the
+answer is the same wherever the program's folder sits; a literal in the standard library is worked out on its own,
+and one the compiler writes (a reflected class's `source_files` path) always to the end, so a program is never refused
+for a literal it did not write. A class with no such conversion is an error naming the conversion it would need:
 `a Point cannot be used where an IpAddress is needed: ... IpAddress declares no 'IpAddress(from: Point)'`.
 
 `this` works in every class, not only numbers, to hand the object itself to something:
@@ -657,7 +658,7 @@ directly, 'label = clicks'`.
 What it writes depends on where the text stands: the value itself where the place converts it (assigned,
 declared, returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =
 clicks`), and `clicks.to_string()` anywhere else. A call in the hole stays the error where it would become an
-argument or a key, since a call is never inside another, and the error gives the line to write:
+argument, since a call is never inside another, and the error says to compute it first into a named `var`:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error
 var console = Console()
@@ -674,7 +675,7 @@ func count_words(): Integer {
 }
 ```
 ```diagnostic
-'"{count_words()}"' is a text of one value and nothing else: pass the value directly, 'words.append(count_words())'
+'"{count_words()}"' is a text of one value and nothing else: compute 'count_words()' first into a named 'var' and pass the name directly, since a call is never inside an argument
 ```
 
 A text with a written character beside the hole, or with two holes, is ordinary text.

@@ -30,7 +30,7 @@ spite --debug-memory                    print the allocation balance at the end;
 spite --repl                            run with a console of Spite lines (a REPL)
 spite --repl-port=4000                  serve REPL lines; spite --connect=4000 --command="..." sends one
 spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)
-spite --build                           build .spite/build/program.exe without running it
+spite --build                           build .spite/build/program.exe without running it (on Linux: .spite/build/program, no ending, already executable)
 spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); a build also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
@@ -70,9 +70,10 @@ the program goes on:` and the report, and the program goes on from the check poi
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
 back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
 again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
-(`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
+(`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), and while it builds a count every 10 s
+(`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A `--hot-reload` build accepts every
 program a plain build accepts and proves what it proves, the judging proofs right after the start in its compile server
-(the program does not wait; their refusals print on its console, `spite: the proofs after the start refuse ...`); a save (or a line) that breaks a proof code in another,
+(the program does not wait; their refusals print on its console, `spite: the proofs after the start refuse ...`; its fixes restart the compile as a plain build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then, but a save that first calls `Program().live_allocations()` or `live_bytes()` in a `--hot-reload` build that never counted them is refused: start it again. A `--debug-memory` run still balances
 after reloads: what new code brings in is freed at exit. Use `--check` only for the errors
@@ -81,7 +82,7 @@ production build (no `--repl`, `--repl-port`, `--hot-reload` or `--debug-memory`
 `Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
 writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--check`
-only); what it does not build yet (foreign libraries, hot reload and the REPL inside the program) is refused while compiling; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included
+only); what it does not build yet (foreign libraries, hot reload and the REPL inside the program) is refused while compiling; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included; `--target-operating-system=mac` is refused up front, no Mac executable is written yet
 ([compiler.md](https://github.com/Spite-Language/spite_documentation/blob/master/compiler.md#linux-builds)). Every answer is one JSON line. The
 REPL is in [repl.md](https://github.com/Spite-Language/spite_documentation/blob/master/repl.md).
 
@@ -212,8 +213,8 @@ func is_alive(): Boolean {
   variables that both have some, none inside a group. A file in the wrong order is put back in order by the compiler
   (`fixed: ... moved it up, since a file is ordered`), stable inside each group, comments moving with their function;
   a file the program loads from past its folder is grouped too when it is in the program's repository (the nearest
-  folder at or above the program holding `.git`), and a file outside it (another repository, a package, the library)
-  is never refused over its order;
+  folder at or above the program holding `.git`), which also takes the fixes found after building (a needless check, a loop a member
+  template replaces, a renamed member) as the program's own files do, and a file outside it (another repository, a package, the library) is never refused over its order;
   the library's `Buffer`, `ForeignCallback` and `Spite.*` classes keep their attributes as written because the
   compiler lays them out as written. Every `var` has a default value (`a variable is given its value where it is
   declared, so write '=' and the value`), except an attribute the constructor gives a value on every path (below).
@@ -254,7 +255,7 @@ func is_alive(): Boolean {
   Bundle.CounterButton(screen.id)', and pass 'counter_button'`. That goes for `Label(Font())` and
   `buffers.set(List<String>())` too. A constructor read at once is fine (`JsonWriter<Order>().write(order)`). Passed
   directly as an argument of a statement, the compiler makes it first itself, named for its class (`fixed:`), unless
-  that name is taken in the function or the class.
+  that name is taken in the function or the class; the error then names the first free name, `label_2`.
 - The two branches of an `if`/`else` never compute the same call (`'measure(2)' is computed in both branches`):
   compute it once before the `if`.
 - An `if`/`else` never sits directly inside a branch of another `if`/`else`: move the inner decision into a
@@ -288,7 +289,7 @@ func is_alive(): Boolean {
   renamed `name` in the file, with a `fixed:` line. A walked class used only as a type argument (`Box<part>()`) is read. The parameters of an operator function, of a one-parameter
   `set_<attribute>` and of a template over members need no `_`. An unread parameter of a function that replaces another by reopening is renamed `_name` for you (`fixed:`), since a replacing function keeps its parameters; the `_` does not count when the two are compared. A function nobody calls is never reported as unused, yet every build (`--check` too) compiles and checks it, outside a generic class, so a mistake in it is still an error. A file nothing names is not checked or formatted by `--build` or a run, in the program or a loaded package (a mistake in it waits until something names it), yet the `load`s it writes still apply, so the skip never changes what builds; `--check` reads, checks and formats every file of the program's folder and its packages, and a `--repl` session reads them all, and a reflection walk reads only the classes its next step keeps (`Part.nested_classes["Wheel"]`, `Class.instances["Wheel"]`, `[n]`, `first()` and `is_empty()` read no further than their answer; `count()`, `last()`, `map_names()`, `filter` and `each` read them all). A use inside a branch a codegen test rules out (`if $slot_type == Entity { ... }`) still counts, so
   a parameter only that branch reads is not unused in the other instantiations.
-- An attribute nothing reads is an error too (`the attribute 'world' is never read: remove it`). A private `_name` attribute is checked too. A member of a `type` nothing reads is never an error: like a public function, a `type` may be there for other packages.
+- An attribute nothing reads is an error too (`the attribute 'world' is never read: remove it`). A private `_name` attribute is checked too. A member of a `type` nothing reads is never an error: like a public function, a `type` may be there for other packages. So is an attribute of a class that a `type` the class fits names, whether the program passes the class as that type or only asks `.satisfies_type(Named)`: removing it would change the answer.
   Its name written in `attributes["..."]` (`Tag.attributes["label"]`, `attributes["_open"]` in its own class) counts as a read, so it is kept.
   Assigning it is not reading it, and a read counts only for its own class: `tag.label` reads `Tag.label`, not
   the entry's `label`, in a function nobody calls too, and the standard library's `x.item_count` reads no program class's `item_count`. In a generic class's function nobody calls, `first.label` reads `label` only of the classes that template can reach: the classes its copies are made for (`Shelf<Box>`), the classes its file names, and the classes those hold or answer. A public attribute of a folder the program `load`s is not checked, since
@@ -366,9 +367,11 @@ A mistake whose fix is a choice stays an error. Fixes are written only inside th
 root: the program's folder and the `spite/` beside it. A loaded package's or loaded folder's file, a repository pinned
 to a commit and the standard library are never rewritten, formatted or renamed: a mistake with one fix there is the
 error, naming that file and line, and the package's own compile (`--check` in its folder) fixes it. What the compiler
-would remove only because of this program's reach (a copy or a check kept across a call that may run a function
-value, a callback or a wait; a check of a value proven present only because this program never stores `null` there)
-stays in the package with no error, since another program loading it may need it; optimising it is invisible.
+would remove only because of this program's reach (a copy or a check kept across any call, or read through a getter,
+since what a call reaches depends on the program; a check of a value proven present only because this program never
+stores `null` there) stays in the package with no error, since another program loading it may need it; optimising it
+is invisible. So a loaded file is judged the same by a small check and by the whole game; a copy with no call before
+its read is the error everywhere.
 
 ## Values
 
@@ -393,9 +396,10 @@ stays in the package with no error, since another program loading it may need it
   (text with no hole, a number with its sign) is worked out while compiling in every build: `var paint: Color = "#ff8000"`
   needs no narrowing, one that answers `null` is a compile error (`the literal "x" does not convert: 'Color(from: String)'
   answers null for it`), a `T?` holding one is proven present so a check of it is refused, and a conversion that needs a
-  run (asks the system, prints, a singleton) or past the step budget for the program's own literals stays a `T?` (the
-  library's literals and the ones the compiler writes there, such as `source_files` paths, are always worked out on
-  their own); a local holding a literal is not one. A conversion is never
+  run (asks the system, prints, a singleton) or past the step budget for the program's own literals stays a `T?` (only
+  literals the program wrote spend it, so the answer never depends on where its folder sits; the library's literals
+  and the paths the compiler writes, such as `source_files`, are always worked out on their own); a local holding a
+  literal is not one. A conversion is never
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
   wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
   'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`: `: X` is an error, `the conversion 'X' answers 'X', but a conversion always answers its class's '?'`; one with no `null` path needs no narrowing) and a
@@ -491,8 +495,8 @@ stays in the package with no error, since another program loading it may need it
   'Printable'`; print `list.join(", ")`, or `console.debug(list)`. Both write a null item of a `List<T?>` (or a null value of a
   `Dictionary<K, V?>` in `to_debug`) as `null`: `[null, 4]`.
 - `Observer<Value>` tells who subscribed: `subscribe(function)` and `unsubscribe(function)` take a
-  `Function<Value, Nothing>` (subscribing the same function of an equal owner twice is once; two function
-  values are `==` when they name one function bound to equal owners), `notify(value)` calls each in the order they
+  `Function<Value, Nothing>` (subscribing the same function of an equal instance twice is once; two function
+  values are `==` when they name one function bound to equal instances), `notify(value)` calls each in the order they
   subscribed. A watched field holds its own, private and named after it (`var _helmet_observer = Observer<Helmet>()`),
   told after the field changes. `list.subscribe(function)` takes a `Function<ListChange<T>, Nothing>`: a
   `ListChange<T>` has `kind` (`'appended'`, `'inserted'`, `'set'`, `'removed'`, `'cleared'`, `'rewritten'` for
@@ -618,7 +622,7 @@ stays in the package with no error, since another program loading it may need it
   `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
   through its values; ask `dictionary.values().any(f)` for the others), chained with the member
   templates or not (`people.filter_active().each(greeter.greet)`). The function takes the element as its only
-  argument and is bound to its owner: `greeter.greet` is `greeter`'s, and a library value's works the same:
+  argument and is bound to its instance: `greeter.greet` is `greeter`'s, and a library value's works the same:
   `keys.filter(counts.contains)`, `words.filter(greeting.contains)`, and each may be held too (`var check =
   greeting.contains` keeps its own copy of the text). `counts.get_at` answers `T?`, so it cannot order a
   `sort_by`: pass a function of yours that narrows it. A function that needs more than the element
@@ -640,7 +644,7 @@ stays in the package with no error, since another program loading it may need it
   `(from..to).each(f)` / `.map(f)`; nothing wider. `map_` on a `Boolean` member (`map_is_alive()`)
   is an error naming `filter_`, `count_`, `any_` and `all_`. `Monster.is_alive` is no function value (a class is
   its `Class` object, which has no `is_alive`): pass an instance's, `monster.is_alive`.
-  Two function values compare with `==` as the same function bound to equal owners (the owner's `==`, a number or a
+  Two function values compare with `==` as the same function bound to equal instances (the instance's `==`, a number or a
   text by its value): `ada.heard == also_ada.heard` when `ada == also_ada`, never for two different functions; so
   `handlers.index_of(bob.heard)`, `contains` and `handlers.remove(bob.heard)` find and unsubscribe a handler in a
   `List<Function<Integer, Nothing>>`, inside a generic class too, and a given `equals` compares a function
@@ -821,7 +825,7 @@ stays in the package with no error, since another program loading it may need it
   apply to my code" first: where a proof does not hold, you write the check yourself.
 - A `switch` is over a union, a `T?`, an enum or a `Boolean`, and names every member or value: there is no `_:`,
   so a member added later is an error at every switch until it has a case. A member is its whole class, not its last name: a union holding `First.Item` and `Second.Item` needs both cases (`this switch over 'Held' has no case for Second.Item: ...`). Cases may share a one-line body
-  (`Cat: walk()` and `Dog: walk()`); when all but one share it, the compiler writes `if value.class == Fish { swim() } else { walk() }` for you (`fixed:`), unless the shared body reads the switched value, which stays a `switch`. A case written twice with the same body loses the second (`fixed:`); with different bodies it is an error. Old code with `_:` is rewritten where one form fits: one case returning `true` and `_:` returning `false` becomes `return value.class == Fish`, one case and `_:` that both return an `if` returning early, then what `_:` did, and a `_:` after cases naming every member or value goes (`fixed:`); any other `_:` is an error.
+  (`Cat: walk()` and `Dog: walk()`); when all but one share it, the compiler writes `if value.class == Fish { swim() } else { walk() }` for you (`fixed:`), unless the shared body reads the switched value, which stays a `switch`. A case written twice with the same body loses the second (`fixed:`); with different bodies it is an error. Old code with `_:` is rewritten where one form fits: one case returning `true` and `_:` returning `false` becomes `return value.class == Fish`, one case and `_:` that both return an `if` returning early, then what `_:` did, and a `_:` after cases naming every member or value goes (`fixed:`); any other `_:` is an error, whose words name the form to write: every value with a case of its own.
   Value cases are `'red': return 30` or `true:`/`false:`, and a `Boolean` needs both (`this switch over 'count > 2' has no case for false: ...`); for one of them write an `if`. A `switch` over a number or a text is an error: choose with
   `if`s. A case is one statement (a call, an assignment, a `return` or a `crash`), on its line or alone in `{ }`; two
   statements are `this case runs 2 statements: ... move them into a function named for what they do`, and a case is one line, so it opens no `if`, `while` or `switch` with lines inside (`the 'if' this case opens spans several lines: a case is one line, so move the 'if' into a function named for what it does and call it here`). A switch over
@@ -943,7 +947,7 @@ stays in the package with no error, since another program loading it may need it
 
 - Every class is an instance of `Class`. A class's members are declarations (`FunctionDeclaration`,
   `AttributeDeclaration`, no value); an instance's are bound (`Function`, and `Attribute<Value>` with a typed
-  `.value`, `.owner` only in a walk). Members are ordinary lists, so "for every attribute" is a walk:
+  `.value`, `.instance`, the walked object, only in a walk). Members are ordinary lists, so "for every attribute" is a walk:
   `Monster.attributes.each(describe)` with `func describe(attribute: AttributeDeclaration)`, unrolled while compiling into
   one call per attribute, each copy typed by its attribute (a function of another object handed a constant,
   `helper.describe(attribute)`, is compiled once for it too, however deep the calls go). In the copy for a class
@@ -1011,7 +1015,7 @@ stays in the package with no error, since another program loading it may need it
   may leave the word out of its name (`describe_taken`), but then it is no template: the plural of
   `streamed_row(argument: Argument, ...)` is refused, naming `streamed_argument` to write. Another name with the hole
   word is filled: in the copy for `update_all`, `system.phase_each(...)` calls `update_each`, refused when the class has none, and refused as naming two functions when the class also has a `phase_each` of its own (rename it or the parameter). `Attribute` and `Function` (bound to an object, with
-  `declaration`, `value`, `owner`) make no template. A folder or an enum is walked as plain code, unrolled while
+  `declaration`, `value`, `instance`) make no template. A folder or an enum is walked as plain code, unrolled while
   compiling: `Shop.nested_classes.each(make)` with `make(part: Class)`, `Phase.values.each(run)` with `run(phase: Phase)`.
   So are `Class.instances.each(bind)` (one copy per class of the program, so a library finds an application's
   components with `if part.has_function("render") { Binding<part>() }` and no registration line, wherever it is reached, a test's helper included; a run-time `Call` of such a walker halts;
@@ -1066,6 +1070,9 @@ stays in the package with no error, since another program loading it may need it
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
   `Dictionary<String, Class>` of its `generic` lines by name without the `$`
   (`numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer`); there is no `.element_type` on a class. [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md)
+- In a copy (a generic class, a walk, a function copied for the `Class` or `type` a call hands it), a test that copy
+  decides (`wanted.class == Class`) leaves out the branch it rules out in that copy
+  alone: the source keeps both, and no `fixed:` line removes a test only one copy decides. [reflection.md](https://github.com/Spite-Language/spite_documentation/blob/master/reflection.md#a-class-or-a-type-in-one-parameter)
 - In a generic class, `if $value_type == List { }` (also `Dictionary`, `Null` for any `T?`, `Enum` for any enum,
   or an exact class) is decided while compiling, and `$value_type.element_type` names what the type holds. Against a
   `type` or a union ask instead: `if $value_type.satisfies_type(Named) { }` (`$value_type == Named`, and a walk's
@@ -1102,7 +1109,7 @@ stays in the package with no error, since another program loading it may need it
   function value like any other, the compiler's setter included: `loader.on_load = _set_body`. A function value fits
   where another is needed when each of its parameters is the needed one or its `T?` and its answer is the same
   (`_set_body` of a `Body?` where a `Function<Body, Nothing>` is needed, a held or nullable value or a markup
-  prop too; `.name`, `.owner` and `==` stay the named function's); never the other way. A call there
+  prop too; `.name`, `.instance` and `==` stay the named function's); never the other way. A call there
   (`_set_body(null)`) is refused as a call naming its answer: a function value is written without its arguments. A default is the storage's starting
   value and runs no setter. Two setters that write each other's attribute recurse until the stack overflows. A
   private attribute's are private: `_open = true` runs `_set_open(true)`, `_open` runs `_get_open()`.
@@ -1116,7 +1123,7 @@ stays in the package with no error, since another program loading it may need it
   not equal, two `null`s are equal, `null` never equals a value; such a value goes on the left, `held == circle`,
   and `circle == held` is swapped to it with a `fixed:` line). `a === b` asks for the very
   same object and `a !== b` for not (no function; on one class, a `type`, a function value (the same function on the very same
-  owner) or a union of classes with no narrowing, a `T?` side needing none: two missing are the same, one missing never is); use it as little as possible, since it
+  instance) or a union of classes with no narrowing, a `T?` side needing none: two missing are the same, one missing never is); use it as little as possible, since it
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
@@ -1134,7 +1141,10 @@ stays in the package with no error, since another program loading it may need it
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.
   Functions the compiler calls have fixed shapes: `func drop()`, `func to_string(): String`, `func to_debug():
   String`, `func to_json(): String` (what `JsonWriter` writes), `func equals(other: ThisClass): Boolean`, `less_than`/`greater_than(other: ThisClass): Boolean`; another
-  signature is an error that writes the one it must have.
+  signature is an error that writes the one it must have. Every library `to_string()`/`to_debug()` is written in its
+  library class (numbers, `Boolean`, `String`, `Rune`, reflection classes, `List`/`Dictionary` `to_debug()`, and
+  `Null` in `common/spite/null.spite`, which answers every null shown, through a `type` or a debug included); the
+  compiler writes only an enum value's name and the automatic `to_debug()` of a class that declares none.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
   (`Weapon<Integer, true>` is an error: pass `true` to the constructor, and the compiler splits the class by the
@@ -1179,7 +1189,7 @@ stays in the package with no error, since another program loading it may need it
   sub-folders' classes; empty for a file's class), `.source_directories`, `.functions` (empty for the entry class, which is never made twice), and `.enums`, `.unions` (each with `.members`) and `.types`, all keyed by name; a `type` named where a `Type` is wanted is its value, `var kind: Type = Shown`, held, passed and compared like a `Class` but never made, and its `.attributes` lists each member the type requires as a `AttributeDeclaration` (`.name`, `.class`), walked like a class's (`Shown.attributes.each(show)`, `$row_type.attributes` with `$row_type` bound to a type)),
   `value.attributes[...]`, an `Attribute<Value>` reached by a written name, a declaration or a walk, never listed as a value
   (`.name`, `.class`, `.value` typed by what the attribute holds; `attribute.value = given`,
-  which is `set_value(given)`, writes the owner's field even when the object is only held through a `type`, by the assignment
+  which is `set_value(given)`, writes the instance's field even when the object is only held through a `type`, by the assignment
   rules it desugars to, judged at that line with the assignment's words (a class with its own `to_string()` and an
   enum into a `String` field too; the value read from an attribute keeps its class but not its range, so a decimal or a wider number into a
   plain whole-number field is refused, even a written `2.5` or `3`, and into a `T?` field it is `null` when it does
@@ -1192,12 +1202,13 @@ stays in the package with no error, since another program loading it may need it
   `Function<String, String>` bound to `shouter`, called as `change(text)`; a nullable one held in an attribute is narrowed through its path like any value: `fallback button.on_press` then `button.on_press()`), and
   `Class.instances` (every class of the program and the packages it loads, from beside its folder too, not the standard library's; a generic class as each copy its code writes with named classes, `Custom<Glow>` reached or not and `Custom<$T>` inside another copy, with `.name` `Custom<Glow>` (its key: `instances["Custom<Glow>"]`; the generic `Custom` is no key, `instances["Custom"]` is `null`, and `var held: Class = Custom` is refused as taking its classes), `.name_with_outer_classes` with the outer classes too and `.generics` its classes, and made at run time like any class (`found()`); not an inferred copy nor one a walk makes), keyed by name (`Nothing.members` is empty). `class`, bare inside a class's function, is the class
   of the instance it answers on, and a class name reads its own class object: `Monster.name` is `"Monster"`.
-  A bound `Function` answers only `.name`, `.owner` (a function value named in the code; one listed by `.functions` has none), `.declaration` and `call_function()`: ask `.arguments`,
+  A bound `Function` answers only `.name`, `.instance` (the object it runs on, for a function value named in the code; one listed by `.functions` has none; `.owner`, its old name, is fixed to `.instance`, and stays the name only on an `Enum`, a `Union` or a `Type`, whose owner is a class), `.declaration` and `call_function()`: ask `.arguments`,
   `.returns`, `.reads` and the rest of `function.declaration` (`a Spite.Function has no 'returns' of its own`). A function value is a `Function` and fits any `type` whose members it has (`Shown`): read only at
   run time (a `Function<Nothing>?` attribute through `fresh.attributes`) it answers the same declaration, name and
-  owner as where it was named: `.name` is always its declaration's name. A walk
+  instance as where it was named: `.name` is always its declaration's name. A walk
   over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
-  `Attribute`s; a parameter of the other kind is an error. A declaration answers `.owner_class`, the class that
+  `Attribute`s; a parameter of the other kind is an error. Neither lists the state the compiler writes for a class's
+  tags (`_live_site_box_3`, `_live_reload`), in any build. A declaration answers `.owner_class`, the class that
   declares the attribute (`Shelf<Box>` for a generic copy), beside `.class`, the class it holds; a bound attribute
   answers it through `.declaration.owner_class`, and an attribute typed by a union or a `type` answers a `Spite.Class` named after it (`Readout`, `Labeled`). An object literal made for a `type` reports that type as its `.class` (`var shown: Labeled = {label: "a"}`, then `shown.class` is `Labeled`); one with nothing to say its type is named by its members, `{ x: Integer, y: Integer }`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
@@ -1238,7 +1249,7 @@ stays in the package with no error, since another program loading it may need it
   program; one in code nothing reaches adds nothing, and the same wrapper twice is added once.
 - `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, with `T` any class or `type` the wrapped class
   fits. It is compiled once per wrapped function: `wrapped` is the wrapped function bound to the call's object
-  (`wrapped.owner`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
+  (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
   the body with those arguments), `call.arguments["amount"]` reads or replaces an argument, `call.call()` runs the next
   wrapper or the body and answers what it answers. Not calling on skips the call; answering something else changes the answer. For functions
   that answer nothing, a branch `if wrapped.returns == Nothing` runs `call.call()` and returns.
@@ -1300,14 +1311,15 @@ stays in the package with no error, since another program loading it may need it
   same tag made on that piece's last run, by `key` or else by position and depth, so a row keeps its state and is not
   made again; called where no piece runs, the function makes new objects. The compiler keeps them in a private
   `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
-  runs. A local that is not a chain of attributes, and a parameter or local of a function the piece calls
+  runs (both library classes, like the tree type `Spite.Tree.Placed`; the compiler writes only the members that vary).
+  A local that is not a chain of attributes, and a parameter or local of a function the piece calls
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
   so writing that object's attributes runs the piece, and nothing else does (a list it holds is followed through
   what gave it); a member of a
   call answering a number, text or `Boolean` (`points_left().to_string()`) reads only the call. A read the compiler
   cannot follow (a member of a call answering an object, a call through a function value) makes the piece run on
   every write of the component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
-  was written on, so an error inside a `{expression}` or a live `while` names the line written. A `{list}` on its own
+  was written on, so an error inside a `{expression}` or a live `while` names the line written and the constructor (`(in Shelf.Shelf)`), never a generated `_live_` name. A `{list}` on its own
   line at the top level of a constructor that assembles tags is a child of `this`, as inside a tag: a list's entries
   are attached in order between the tags around it, live the same way, and the formatter keeps it on one line.
   [markup.md](https://github.com/Spite-Language/spite_documentation/blob/master/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
@@ -1321,7 +1333,7 @@ stays in the package with no error, since another program loading it may need it
   declaring it, and a program's own `Node` is not it). In a class that declares it every tag is placed through `node`, and the
   tag classes declare `node` too: a top-level tag is `node.append(child)`, a nested one `holder.node.append(child)`
   (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert(child, at)` and each run
-  takes the last run's out with `child.node.remove()`; when it starts, every object the last run made loses the children
+  takes the last run's out with `holder.node.remove_children(at, count)`; when it starts, every object the last run made loses the children
   that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
   keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
   `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `contains(other)`, `find_key(text)`
@@ -1329,7 +1341,8 @@ stays in the package with no error, since another program loading it may need it
   `parents(Kind)`, `children_of(Kind)`, `find(Kind)` a `List<Kind>` in tree order, for a class or a `type` written at
   the call (they take `Node.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
   other branch left out; a class known only while running cannot make the list: error). Build a
-  tree by hand with `append(child)`, `insert(child, index)`, `remove()`; a placed child is moved; placing an object
+  tree by hand with `append(child)`, `insert(child, index)`, `remove()`, `remove_children(start, count)` (up to `count`
+  children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
   the top, `node.closest(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
   the steps follow the tags as written (a `<Body />` inside `Arena`'s `<Transform>` goes up through the tags placing
@@ -1394,7 +1407,7 @@ stays in the package with no error, since another program loading it may need it
   `children` is an ordinary one (`children={parts}`). A missing parameter or an attribute naming none is an error at
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
-  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, except inside a function that holds tags (told as an error there).
+  The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, except inside a function that holds tags (told as an error there); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
 - `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
   from Spite. Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
@@ -1412,8 +1425,8 @@ stays in the package with no error, since another program loading it may need it
 
 `Console()` (`print`, `error`, `debug`, `read_line(): String?`, and `write(stream, end, ...values)` under `print` and `error`: `console.write('output', "", "name? ")` is a prompt with no line break, a `Console.Stream` being `'output'` or `'error'`; `is_a_terminal(stream)`; a value with a look is `Console.Styled(value, look)`, a `Console.Look` with `color`/`background` (`Color?`), `bold` and `underline`, shown in color only on a terminal and plain in its `to_string()`, in files and in pipes, an inner `Styled` changing only what it sets; each value printed is its `to_string()`, so
 a class prints once it declares `func to_string(): String`, and `debug` shows any value's state, a class as
-`Name { attribute: value }`, through the `to_debug()` every value has), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
-`append_string(text)`, `byte_count()`, `last_written()`, `exists`, `remove`, `move_to(path)`: renames or moves, `false` when something is already there; bytes are a `Buffer`: `read_as_buffer(): Buffer?` (the whole file; read or mapped is the compiler's choice), `read_buffer_at(position, count): Buffer?` for a file too big for one buffer, `write_buffer(buffer)`, `append_buffer(buffer): Long?` where they start), `Directory(path)` (`path`, `folder_name`, `entries(): List<Directory.Entry>?` (`null` when the folder cannot be opened; each entry a `Directory` or a `File`, switched on;
+`Name { attribute: value }`, through the `to_debug()` every value has), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
+`append_string(text)`, `byte_count()`, `last_written()`, `exists`, `remove`, `move_to(path)`: renames or moves, `false` when something is already there; bytes are a `Buffer`: `read_as_buffer(): Buffer?` (the whole file; read or mapped is the compiler's choice), `read_buffer_at(position, count): Buffer?` for a file too big for one buffer, `write_buffer(buffer)`, `append_buffer(buffer): Long?` where they start), `is_executable` (read and set: on Linux `true` adds execute where read is allowed, like `chmod +x`, `false` removes it; on Windows always `false`), `Directory(path)` (`path`, `folder_name`, `entries(): List<Directory.Entry>?` (`null` when the folder cannot be opened; each entry a `Directory` or a `File`, switched on;
 one kind is `entries.filter_files()` or `filter_directories()`, never a helper of its own), `exists`, `create`, `remove()` (an empty folder), `remove_all()` (everything inside, then the folder; a link inside is
 removed, never followed; both `false` when something stays), `move_to(path)`),
 `Process(command, arguments)` (`run(): Integer?`, `null` when the command could not start; `read_output_as_string(): String?` or `read_output_as_buffer(): Buffer?`, `null` before a run: standard output only, `with_errors = true` adds the error stream, `keeps_errors_apart = true` reads it apart through `read_errors_as_string()`; `time_limit = Duration(...)` stops the child past it, `run()` answering `null` and `was_stopped` true; each argument reaches the child whole, `-key=value with spaces` as `-key="value with spaces"` on Windows; `working_directory` and `environment_variables["NAME"] = "value"` set for the child alone), `Program()` (`exit(code)`, `sleep(duration)`,
@@ -1482,7 +1495,9 @@ whose functions only compute a number; blocking IO runs on the pool's helper thr
 an `each_<member>()` walk in bands when it proves each pass
 touches only its own element and what it made, and a `while index < list.count()` loop that takes `list[index]`
 first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
-made and its own slot (checked held once when it runs); a pass may take `fallback`s and call a singleton's
+made and its own slot (checked held once when it runs); `list.each(f)`, `list.map(f)`, their `_with_index` forms and
+the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
+holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
@@ -1704,7 +1719,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `toString()`, `__str__`, `Display` | (nothing calls it) | `func to_string(): String` in the class, which `console.print` and text holes call |
 | `console.log(object)`, `dbg!`, `__repr__`, `{:?}` | | `console.debug(value)`: every value has `to_debug()`, and a class may declare its own |
 | `"hello " + name` | `text written down is not joined with '+'` | `"hello {name}"`; two values still join with `+` |
-| `label.text = "{clicks}"`, to turn a value into text | fixed for you (`fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value directly, 'label.text = clicks'`); a call in the hole that would become an argument or a key stays the error | `label.text = clicks`: a value casts to text where text is wanted; `clicks.to_string()` elsewhere |
+| `label.text = "{clicks}"`, to turn a value into text | fixed for you (`fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value directly, 'label.text = clicks'`); a call in the hole that would become an argument stays the error, saying to compute it first into a named `var` | `label.text = clicks`: a value casts to text where text is wanted; `clicks.to_string()` elsewhere |
 | `"hello ${name}"` | *silent*: prints `hello $` and the name | `"hello {name}"` |
 | `'hello'` for text | `'hello' in single quotes is an enum value literal, and text is wanted here: text is always written in double quotes` | `"hello"`: single quotes are enum values only |
 | `flags.bits_and(mask)` with a wider `mask` | `'flags.bits_and(mask)' works in a Byte, since a bitwise function takes its receiver's type` | widen the receiver first: `var wide: Long = flags` |

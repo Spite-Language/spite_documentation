@@ -62,10 +62,10 @@ code when a reload or a REPL line first reaches it.
 | `Sha256`, `SecureRandom`, `Argon2` | SHA-256 and HMAC-SHA256; bytes from the operating system's secure random source; password hashes as PHC strings | [below](#bytes-base64-compression-hashes-and-passwords) |
 | `DynamicLibrary` | call a native library | [foreign_libraries.md](foreign_libraries.md) |
 | `Windows.Kernel32`, `Linux.Kernel`, ... | the system libraries the standard library calls, one singleton each | [foreign_libraries.md](foreign_libraries.md#the-windows-and-linux-namespaces) |
-| `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the compiler's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
+| `Node` | a place in a tree of objects a class joins by declaring `var node = Node(this)` (the tree's type is the library's `Spite.Tree.Placed`, or the one a library names): the tags place it, and lookups by class or `type` find the objects above and below | [markup.md](markup.md#a-tree-the-language-keeps) |
 | `Class`, `Function`, ... | reflection | [reflection.md](reflection.md) |
 
-The other files of the library are the machinery these are built from, such as the time-zone readers. They are ordinary classes a program can read and the REPL can inspect, which a program
+The other files of the library are the machinery these are built from, such as the time-zone readers, or the code the compiler's own output calls, such as `Spite.Taking` and `Spite.Taken<T>` for tags a running piece takes back ([markup.md](markup.md#a-tag-made-while-a-piece-runs-is-taken-back)). They are ordinary classes a program can read and the REPL can inspect, which a program
 has no reason to call. Memory, the event loop and the threads the compiler runs work on are not classes of
 the library: the compiler writes them ([memory.md](memory.md#memory-belongs-to-the-compiler)).
 
@@ -391,6 +391,15 @@ literal text, never a `GitPath` value.
 | `read(text)` | | takes the pieces of `text` with nothing asked, for a program that says which piece is wrong |
 | `to_string()` | `String` | the text it was read from |
 
+### Long paths
+
+A path may be longer than the 260 characters Windows takes by default: `File` and `Directory` (and so `exists()`,
+reads, writes, `entries()`, `move_to` and `FileSystemWatcher`) reach a file at any depth on every system. On Windows,
+a path that is too long for the classic form is handed over in the long form instead (`\\?\` and the absolute,
+tidied path, with a relative path joined to the working directory first); a shorter one goes as it was written. `path`
+still reads back as it was written. A process's working directory is the exception: Windows refuses one that is too
+long, so a `Process` started there fails to run.
+
 ## Read and write a file
 
 `File(path)` is a value, a path, and several may exist at once.
@@ -409,6 +418,7 @@ literal text, never a `GitPath` value.
 | `read_as_buffer()` | `Buffer?` | the whole file; `null` when it cannot be read, and an empty buffer for an empty file |
 | `read_buffer_at(position, count)` | `Buffer?` | up to `count` bytes starting `position` bytes in: fewer at the end, none past it; `null` when it cannot be opened; a negative `position` or `count` halts |
 | `write_buffer(buffer)` | `Boolean` | replaces the content with the buffer's bytes |
+| `is_executable` | `Boolean` | whether the system runs it as a program; set it to make it one ([below](#run-a-file-as-a-program)) |
 | `append_buffer(buffer)` | `Long?` | adds the buffer's bytes to the end; answers the position they start at, `null` when the file could not be opened or the bytes could not all be written |
 
 A file is one holder with two reads: `read_as_string()` when it is text and `read_as_buffer()` when it is bytes,
@@ -479,6 +489,14 @@ func ByteRecords() {
 ```output
 the second record starts at 8 and holds 2222 of 16 bytes
 ```
+
+### Run a file as a program
+
+`is_executable` is an attribute of `File` that reads and sets whether the system will run the file as a program. On
+Linux, setting it `true` adds execute permission wherever the file already has read permission, as `chmod +x` does,
+so the choices the umask made stay; setting it `false` takes execute away; it reads `true` when anyone may run it.
+On Windows a file runs by its ending, so it reads `false` and setting it does nothing. The compiler writes each
+executable and hot-reload library with `write_buffer` and then sets `is_executable = true`.
 
 ### Lock a file
 

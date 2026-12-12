@@ -318,7 +318,9 @@ you ask: the slots cost every call a jump.
 it builds the functions the program reaches, as a plain build does, and proves what a plain build proves. The program
 starts first: the proofs that only judge it run right after, in the compile server, and what they refuse is printed on
 the program's console (`spite: the proofs after the start refuse the program now running (a save that fixes it clears
-this):` and the listing), as the checks after a swap are. A program started alone is proven once its server starts. A new
+this):` and the listing), as the checks after a swap are. A program started alone is proven once its server starts. A fix
+it writes restarts the compile as a plain build's does, so the fixes and refusals it tells before the start are a
+plain build's, the ones a first fix exposes included. A new
 version of a class that calls a function nothing called before compiles it with the reload and adds it. It runs no
 optimisation pass over the machine code at all, keeps every value in a frame slot of its own instead of
 allocating registers, inlines no call, and every call goes through a slot a reload can
@@ -559,10 +561,24 @@ worked out while compiling, so the check folds away with the branch it guards.
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
   Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
   is no kept build, the compiler changed, the flags differ, or the first file that changed).
+- **A function is compiled at its first call.** On Windows a `--hot-reload` or REPL run (not `--build`) has its
+  compile server build the program, prove it as any build does, and write an executable in which only what runs
+  before the program can ask (the compiler's own helpers, what the start runs first, and the functions the last run
+  called in its first ten seconds, kept in `.spite/start_profile`) has machine code; every other function's slot
+  points at a stub. Its first call asks the server, which writes it and what it calls as a reload and swaps it in;
+  other threads calling a function being written wait for it. What the program does is the same as a full build's:
+  only when the machine code is made changes. A program that does not compile, or whose files the compiler fixes,
+  is built by the run itself as before, so the same errors and fixes are told. The executable needs its server: run
+  alone, its first call stops at once and says so. A process the program starts from its own executable, as the
+  test runner does for each test, first takes the code the first process took, then asks for its own. A save
+  leaves a function that has not run yet waiting for its first call, so `rebuilt` names only the classes whose
+  running code changed.
 - **The first build says how far it is.** While it builds, a hot-reload or REPL run prints a line on the error stream
   as it enters each phase, with the seconds so far: `spite --hot-reload: reading the program (0 s)`, `resolving
   names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
-  executable`. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
+  executable`. While it builds, a line at most every 10 seconds says how many functions are built, how many wait
+  and the last one built (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update
+  (95 s)`), so a stuck build can be told from a slow one. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
   first 5 seconds print, so a small build stays quiet.
 - **A run started again keeps its compile server.** When the program ends, its compile server rests instead of
   ending, as long as it still holds the build (no save changed a file since it started): the next run of the same

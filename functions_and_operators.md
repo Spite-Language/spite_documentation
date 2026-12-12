@@ -29,18 +29,18 @@ anywhere else is an error naming it ([style.md](style.md#the-compiler-fixes-what
 
 Naming a function without calling it gives a value: the function bound to the instance it was named on, so it
 runs exactly as that instance would have run it. There are no free functions and no closures. The value holds
-its owner and nothing else. Its type is written like any generic, with the return last and everything before it
+its instance and nothing else. Its type is written like any generic, with the return last and everything before it
 an argument: `Function<String, String>` takes a `String` and returns a `String`,
 `Function<String, Integer, Boolean>` takes a `String` and an `Integer` and returns a `Boolean`,
 `Function<Boolean>` takes nothing and returns a `Boolean`, and `Function<Nothing>` takes nothing and
 returns nothing (`Nothing` is how "returns nothing" is written, so `<String>` can only mean "returns a `String`").
 Calling it is `change(text)` or `change.call_function(text)`, which are the same call, with the arguments checked
 like any call; and the value is also its own reflection, with `.name`, `.arguments` (all but the last type),
-`.returns` (the last), `.declaration` and `.owner`, the instance it runs on. A typed value goes where a plain `Function`
+`.returns` (the last), `.declaration` and `.instance`, the instance it runs on (the old name `.owner` is fixed to `.instance`). A typed value goes where a plain `Function`
 is expected, never the other way round. `.returns` is exactly the declared answer, a `Class`, a `Union` or
 a `Type`, and the `Nothing` union for a function declared without a return type. A function value is what `each`, `map`, `filter` and the other forms of a list or a [range](collections.md#a-range-of-numbers) take: `names.map(shout)` collects what `shout` answers for each name, and `names.each_with_index(show)` calls `show(name, index)` ([Passing a function for each element](collections.md#passing-a-function-for-each-element)). A function that is a text's or a number's (`greeting.contains`) is bound to a copy of the value.
 A function value whose answer may be null answers it as null wherever it is held. Two function values are `==`
-when they name the same function bound to equal owners, however each was made (`shouter.shout == shouter.shout`
+when they name the same function bound to equal instances, however each was made (`shouter.shout == shouter.shout`
 is true, `shouter.shout == other.shout` only when `shouter == other`;
 [Comparing function values](#comparing-function-values)), which is how `Observer.unsubscribe` finds the one to drop
 ([collections.md](collections.md#observer-tells-who-subscribed)).
@@ -236,8 +236,8 @@ func doubled_or_zero(number: Integer?): Integer {
 kept 4
 ```
 
-The value is still the function it names: `.name`, `.declaration` and `.owner` are its own (`keep.name` is
-`_set_body`), and two such values of the same function on equal owners are `==`.
+The value is still the function it names: `.name`, `.declaration` and `.instance` are its own (`keep.name` is
+`_set_body`), and two such values of the same function on equal instances are `==`.
 
 **A call is not a function value.** `_set_body(null)` runs the setter on the spot and gives what it answers, so where
 a function value is needed it is refused with that answer, and the fix is the name alone:
@@ -641,7 +641,7 @@ object, not two equal ones, and `a !== b` is its opposite, the way `!=` is the o
   never the same object as a 'Box'`;
 - on a value typed by a `type` beside a class that has the `type`'s members (a class without them is never the
   same object: `lamp.node.parent === holder.node`, a `Spite.Tree.Placed` beside a `Node`, is the error above), on a
-  function value (the same function on the very same owner), and on a value of a union whose every member is a
+  function value (the same function on the very same instance), and on a value of a union whose every member is a
   class, beside any value it may hold: `part === wanted` with a `Part` from a `List<Part>`, `held === apple` with a `Fruit`, with no
   `if part.class == Label` first;
 - on a `T?` side: two missing values are the same, a missing one is never the same as an object, so a list read
@@ -708,16 +708,16 @@ so a class asked about anywhere is copied as written. `==` asks only the value, 
 
 ### Comparing function values
 
-`a == b` on two function values answers whether they are the same function bound to equal owners: the same function
-of the same class, and owners equal by the owner's `==` (its own `equals` or the given one, a number or a text by its
+`a == b` on two function values answers whether they are the same function bound to equal instances: the same function
+of the same class, and instances equal by the instance's `==` (its own `equals` or the given one, a number or a text by its
 value). Two `reader.changed` taken from one `reader` are equal, `first.changed` and `second.changed` are equal when
-`first == second`, and two different functions are never equal, whatever their owners. `!=` is the opposite.
-`a === b` on two function values asks for the same function bound to the very same owner object (`first.changed ===
-second.changed` is false for two equal but separate owners); two missing ones are the same. It works
+`first == second`, and two different functions are never equal, whatever their instances. `!=` is the opposite.
+`a === b` on two function values asks for the same function bound to the very same instance (`first.changed ===
+second.changed` is false for two equal but separate instances); two missing ones are the same. It works
 wherever the function is known only at run time, so `list.index_of(handler)`, `list.contains(handler)` and
 `list.remove(handler)` find an equal function value in a `List<Function<...>>`, a generic class's list
 included, and a class's given `equals` compares a function value attribute the same way. Comparing keeps nothing alive: it reads both values and their
-owners and lets go.
+instances and lets go.
 
 ```gdscript title=function_value_compare_doc/listener.spite
 var console = Console()
@@ -1108,6 +1108,16 @@ identity, and a `to_debug` answering a number would be shown as text; the parame
 | `to_json` | `func to_json(): String` |
 | `less_than` | `func less_than(other: Class): Boolean` (`<` and `>=`) |
 | `greater_than` | `func greater_than(other: Class): Boolean` (`>` and `<=`) |
+
+Every `to_string()` and `to_debug()` of the library is written in its class in
+[spite_standard_library](https://github.com/Spite-Language/spite_standard_library), as readable Spite: the numbers,
+`Boolean`, `String`, `Rune`, the reflection classes, `List` and `Dictionary` (`to_debug()` only), and `Null`
+(`common/spite/null.spite`). A part only the compiler can do is an intrinsic the written function calls, as
+`Integer.to_string()` calls `_append_whole` for the digits. A null shown anywhere, in a hole, by `console.debug`,
+through a `type` or as an attribute of an automatic `to_debug()`, is `Null`'s own `to_string()` or `to_debug()`.
+The compiler writes only what has no class to hold it: an enum value's name, and the automatic `to_debug()` of a class
+that declares none ([standard_library.md](standard_library.md#console)).
+
 ```gdscript title=drop_with_parameter/handle.spite
 var open = true
 

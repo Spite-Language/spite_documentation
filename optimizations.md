@@ -83,14 +83,14 @@ subscribes to is the list it was before lists told their changes: the same code,
 
 ### An observer finds an equal subscriber by its hash
 
-`subscribe` keeps an equal function bound to an equal owner once, and `unsubscribe` finds it, without comparing with
+`subscribe` keeps an equal function bound to an equal instance once, and `unsubscribe` finds it, without comparing with
 every subscriber: each link keeps a hash the compiler writes for the function value (which function it is, and the
-owner's whole-number attributes that only its constructors set, when the owner's class uses the given `equals`, so a
+instance's whole-number attributes that only its constructors set, when the instance's class uses the given `equals`, so a
 reader that changed is still found), and the links
 also form a tree by that hash, so a lookup compares only the few links on one path. An unsubscribed link is a hole
 until the holes outnumber the links, so `subscribe` and `unsubscribe` take the same time on average however many
-functions the observer holds; `notify` still calls them in the order they subscribed. Owners that hash alike (an
-owner with its own `equals`, or two that differ only in other attributes) share a path and are compared one by one.
+functions the observer holds; `notify` still calls them in the order they subscribed. Instances that hash alike (an
+instance with its own `equals`, or two that differ only in other attributes) share a path and are compared one by one.
 
 ### Concurrency machinery only where it is used
 
@@ -1559,6 +1559,25 @@ too.
 
 What you can observe: the time and the same output. A crash reports its band's frames, and of two passes that would
 crash, either may be the one reported. Not in an inspectable build.
+
+### A walk given a named function runs in bands
+
+```gdscript
+var energies = particles.map(measured)
+particles.each(settle)
+```
+
+`each`, `map`, `each_with_index` and `map_with_index`, on a `List` of the program's classes or of numbers and on a
+`Range`, given a function named at the call, run in bands by the [rule for a loop over a list's
+positions](#a-loop-over-a-lists-positions-runs-in-bands): each call of the function is one pass. The compiler
+writes the walk out as that loop (the list and the function's owner read once, then a direct call per element);
+a `map` makes its answer list first, filled to the walk's count with the first element's answer, and each later
+call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, or the
+function is a value kept in a `var`, the walk runs in order as written.
+
+**What a program can observe:** the time, and the same output and the same list. As in any band, a crash reports
+its band's frames, and of two calls that would crash either may be the one reported. Not in `--hot-reload`, `--repl`
+or `--development` builds.
 
 ### A band that finishes early takes the next chunk
 

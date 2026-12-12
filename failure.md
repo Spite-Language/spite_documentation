@@ -1170,7 +1170,9 @@ equal lines are one line ending in `repeated=<count>`, at most 16 lines are writ
 goes deeper. An inlined function keeps its own frame. Work the compiler ran apart from its caller
 ([concurrency.md](concurrency.md)) lists its own frames down to its first function, then one line ending in
 `started`, the place the program wrote the call, since nothing in the program says it ran apart:
-`spite.frame	game/game.spite:40	Game	update	started`. The caller's further frames are not listed. The chain is walked with the unwind data every executable carries, as a
+`spite.frame	game/game.spite:40	Game	update	started`. The caller's further frames are not listed. The chain is walked with the unwind data every executable carries (a
+`--hot-reload` build's too, so it lists the same frames; code a reload swapped in is stepped out of through its frame
+pointer), as a
 [native fault's](#what-a-native-fault-reports) is, and read against a table of the program's calls that sits in the
 executable beside its code, so nothing runs for it until a crash. A stop inside or under a resumable function (one that
 waits) lists the functions on the stack below it too: after its own frames comes the line whose wait stepped it, as in

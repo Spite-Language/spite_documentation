@@ -1349,7 +1349,7 @@ func wrap_public(function: FunctionDeclaration) {
 }
 
 func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns {
-    var target = wrapped.owner
+    var target = wrapped.instance
     var controller = target.controlled_by()
     console.print("before", wrapped.name, "for", controller)
     calls = calls + 1
@@ -1412,7 +1412,7 @@ func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns
 A wrapper is compiled once for each function it wraps, as a walker is for each member it walks:
 
 - `wrapped` is the wrapped function itself, a [function value](functions_and_operators.md#functions-are-values)
-  bound to the object the call runs on. `wrapped.owner` is that object, `wrapped.name` is text in the copy,
+  bound to the object the call runs on. `wrapped.instance` is that object, `wrapped.name` is text in the copy,
   `if wrapped.returns == Nothing` keeps one branch, and `wrapped.declaration` is its declaration, for any other
   question. Calling it, `wrapped(amount * 2)`, runs the next wrapper, or the function's own body after the last one,
   with the arguments given; passed on as a value, it is the wrapped function like any other.
