@@ -561,6 +561,18 @@ worked out while compiling, so the check folds away with the branch it guards.
   same compiler and the same flags runs the executable the last build left, at once, instead of building again.
   Every run writes `.spite/build/<program>.build_kept`: `started the kept build`, or `built again:` and why (there
   is no kept build, the compiler changed, the flags differ, or the first file that changed).
+- **A function is compiled at its first call.** On Windows a `--hot-reload` or REPL run (not `--build`) has its
+  compile server build the program, prove it as any build does, and write an executable in which only what runs
+  before the program can ask (the compiler's own helpers, what the start runs first, and the functions the last run
+  called in its first ten seconds, kept in `.spite/start_profile`) has machine code; every other function's slot
+  points at a stub. Its first call asks the server, which writes it and what it calls as a reload and swaps it in;
+  other threads calling a function being written wait for it. What the program does is the same as a full build's:
+  only when the machine code is made changes. A program that does not compile, or whose files the compiler fixes,
+  is built by the run itself as before, so the same errors and fixes are told. The executable needs its server: run
+  alone, its first call stops at once and says so. A process the program starts from its own executable, as the
+  test runner does for each test, first takes the code the first process took, then asks for its own. A save
+  leaves a function that has not run yet waiting for its first call, so `rebuilt` names only the classes whose
+  running code changed.
 - **The first build says how far it is.** While it builds, a hot-reload or REPL run prints a line on the error stream
   as it enters each phase, with the seconds so far: `spite --hot-reload: reading the program (0 s)`, `resolving
   names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
