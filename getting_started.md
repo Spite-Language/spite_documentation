@@ -54,7 +54,7 @@ spite --low-ir         # the same for the low representation
 VOLUME=3 spite         # build it and run it with its setting volume
 ```
 
-The executable is `hello_world/.spite/build/hello_world.exe`, and its exit code is `0` once the entry constructor returns, or the code a `Program().exit(code)` gives. `spite` runs it attached to your terminal: what it prints appears as it prints it, what you
+The executable is `hello_world/.spite/build/hello_world.exe` (`hello_world/.spite/build/hello_world` on Linux, already runnable), and its exit code is `0` once the entry constructor returns, or the code a `Program().exit(code)` gives. `spite` runs it attached to your terminal: what it prints appears as it prints it, what you
 type is its standard input, and the compiler exits with the program's exit code. The program is given no flags:
 it reads the settings its `Environment` declares ([programs.md](programs.md)) from the environment, and its
 executable takes them as flags, `.spite/build/hello_world.exe --volume=3`. Nothing is given by position. [compiler.md](compiler.md) lists every option. The programs that every compiler of Spite must pass, one

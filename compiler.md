@@ -64,8 +64,9 @@ marks a release build: `Build.optimized` is true, which the program's own code c
 optimised the same way with it or without it, so `--optimized` does not make the program faster. `--optimized=false` stays allowed and switches it off even where
 the program's `spite/build.spite` says `true`. `--target-operating-system=linux` (or `windows`, or `mac`) sets
 `Build.target_operating_system`, which a program reads to choose its own code, and with `linux` the executable is a
-static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target yet: the library's `mac` folder holds
-only `Program`, so a `mac` compile is refused, naming a library member the compiler needs that the folder lacks. There is no `--mode`,
+static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target yet: the compiler writes no
+Mac executable and the library's `mac` folder holds only `Program`, so a `mac` compile is refused before it reads the
+program, with one error saying so. There is no `--mode`,
 no `--output` and no `--format`: each is an unknown flag.
 
 How the compiler is built from source, and how it is put together, is in
@@ -190,7 +191,7 @@ the compiler writes, and can be deleted whenever you like; no `.spite/` folder i
 
 | Output | Path option | Default |
 |---|---|---|
-| the executable | `executable_path` | `<program>/.spite/build/<name>.exe` |
+| the executable | `executable_path` | `<program>/.spite/build/<name>.exe` on Windows, `<program>/.spite/build/<name>` on Linux |
 | the high representation | none: `high_ir` is on or off | not written; `--high-ir` writes `<program>/.spite/build/<name>.high_ir.txt` |
 | the low representation | none: `low_ir` is on or off | not written; `--low-ir` writes `<program>/.spite/build/<name>.low_ir.txt` |
 
@@ -219,9 +220,11 @@ called it ([failure.md](failure.md)); without the file it prints only the fault 
 ## Linux builds
 
 `--target-operating-system=linux` builds a static ELF64 executable for x86-64 Linux: no C library, no loader and no
-shared library, so it runs on any x86-64 Linux kernel as it is. The file keeps the name a Windows build has
-(`<name>.exe` unless `--executable-path` names another) and `<name>.functions` and `<name>.crashes` are written beside
-it the same way. Its code uses the System V calling convention, and it asks the kernel for everything with system
+shared library, so it runs on any x86-64 Linux kernel as it is. It follows Linux's conventions: the file is named
+`<name>` with no ending (unless `--executable-path` names another), and the compiler sets its `File.is_executable`
+after writing it, which adds execute permission where the umask gave read permission (usually 0755), so `./<name>` runs
+it without a `chmod`; a hot-reload library is made runnable the same way. `<name>.functions` and `<name>.crashes` stay
+data files (usually 0644). Its code uses the System V calling convention, and it asks the kernel for everything with system
 calls: memory with `mmap` and `munmap`, the console with `write` and `read`, the end of the program with `exit_group`.
 The program and the standard library are compiled from the library's `linux` folder, which reopens `common` as
 `windows` does ([below](#where-the-standard-library-comes-from)).
@@ -275,7 +278,7 @@ Every option is a `Build` field with a literal default, declared by the standard
 |---|---|---|
 | `check` | `false` | only checks that the program compiles: no executable, nothing run ([above](#choose-the-outputs)) |
 | `build` | `false` | builds the executable without running it |
-| `executable_path` | `""` | where the executable goes; `""` is `<program>/.spite/build/<name>.exe` ([above](#where-the-outputs-go)) |
+| `executable_path` | `""` | where the executable goes; `""` is `<program>/.spite/build/<name>.exe`, or `<name>` with no ending on Linux ([above](#where-the-outputs-go)) |
 | `final_classes` | `""` | writes the merged classes to this folder |
 | `desugar` | `false` | writes those classes with every operator as the call it makes ([below](#see-the-classes-desugared)) |
 | `optimization_report` | `""` | writes what could not be optimised, and why, to this file ([below](#read-what-was-not-optimised)) |
@@ -288,7 +291,7 @@ Every option is a `Build` field with a literal default, declared by the standard
 | `hot_reload` | `false` | swaps changed classes into the running program; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
 | `debug_memory` | `false` | counts allocations and frees and prints them when the program ends ([below](#counting-memory---debug-memory)) |
 | `trace_fallbacks` | `false` | writes each `fallback` taken of the program to the error stream as it fails, not only in a crash's report ([failure.md](failure.md#what-a-crash-reports)) |
-| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `windows` writes a Windows x64 executable and `linux` a static ELF64 Linux one ([Linux builds](#linux-builds)), and `mac` is refused, since its library folder holds only `Program` so far; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
+| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `windows` writes a Windows x64 executable and `linux` a static ELF64 Linux one ([Linux builds](#linux-builds)), and `mac` is refused up front with one error, since the compiler writes no Mac executable yet and its library folder holds only `Program`; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
 | `operating_system` | `windows` | cannot be given, nor declared in `spite/build.spite`: the compiler supplies the system it runs on |
 | `standard_library_path` | `spite_standard_library://` | the folder holding the standard library; the default is the copy inside the compiler ([above](#where-the-standard-library-comes-from)) |
 | `program` | the folder named | cannot be given: it is the folder on the command line |
