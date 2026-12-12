@@ -384,7 +384,9 @@ A compile reads the program's folder as it is when it reads each file: a file an
 deletes after the compile listed the folder and before it read the file is left out, as if it had never been listed,
 instead of stopping the compile with `this file could not be read`. What named its class then meets the folder as it
 now is (`unknown type`, or the class from the file's new place, which the compile reads when something names it). In a
-`--hot-reload` run the move is a save like any other, and the next reload compiles the folder as it now is.
+`--hot-reload` run the move is a save like any other, and the next reload compiles the folder as it now is. The
+program's entry file is the one file a compile cannot do without: when it was listed but cannot be read, the compile
+stops with `the entry file '<path>' was listed in its folder but could not be read`, naming the path.
 
 ## Development builds and tree shaking
 
